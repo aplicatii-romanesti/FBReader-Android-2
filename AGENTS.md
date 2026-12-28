@@ -1,0 +1,121 @@
+---
+description: Project guide, architecture summary, white-label build invariants, and engineering rules for the aplicatii.romanesti FBReader-Android-2 fork.
+---
+
+# AGENTS.md — FBReader-Android-2 (`aplicatii.romanesti` Fork)
+
+## 1. Project Overview
+
+This repository is a heavily customized GPLv2+ fork of **FBReader for Android 2.x** (Java 11 + Android XML Views + C/C++ NDK; no Kotlin or Compose) maintained by `aplicatii.romanesti`.
+
+It serves as a **single-codebase white-label template** (`molitfelnic` branch) that produces **13+ Romanian Orthodox eBook Android apps** (e.g., `Molitfelnic`, `Liturghier`, `BibliaOrtodoxa`, `BibliotecaOrtodoxa`, `Pidalion`, `Sinaxar`, `Triodul`, `Mineiele`, `VietileSfintilor`, etc.) by injecting bundled EPUB assets, icons, metadata, and rewriting package/class/action identifiers at build time.
+
+### Deep-Dive Documentation & Skills (Read On Demand)
+- **Full Architecture, Module/IPC/JNI Dependency Graphs & Customizations Registry**: `docs/ARCHITECTURE.md`
+- **Known Runtime Bugs & App-Private Storage Migration Roadmap (Priority TODO)**: `docs/ROADMAP_STORAGE_AND_BUGS.md`
+- **White-Label Multi-App Build Runbook** (skill): `.agents/skills/white-label-app-build/SKILL.md`
+- **Embedded Books, SQLite DB & Multi-Process Search Runbook** (skill): `.agents/skills/embedded-books-and-db/SKILL.md`
+
+---
+
+## 2. Critical Guardrails (DO NOT BREAK)
+
+### A. White-Label Token & Path Invariants
+Official builds run `scripts/molitfelnic_to_any_app.sh`, which mutates the working tree via `perl` regexes across all `*.java`, `*.xml`, `*.gradle`, and `*.properties` files (note: `.md` files are untouched) and executes hardcoded `git mv` commands.
+
+**NEVER rename, split, or reformat these tokens/paths without updating `scripts/molitfelnic_to_any_app.sh`:**
+1. Exact tokens replaced globally in `*.java`, `*.xml`, `*.gradle`, `*.properties`:
+   - `molitfelnic` -> `${NEWAPP_SMALL}` (or stripped/replaced for `BibliotecaOrtodoxa_bibliotecaortodoxa`)
+   - `Molitfelnic` -> `${NEWAPP_CAMEL}`
+   - `search_molitfelnic`, `mfbreadermolitfelnic`, `_molitfelnic`
+2. Exact 5 paths renamed via `git mv`:
+   - `fbreader/app/src/main/java/org/geometerplus/zlibrary/ui/android/aplicatii/romanesti_molitfelnic/`
+   - `fbreader/common/src/main/java/org/geometerplus/zlibrary/ui/android/aplicatii/romanesti_molitfelnic/`
+   - `fbreader/app/src/main/java/org/nicolae/search_molitfelnic/`
+   - `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderMolitfelnic.java`
+   - `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderApplicationMolitfelnic.java`
+3. Exact inline line in `fbreader/app/src/main/java/org/geometerplus/fbreader/book/BookUtil.java`:
+   - Keep `ZLResourceFile file = ZLResourceFile.createResourceFile("data/SDCard/Books/Molitfelnicul necenzurat - mirem.ro,bibliotecaortodoxa.ro.epub" //getFirstFileBookReplaceTOKEN` intact — the script regex matches the literal string inside `createResourceFile(...)`!
+4. Keep `applicationId` containing `molitfelnic` in `fbreader/app/build.gradle` on the `molitfelnic` branch (sanity check in step 0.4 of `molitfelnic_to_any_app.sh`).
+5. Never hardcode an app-specific package/action string without using the `molitfelnic` / `Molitfelnic` convention (e.g., use `FBReaderIntents.DEFAULT_PACKAGE` and `android.mfbreadermolitfelnic.action.*`).
+
+### B. Development vs. Official Release Builds
+- **IDE Development Workspace**: `/home/aplicatii-romanesti/FBReader-Android-2-dev`
+  - Every code change MUST compile cleanly from Android Studio / Gradle (`:app:assembleFatDebug`).
+  - Note: `fbreader/app/src/main/assets/data/SDCard/` is `.gitignore`d (empty in a clean checkout). When running from the IDE without bundled EPUBs copied there, `BookUtil.getFirstFile()` falls back to `BookUtil.getHelpFile()` (`data/intro/intro-ro.epub`).
+- **Official Release Builds Workspace**: `/home/aplicatii-romanesti/FBReader-Android-2` (no `-dev` suffix)
+  - Executed from `/home/aplicatii-romanesti/FBReader-Android-2/scripts` via:
+    `./build_all_molitfelnic_based.sh Liturghier` (or omit the app name to build all apps).
+  - Pipeline: extracts books from `~/ToateCartile_EPUB_latest.zip` + `~/Books_with_HowTO/` -> `git reset --hard HEAD` -> `./molitfelnic_to_any_app.sh <App>` -> `./dockerbuild.sh <App>` (runs inside Docker `mingc/android-build-box:1.29.0` with host `~/Android/Sdk` mounted at `/opt/android-sdk/`, producing both `assembleRelease` APK and `bundleRelease` AAB).
+  - **Build Errors & Reports**: Official script build reports go to `/home/aplicatii-romanesti/FBReader-Android-2/build/reports/`.
+  - **WARNING**: `build_all_molitfelnic_based.sh` runs `git reset --hard HEAD` before each app — never run it on uncommitted dev changes.
+
+### C. Current Toolchain & SDK Notice
+Defined centrally in root `build.gradle` (`allprojects.project.ext`) and `gradle/wrapper/gradle-wrapper.properties`:
+- **AGP**: `9.5.3` | **Gradle**: `9.9.4` | **Java**: `11` | **NDK**: `31.0.16996043`
+- **SDK**: `compileSdk` = `android-38.0-beta2` (`buildToolsVersion` `38.0.0-rc2`), `minSdk` = `37`, `targetSdk` = `37`
+- **Important**: `minSdk = 37` and beta/RC SDK versions are currently set for beta/RC compatibility testing (see commit `39c897b4e`). Before a public Play Store release, verify `globalMinSdkVersion` / `globalTargetSdkVersion` / `globalCompileSdk*`.
+- **Versioning**: `fbreader/app/VERSION` (currently `2.6.72`) drives both `versionName` and `versionCode` (computed via `androidComponents.onVariants`: `major*1_000_000 + minor*10_000 + patch*100 + 10 + abiCode`).
+- **R8 / ProGuard**: `minifyEnabled false`, `shrinkResources false`, and `proguard.cfg` sets `-dontshrink` / `-dontobfuscate` plus JNI keep rules (C++ `NativeFormats-v4` calls Java classes via reflection/JNI).
+- **`.gitignore` Gotcha**: Both `fbreader/app/src/main/assets/data/SDCard/` and `fbreader/text-formats/` are listed in `.gitignore`. Be careful when checking `git status` after touching native format files!
+
+### D. Android 13/14+ Platform Rules
+When touching Intents, Receivers, or Manifest components:
+- Internal intents MUST set `.setPackage(FBReaderIntents.DEFAULT_PACKAGE)` (Android 13+ restriction on implicit intents to non-exported components).
+- Dynamic `Context.registerReceiver(...)` calls MUST specify `Context.RECEIVER_NOT_EXPORTED` (or `RECEIVER_EXPORTED` only if truly required).
+- Every `<activity>`, `<service>`, `<receiver>`, `<provider>` in `AndroidManifest.xml` with an `<intent-filter>` MUST declare `android:exported`.
+- `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` and `INTERNET` permissions are intentionally disabled in `AndroidManifest.xml` — **do not re-add broad storage permissions**.
+
+---
+
+## 3. Repository & Module Map (11 Modules)
+
+| Gradle Module | Path | Role | Native (NDK) |
+| :--- | :--- | :--- | :--- |
+| `:app` | `fbreader/app` | Main Android app, UI activities, services, SQLite DBs, search provider, EPUB assets | `libLineBreak-v2.so` |
+| `:api` | `fbreader/api` | AIDL IPC contracts (`LibraryInterface`, `ConfigInterface`, `ApiInterface`), shadow proxies, `FBReaderIntents` | — |
+| `:common` | `fbreader/common` | Shared ZLibrary core, filesystem (`ZLFile`, `ZLResourceFile`, `AndroidAssetsFile`), view/canvas, `Paths`, menus | — |
+| `:resources` | `fbreader/resources` | Localized UI XML string trees (`assets/resources/{application,zlibrary}/`) | — |
+| `:text-formats` | `fbreader/text-formats` | Pure JNI C++ book format parsers (EPUB/OEB, FB2, HTML, MOBI, RTF, DOC, TXT) + static `expat-2.0.1` | `libNativeFormats-v4.so` |
+| `:zip-amse` | `fbreader/zip-amse` | ZIP archive reader & zlib decompressor | `libDeflatingDecompressor-v3.so` |
+| `:util` | `fbreader/util` | Lightweight utilities (`Pair`, `IOUtil`, `Boolean3`, `NaturalOrderComparator`) | — |
+| `:AmbilWarna` | `third-party/AmbilWarna` | Color picker dialog library | — |
+| `:SuperToasts` | `third-party/SuperToasts` | Enhanced toast notifications | — |
+| `:android-filechooser` | `third-party/android-filechooser` | File chooser dialog | — |
+| `:drag-sort-listview` | `third-party/drag-sort-listview` | Drag-and-drop sortable `ListView` | — |
+
+See `docs/ARCHITECTURE.md` for the full Mermaid module graph, multi-process architecture (`:libraryService`, `:configService`, `:library`, `:bookmarks`, `:networkLibrary`, `:imageView`, `:dataService`), and JNI/AIDL boundaries.
+
+---
+
+## 4. Key Fork Customizations (vs. Upstream FBReader 2.x)
+
+1. **Embedded EPUBs inside APK Assets (No Storage Permissions)**:
+   - Bundled EPUBs are placed in `fbreader/app/src/main/assets/data/SDCard/Books/` at build time and read directly as `ZLResourceFile` (`AndroidAssetsFile`) without copying to SD card.
+   - `FBReaderMolitfelnic.onCreate()` triggers `FBReaderApp.copyBooksToSDCard()` (misleading historical name — it no longer copies files; it walks `assets/data/SDCard` and registers each book into `books.db` via `BookCollection`).
+   - `FileFirstLevelTree.addEmbeddedBooksDir()` exposes `data/SDCard` in the file browser.
+2. **Full DB Wipe on Every Version Bump (Known Technical Debt)**:
+   - `SQLiteBooksDatabase.migrate()` sets `currentVersion = BuildConfig.VERSION_CODE` and runs `drop_all()` whenever `version <= currentVersion - 1`, wiping bookmarks, reading positions, favorites, and history on every app upgrade.
+   - **Priority TODO**: Migrate bundled EPUBs to permission-free app-private storage (`context.getFilesDir()/Books`) and remove `drop_all()`. See `docs/ROADMAP_STORAGE_AND_BUGS.md`.
+3. **Custom Local Book Search Hints (`org.nicolae.search_molitfelnic`)**:
+   - `BookSearchHintProvider` opens `books.db` directly, creates SQL view `BookSearchHintsV2`, and powers `LocalLibrarySearchActivity` search suggestions (including Romanian voice search).
+4. **Forced Romanian Locale**:
+   - `ZLTreeResource`, `ZLLanguageUtil`, and `BookUtil.getHelpFile()` force `ro_RO`.
+5. **UI/UX Decluttering & Reader Defaults**:
+   - Tips disabled (`TipsActivity` auto-finishes; `TipRunner` commented out).
+   - Network library / sync / OPDS / book downloader removed from manifest and menus (`MenuData`, `PreferenceActivity`).
+   - Immersive sticky fullscreen (`SYSTEM_UI_FLAG_IMMERSIVE_STICKY`) in `FBReaderMolitfelnic`.
+   - Page turning defaults to `FingerScrollingType.byFlick` (`PageTurningOptions`).
+   - Temp/cache forced to app external cache dir (`Paths.TempDirectoryOption`).
+   - Crash report emails go to `aplicatii.romanesti@gmail.com` (`BugReportActivity`).
+
+---
+
+## 5. Coding & Verification Conventions
+
+- **Language & Style**: Stick to Java 11 matching surrounding FBReader style (tabs for indentation in most upstream files; `my*` prefix for instance fields, `our*` for static fields). Mark fork-specific edits with brief `// aplicatii.romanesti: <reason>` comments when modifying upstream FBReader classes.
+- **No Test Suite Yet**: There are currently no unit or instrumentation tests in the repo. Validate every change by:
+  1. Checking IDE inspections (`analyze_file`) on modified files.
+  2. Building `:app:assembleFatDebug` (verify Java compilation, AIDL generation, and NDK/C++ linking if JNI was touched).
+  3. Verifying white-label compatibility (no broken `molitfelnic` / `Molitfelnic` references or `BookUtil.getFirstFile()` marker changes).
+- **Minimal, Scoped Diffs**: This is a large legacy codebase with multi-process state and C++ JNI hooks. Avoid broad unsolicited refactors; keep changes surgical and verified.
