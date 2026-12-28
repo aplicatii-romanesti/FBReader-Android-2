@@ -16,11 +16,16 @@ dependencies {
 
 android {
 	namespace = 'org.fbreader.common'
-	compileSdkVersion project.ext.globalCompileSdkVersion
-	buildToolsVersion project.ext.globalBuildToolsVersion
+	compileSdk {
+		version = beta(project.ext.globalCompileSdkMajor) {
+			it.minorApiLevel = project.ext.globalCompileSdkMinor
+			it.betaVersion = project.ext.globalCompileSdkBeta
+		}
+	}
+	buildToolsVersion = project.ext.globalBuildToolsVersion
 
-	lintOptions {
-		abortOnError false
+	lint {
+		abortOnError = false
 	}
 
 	sourceSets {
@@ -31,14 +36,11 @@ android {
 	}
 
 	defaultConfig {
-		minSdkVersion project.ext.globalMinSdkVersion
+		minSdk = project.ext.globalMinSdkVersion
 		//maxSdkVersion project.ext.globalMaxSdkVersion
-		targetSdkVersion project.ext.globalTargetSdkVersion
-		versionCode 1
-		versionName "1.0"
 	}
     buildFeatures {
-        aidl true
+        aidl = true
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11

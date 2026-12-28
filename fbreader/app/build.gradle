@@ -48,26 +48,31 @@ android {
 
 android {
 	namespace = 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
-	compileSdkVersion project.ext.globalCompileSdkVersion
-	buildToolsVersion project.ext.globalBuildToolsVersion
+	compileSdk {
+		version = beta(project.ext.globalCompileSdkMajor) {
+			it.minorApiLevel = project.ext.globalCompileSdkMinor
+			it.betaVersion = project.ext.globalCompileSdkBeta
+		}
+	}
+	buildToolsVersion = project.ext.globalBuildToolsVersion
 	useLibrary 'org.apache.http.legacy'
 
 	buildFeatures {
-		buildConfig true
-        aidl true
+		buildConfig = true
+        aidl = true
     }
 
-	lintOptions {
-		abortOnError false
+	lint {
+		abortOnError = false
 	}
 
     defaultConfig {
-        minSdkVersion project.ext.globalMinSdkVersion
+        minSdk = project.ext.globalMinSdkVersion
         // this will over-write the values in androidmanifest.xml
         //maxSdkVersion project.ext.globalMaxSdkVersion
-        targetSdkVersion project.ext.globalTargetSdkVersion
-        versionCode 1 // this is to be set by code below
-        versionName new File("$projectDir/VERSION").text.trim()
+        targetSdk = project.ext.globalTargetSdkVersion
+        versionCode = 1 // this is to be set by code below
+        versionName = new File("$projectDir/VERSION").text.trim()
 
 		multiDexEnabled true
 		//aplicatii.romanesti:
@@ -91,7 +96,6 @@ android {
 		main.res.srcDirs = ['src/main/res']
 		main.assets.srcDirs = ['src/main/assets']
 		//main.jniLibs.srcDirs = ['src/main/libs'] //https://stackoverflow.com/questions/44954122/more-than-one-file-was-found-with-os-independent-path-lib-x86-libusb-so
-		main.jni.srcDirs = []
 	}
 	buildTypes {
 		debug {
@@ -115,23 +119,23 @@ android {
 			// -dontobfuscate
 			// https://stackoverflow.com/questions/51860843/how-to-turn-off-only-the-obfuscation-in-android-r8
 
-			proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard.cfg'
+			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard.cfg'
 			signingConfig signingConfigs.release
 		}
 	}
 }
 
 android {
-	flavorDimensions 'abi'
+	flavorDimensions += ['abi']
 
     productFlavors {
         fat {
-            dimension 'abi'
+            dimension = 'abi'
+            versionCode = 1
             ndk {
-                abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+                abiFilters += ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
                 // abiFilters 'x86', 'armeabi-v7a'
                 // , 'armeabi', 'mips'
-                versionCode 1
             }
             applicationId 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
             signingConfig signingConfigs.release
@@ -188,7 +192,7 @@ android {
 	}
     // ndkVersion '21.0.6113669'
 	//ndkVersion '23.2.8568313' //'22.1.7171670'  //'25.2.9519653'
-	ndkVersion project.ext.globalNdkVersion
+	ndkVersion = project.ext.globalNdkVersion
 
 //	task ndkBuild(type: Exec) {
 //		def ndkDir = project.android.ndkDirectory.absolutePath
@@ -199,37 +203,43 @@ android {
 //		compileTask -> compileTask.dependsOn ndkBuild
 //	}
 
-	clean {
-		delete 'src/main/obj'
-		delete 'src/main/libs'
-	}
 	compileOptions {
 		sourceCompatibility JavaVersion.VERSION_11
 		targetCompatibility JavaVersion.VERSION_11
 	}
 }
 
-android.applicationVariants.all { variant ->
-	def abiVersion = variant.productFlavors.get(0).versionCode
+tasks.named('clean') {
+	delete 'src/main/obj'
+	delete 'src/main/libs'
+}
 
-	def baseCode = 0
-	def version = new File("$projectDir/VERSION").text.trim()
-	if (version.matches('\\d*\\.\\d* beta \\d*')) {
-		def parts = version.split('[ .]')
-		baseCode = parts[0].toInteger() * 1000000 + parts[1].toInteger() * 10000 - 5000 + parts[3].toInteger() * 100
-	} else if (version.matches('\\d*\\.\\d* rc \\d*')) {
-		def parts = version.split('[ .]')
-		baseCode = parts[0].toInteger() * 1000000 + parts[1].toInteger() * 10000 - 2500 + parts[3].toInteger() * 100
-	} else if (version.matches('\\d*\\.\\d*')) {
-		def parts = version.split('\\.')
-		baseCode = parts[0].toInteger() * 1000000 + parts[1].toInteger() * 10000
-	} else if (version.matches('\\d*\\.\\d*\\.\\d*')) {
-		def parts = version.split('\\.')
-		baseCode = parts[0].toInteger() * 1000000 + parts[1].toInteger() * 10000 + parts[2].toInteger() * 100
-	} else {
-		throw new IllegalArgumentException('Unsupported version format: ' + version)
+def abiVersionCodes = [fat: 1]
+
+androidComponents {
+	onVariants(selector().all()) { variant ->
+		def flavorName = variant.productFlavors.find { it.first == 'abi' }?.second
+		def abiVersion = abiVersionCodes[flavorName] ?: 1
+
+		def baseCode = 0
+		def version = new File("$projectDir/VERSION").text.trim()
+		if (version.matches('\\d*\\.\\d* beta \\d*')) {
+			def parts = version.split('[ .]')
+			baseCode = parts[0].toInteger() * 1000000 + parts[1].toInteger() * 10000 - 5000 + parts[3].toInteger() * 100
+		} else if (version.matches('\\d*\\.\\d* rc \\d*')) {
+			def parts = version.split('[ .]')
+			baseCode = parts[0].toInteger() * 1000000 + parts[1].toInteger() * 10000 - 2500 + parts[3].toInteger() * 100
+		} else if (version.matches('\\d*\\.\\d*')) {
+			def parts = version.split('\\.')
+			baseCode = parts[0].toInteger() * 1000000 + parts[1].toInteger() * 10000
+		} else if (version.matches('\\d*\\.\\d*\\.\\d*')) {
+			def parts = version.split('\\.')
+			baseCode = parts[0].toInteger() * 1000000 + parts[1].toInteger() * 10000 + parts[2].toInteger() * 100
+		} else {
+			throw new IllegalArgumentException('Unsupported version format: ' + version)
+		}
+		variant.outputs.each { output ->
+			output.versionCode.set(baseCode + 10 + abiVersion)
+		}
 	}
-    variant.outputs.all { output ->
-        output.setVersionCodeOverride(baseCode + 10 + abiVersion)
-    }
 }

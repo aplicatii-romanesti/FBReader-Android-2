@@ -2,12 +2,17 @@ apply plugin: 'com.android.library'
 
 android {
 	namespace = 'org.fbreader.formats'
-	compileSdkVersion project.ext.globalCompileSdkVersion
-	buildToolsVersion project.ext.globalBuildToolsVersion
-	ndkVersion project.ext.globalNdkVersion
+	compileSdk {
+		version = beta(project.ext.globalCompileSdkMajor) {
+			it.minorApiLevel = project.ext.globalCompileSdkMinor
+			it.betaVersion = project.ext.globalCompileSdkBeta
+		}
+	}
+	buildToolsVersion = project.ext.globalBuildToolsVersion
+	ndkVersion = project.ext.globalNdkVersion
 
-	lintOptions {
-		abortOnError false
+	lint {
+		abortOnError = false
 	}
 
 	sourceSets {
@@ -15,19 +20,15 @@ android {
 		main.aidl.srcDirs = ['src/main/java']
 		main.res.srcDirs = ['src/main/res']
 		//main.jniLibs.srcDirs = ['src/main/libs'] //https://stackoverflow.com/questions/44954122/more-than-one-file-was-found-with-os-independent-path-lib-x86-libusb-so
-		main.jni.srcDirs = []
 		main.manifest.srcFile 'src/main/AndroidManifest.xml'
 	}
 
 	defaultConfig {
-		minSdkVersion project.ext.globalMinSdkVersion
+		minSdk = project.ext.globalMinSdkVersion
 		//maxSdkVersion project.ext.globalMaxSdkVersion
-		targetSdkVersion project.ext.globalTargetSdkVersion
 		//aplicatii.romanesti:
         //multiDexEnabled project.ext.globalMultiDexEnabled
 
-		versionCode 1
-		versionName "1.0"
 		externalNativeBuild { //parallel ndk builds; decrease the value or remove if dependency errors
 			ndkBuild {
 				arguments "-j6"
@@ -50,12 +51,13 @@ android {
 //		compileTask -> compileTask.dependsOn ndkBuild
 //	}
 
-	clean {
-		delete 'src/main/obj'
-		delete 'src/main/libs'
-	}
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
+}
+
+tasks.named('clean') {
+	delete 'src/main/obj'
+	delete 'src/main/libs'
 }

@@ -7,11 +7,16 @@ dependencies {
 
 android {
 	namespace = 'com.mobeta.android.dslv'
-	compileSdkVersion project.ext.globalCompileSdkVersion
-	buildToolsVersion project.ext.globalBuildToolsVersion
+	compileSdk {
+		version = beta(project.ext.globalCompileSdkMajor) {
+			it.minorApiLevel = project.ext.globalCompileSdkMinor
+			it.betaVersion = project.ext.globalCompileSdkBeta
+		}
+	}
+	buildToolsVersion = project.ext.globalBuildToolsVersion
 
-	lintOptions {
-		abortOnError false
+	lint {
+		abortOnError = false
 	}
 
 	sourceSets {
@@ -21,9 +26,8 @@ android {
 	}
 
 	defaultConfig {
-		minSdkVersion project.ext.globalMinSdkVersion
+		minSdk = project.ext.globalMinSdkVersion
 		//maxSdkVersion project.ext.globalMaxSdkVersion
-		targetSdkVersion project.ext.globalTargetSdkVersion
 	}
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
