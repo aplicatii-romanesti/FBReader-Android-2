@@ -50,11 +50,33 @@ Official builds run `scripts/molitfelnic_to_any_app.sh`, which mutates the worki
   - **Build Errors & Reports**: Official script build reports go to `/home/aplicatii-romanesti/FBReader-Android-2/build/reports/`.
   - **WARNING**: `build_all_molitfelnic_based.sh` runs `git reset --hard HEAD` before each app — never run it on uncommitted dev changes.
 
+### B.1. `local.properties`, APK/AAB Signing & Secrets Policy (STRICT)
+**NEVER read `local.properties` (or `local.properties.*`) or expose keystore passwords to the LLM.** You may manipulate the file mechanically (copy/modify non-secret paths, etc.) without printing or inspecting secret values.
+
+Builds can be executed **both from Android Studio and via `scripts/dockerbuild.sh`**, producing **both APK (`assembleRelease` / `assembleFatDebug`) and AAB (`bundleRelease`)** bundles:
+- **`local.properties`** (in the repo root) controls the active signing key alias, keystore path, and key/store passwords for both Android Studio and Gradle builds.
+- Home-directory variants control per-target signing:
+  - `~/local.properties.docker` — Docker APK release signing (`aplicatii.romanesti-release-key.keystore`)
+  - `~/local.properties.docker.upload.aab` and `~/local.properties.upload` — Play Store AAB upload signing (`aplicatii.romanesti-upload-key.jks`)
+  - `~/local.properties.outsidedocker` — host Android Studio signing (restored by `dockerbuild.sh` after Docker runs)
+
+Its schema is:
+```properties
+k.keyAlias=aplicatii.romanesti
+k.keyPassword=<secret>
+k.storeFile=/p/aplicatii.romanesti-release-key.keystore # path relative to the mount inside the docker that builds the app
+# Optional for local Android Studio release-signed testing on host before invoking Docker:
+# k.hostStoreFile=/home/aplicatii-romanesti/777/aplicatii.romanesti-release-key.keystore
+k.storePassword=<secret>
+sdk.dir=/home/aplicatii-romanesti/Android/Sdk
+```
+Because `k.storeFile` points to `/p/...` (the mount path inside the Docker build container), debug builds outside Docker automatically fall back to `signingConfigs.debug` when neither `k.storeFile` nor optional `k.hostStoreFile` exists on the host, while release builds (`assembleRelease` / `bundleRelease`) always require `signingConfigs.release`.
+
 ### C. Current Toolchain & SDK Notice
 Defined centrally in root `build.gradle` (`allprojects.project.ext`) and `gradle/wrapper/gradle-wrapper.properties`:
 - **AGP**: `9.5.3` | **Gradle**: `9.9.4` | **Java**: `11` | **NDK**: `31.0.16996043`
 - **SDK**: `compileSdk` = `android-38.0-beta2` (`buildToolsVersion` `38.0.0-rc2`), `minSdk` = `37`, `targetSdk` = `37`
-- **Important**: `minSdk = 37` and beta/RC SDK versions are currently set for beta/RC compatibility testing (see commit `39c897b4e`). Before a public Play Store release, verify `globalMinSdkVersion` / `globalTargetSdkVersion` / `globalCompileSdk*`.
+- **Important**: `minSdk = 37`, `targetSdk = 37`, and beta/RC `compileSdk` are currently set for beta/RC compatibility testing (see commit `39c897b4e`). Before a public Play Store release, verify `globalMinSdkVersion` / `globalTargetSdkVersion` / `globalCompileSdk*`.
 - **Versioning**: `fbreader/app/VERSION` (currently `2.6.72`) drives both `versionName` and `versionCode` (computed via `androidComponents.onVariants`: `major*1_000_000 + minor*10_000 + patch*100 + 10 + abiCode`).
 - **R8 / ProGuard**: `minifyEnabled false`, `shrinkResources false`, and `proguard.cfg` sets `-dontshrink` / `-dontobfuscate` plus JNI keep rules (C++ `NativeFormats-v4` calls Java classes via reflection/JNI).
 - **`.gitignore` Gotcha**: Both `fbreader/app/src/main/assets/data/SDCard/` and `fbreader/text-formats/` are listed in `.gitignore`. Be careful when checking `git status` after touching native format files!
@@ -90,15 +112,13 @@ See `docs/ARCHITECTURE.md` for the full Mermaid module graph, multi-process arch
 
 ## 4. Key Fork Customizations (vs. Upstream FBReader 2.x)
 
-1. **Embedded EPUBs inside APK Assets (No Storage Permissions)**:
-   - Bundled EPUBs are placed in `fbreader/app/src/main/assets/data/SDCard/Books/` at build time and read directly as `ZLResourceFile` (`AndroidAssetsFile`) without copying to SD card.
-   - `FBReaderMolitfelnic.onCreate()` triggers `FBReaderApp.copyBooksToSDCard()` (misleading historical name — it no longer copies files; it walks `assets/data/SDCard` and registers each book into `books.db` via `BookCollection`).
-   - `FileFirstLevelTree.addEmbeddedBooksDir()` exposes `data/SDCard` in the file browser.
-2. **Full DB Wipe on Every Version Bump (Known Technical Debt)**:
-   - `SQLiteBooksDatabase.migrate()` sets `currentVersion = BuildConfig.VERSION_CODE` and runs `drop_all()` whenever `version <= currentVersion - 1`, wiping bookmarks, reading positions, favorites, and history on every app upgrade.
-   - **Priority TODO**: Migrate bundled EPUBs to permission-free app-private storage (`context.getFilesDir()/Books`) and remove `drop_all()`. See `docs/ROADMAP_STORAGE_AND_BUGS.md`.
+1. **App-Private Bundled EPUB Sync (Zero Storage Permissions)**:
+   - Bundled EPUBs are staged in `fbreader/app/src/main/assets/data/SDCard/Books/` at build time and extracted on first launch/upgrade by `BundledBooksSyncManager` into permission-free `context.getFilesDir()/Books` (`ZLPhysicalFile`), preserving subfolders and tracking checksums in `.bundled_manifest`.
+   - `Paths.init(this)` in `ZLAndroidApplication.onCreate()` defaults `BooksDirectory` to `<filesDir>/Books`, so upstream `BookCollection.startBuild()`, `FileInfoSet`, SHA-1 `BookHash`, `FileFirstLevelTree` (`Biblioteca`), and native POSIX I/O in `libNativeFormats-v4.so` work natively without asset-reading hacks.
+2. **Data-Preserving SQLite Migrations (`SQLiteBooksDatabase`)**:
+   - Fixed schema version (`CURRENT_SCHEMA_VERSION = 42`, WAL enabled). Legacy `drop_all()` and `BuildConfig.VERSION_CODE` coupling were removed; `updateTables41()` migrates legacy asset-backed `Files` rows (`data/SDCard/Books/...`) to `<filesDir>/Books/...` while preserving bookmarks, reading positions, favorites, and history across app upgrades. See `docs/STORAGE_MIGRATION_REPORT.md`.
 3. **Custom Local Book Search Hints (`org.nicolae.search_molitfelnic`)**:
-   - `BookSearchHintProvider` opens `books.db` directly, creates SQL view `BookSearchHintsV2`, and powers `LocalLibrarySearchActivity` search suggestions (including Romanian voice search).
+   - `BookSearchHintProvider` runs inside `android:process=":libraryService"`, shares the singleton WAL-enabled `SQLiteBooksDatabase` connection, and queries the `BookSearchHintsV2` view (owned by `SQLiteBooksDatabase`) to power `LocalLibrarySearchActivity` search suggestions and Romanian voice search.
 4. **Forced Romanian Locale**:
    - `ZLTreeResource`, `ZLLanguageUtil`, and `BookUtil.getHelpFile()` force `ro_RO`.
 5. **UI/UX Decluttering & Reader Defaults**:

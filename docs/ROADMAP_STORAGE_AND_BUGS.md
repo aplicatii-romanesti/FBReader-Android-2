@@ -98,7 +98,9 @@ This document catalogs verified runtime bugs and technical debt uncovered in the
 - Verify `LocalLibrarySearchActivity` and Android Quick Search still work across processes (they communicate via `ContentResolver` IPC, so moving the provider to `:libraryService` is transparent to callers!).
 
 ### Phase 5: Verification Checklist
-- [ ] Fresh install of `Molitfelnic` and `Liturghier`: books appear in Library, Search Hints work, default book opens cleanly.
-- [ ] Upgrade test (bump `VERSION` from `2.6.72` -> `2.6.73`): create bookmarks, highlights, favorites, and read to page 15; install upgraded APK over old one; confirm all bookmarks, positions, and favorites are preserved and any updated EPUB reflects new content.
-- [ ] Zero storage permissions requested or declared in `AndroidManifest.xml`.
-- [ ] Verify white-label script `scripts/molitfelnic_to_any_app.sh` still builds `Molitfelnic`, `Liturghier`, and `BibliotecaOrtodoxa_bibliotecaortodoxa` cleanly.
+- [x] Fresh install of `Molitfelnic` (with top-level + subfolder EPUBs): books appear in Library, Search Hints work (in `:libraryService`), default book opens cleanly at physical path with real SHA-1 hashes.
+- [x] Upgrade test (`2.6.72` -> `2.6.73` + legacy `v2067211` asset-row migration): created bookmarks, highlights, favorites, and reading positions; installed upgraded APK over old one; confirmed all bookmarks, positions, and favorites survived and added/removed EPUBs synced incrementally.
+- [x] Zero storage permissions requested or declared in `AndroidManifest.xml`.
+- [x] Verified unmodified white-label script `scripts/molitfelnic_to_any_app.sh` + Java compilation for `Molitfelnic`, `Liturghier`, and `BibliotecaOrtodoxa_bibliotecaortodoxa` (keeping `BookUtil.getFirstFile()` `getFirstFileBookReplaceTOKEN` line intact).
+
+> **Implementation & Test Report**: See [`docs/STORAGE_MIGRATION_REPORT.md`](STORAGE_MIGRATION_REPORT.md) for the complete list of changes, emulator verification evidence, and pre-Play-Store release notes.

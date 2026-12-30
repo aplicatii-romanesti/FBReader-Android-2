@@ -30,16 +30,36 @@ dependencies {
     implementation files('libs/pdfparse.jar')
 }
 
+def hasReleaseKeystore = false
 android {
 	Properties prop = new Properties()
 	def propertiesFile = project.rootProject.file('local.properties')
 	if (propertiesFile.exists()) {
 		prop.load(propertiesFile.newDataInputStream())
 	}
+	def releaseStoreFile = null
+	if (prop['k.storeFile']) {
+		def candidate = file(prop['k.storeFile'])
+		if (candidate.exists()) {
+			releaseStoreFile = candidate
+		}
+	}
+	// Optional host-side keystore path (k.hostStoreFile) so Android Studio builds work alongside Docker's /p/... k.storeFile
+	if (releaseStoreFile == null && prop['k.hostStoreFile']) {
+		def hostCandidate = file(prop['k.hostStoreFile'])
+		if (hostCandidate.exists()) {
+			releaseStoreFile = hostCandidate
+		}
+	}
+	hasReleaseKeystore = releaseStoreFile != null && releaseStoreFile.exists()
 	signingConfigs {
 		release {
 			keyAlias prop.getProperty('k.keyAlias')
-			storeFile file(prop['k.storeFile'])
+			if (releaseStoreFile != null) {
+				storeFile releaseStoreFile
+			} else if (prop['k.storeFile']) {
+				storeFile file(prop['k.storeFile'])
+			}
 			keyPassword prop.getProperty('k.keyPassword')
 			storePassword prop.getProperty('k.storePassword')
 		}
@@ -81,7 +101,7 @@ android {
         buildConfigField "String", "FBNETWORK_KEY", "${FBREADER_ORG_FBNETWORK_KEY}"
         buildConfigField "String", "FBNETWORK_SECRET", "${FBREADER_ORG_FBNETWORK_SECRET}"
         applicationId 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
-        signingConfig signingConfigs.release
+        signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
 
 		externalNativeBuild { //parallel ndk builds; decrease the value or remove if dependency errors
 			ndkBuild {
@@ -102,7 +122,7 @@ android {
 			minifyEnabled false
 			debuggable true
 			versionNameSuffix '-DEBUG'
-            signingConfig signingConfigs.release
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
 		}
 		release {
 			// https://developer.android.com/build/shrink-code#groovy
@@ -138,7 +158,9 @@ android {
                 // , 'armeabi', 'mips'
             }
             applicationId 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
-            signingConfig signingConfigs.release
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
 			// useAndroidX true
         }
         // // arm { //obsolete

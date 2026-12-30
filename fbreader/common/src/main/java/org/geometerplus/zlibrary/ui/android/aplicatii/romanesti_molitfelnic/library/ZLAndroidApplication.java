@@ -23,6 +23,7 @@ package org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.lib
 import android.app.Application; //aplicatii.romanesti - after sdk 21
 import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.image.ZLAndroidImageManager;
 
+import org.geometerplus.fbreader.Paths;
 import org.geometerplus.android.fbreader.config.ConfigShadow;
 
 public abstract class ZLAndroidApplication extends Application { //MultiDexApplication { //aplicatii.romanesti sdk 21 and above
@@ -32,6 +33,9 @@ public abstract class ZLAndroidApplication extends Application { //MultiDexAppli
 	@Override
 	public void onCreate() {
 		super.onCreate();
+
+		// aplicatii.romanesti: initialize app-private Books directory before any service or Path access
+		Paths.init(this);
 
 		// this is a workaround for strange issue on some devices:
 		//    NoClassDefFoundError for android.os.AsyncTask

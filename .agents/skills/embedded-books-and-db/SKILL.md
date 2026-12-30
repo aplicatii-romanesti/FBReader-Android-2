@@ -14,33 +14,35 @@ description: >-
 | Component | File | OS Process |
 | :--- | :--- | :--- |
 | Main reader startup | `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderMolitfelnic.java` | Main (default) |
-| Asset indexing & version check | `fbreader/app/src/main/java/org/geometerplus/fbreader/fbreader/FBReaderApp.java` | Main (default) |
-| Search hints ContentProvider | `fbreader/app/src/main/java/org/nicolae/search_molitfelnic/BookSearchHintProvider.java` | Main (default) *(lock hazard!)* |
+| Bundled EPUB sync manager | `fbreader/app/src/main/java/org/geometerplus/android/fbreader/BundledBooksSyncManager.java` | Main (default) |
+| Search hints ContentProvider | `fbreader/app/src/main/java/org/nicolae/search_molitfelnic/BookSearchHintProvider.java` | `:libraryService` |
 | Library IPC service | `fbreader/app/src/main/java/org/geometerplus/android/fbreader/libraryService/LibraryService.java` | `:libraryService` |
 | Books DB (`books.db`) | `fbreader/app/src/main/java/org/geometerplus/android/fbreader/libraryService/SQLiteBooksDatabase.java` | `:libraryService` |
 | In-memory book index | `fbreader/app/src/main/java/org/geometerplus/fbreader/book/BookCollection.java` | `:libraryService` |
 | File metadata & change detection | `fbreader/app/src/main/java/org/geometerplus/fbreader/book/FileInfoSet.java` | `:libraryService` |
 | Config DB (`config.db`) | `fbreader/app/src/main/java/org/geometerplus/android/fbreader/config/SQLiteConfig.java` | `:configService` |
-| Paths & `BookCollectionVersion` | `fbreader/common/src/main/java/org/geometerplus/fbreader/Paths.java` | Shared |
+| Paths & `BookCollectionVersion` | `fbreader/common/src/main/java/org/geometerplus/fbreader/Paths.java` | Shared (`ZLAndroidApplication.onCreate`) |
 | Virtual FS (`ZLFile` / Assets) | `fbreader/common/src/main/java/org/geometerplus/zlibrary/core/filesystem/ZLFile.java` & `.../library/ZLAndroidLibrary.java` | Shared |
 | First book & help fallback | `fbreader/app/src/main/java/org/geometerplus/fbreader/book/BookUtil.java` | Shared |
-| File browser embedded node | `fbreader/app/src/main/java/org/geometerplus/fbreader/library/FileFirstLevelTree.java` | `:library` |
+| File browser | `fbreader/app/src/main/java/org/geometerplus/fbreader/library/FileFirstLevelTree.java` | `:library` |
 
 ## 2. Critical Invariants When Editing DB / Storage Logic
 
 1. **Multi-Process Boundary**:
-   - Never assume static fields in `:libraryService` (like `SQLiteBooksDatabase`) are visible in the main process or `:library`. Always communicate across processes via `BookCollectionShadow` (`LibraryInterface.aidl`), `ConfigShadow` (`ConfigInterface.aidl`), or package-scoped broadcasts.
-   - `Config.Instance()` is asynchronous! Never call `CountDownLatch.await()` on the UI thread waiting for `ConfigService` or `LibraryService` to connect. Chain `runOnConnect` / `bindToService` callbacks asynchronously instead.
-2. **SQLite `Files` Tree Structure**:
-   - `books.db` stores file paths hierarchically in `Files(file_id, name, parent_id, size)`.
-   - `BookSearchHintProvider`'s `BookSearchHintsV2` view joins `Books b, Files f1, Files f2 WHERE b.file_id = f1.file_id AND f1.parent_id = f2.file_id` and displays `f2.name || '/' || f1.name` as `suggest_text_2`. Keep meaningful parent folder names (e.g., `Books/<Category>/<Book>.epub`) when extracting to app-private storage!
+   - `SQLiteBooksDatabase` (singleton, WAL mode) and `BookSearchHintProvider` both live in `:libraryService` and share one `SQLiteDatabase` connection.
+   - Never assume static fields in `:libraryService` are visible in the main process or `:library`. Always communicate across processes via `BookCollectionShadow` (`LibraryInterface.aidl`), `ConfigShadow` (`ConfigInterface.aidl`), or package-scoped broadcasts.
+   - `Config.Instance()` is asynchronous! Never call `CountDownLatch.await()` on the UI thread. Chain `bindToService` / `runOnConnect` callbacks asynchronously.
+2. **SQLite `Files` Tree Structure & `BookSearchHintsV2`**:
+   - Physical files (`ZLPhysicalFile`) store their parent directory path in `f2.name` (`parent_id IS NULL`) and filename in `f1.name` (`parent_id = f2.file_id`).
+   - `SQLiteBooksDatabase` owns the `BookSearchHintsV2` view, formatting `suggest_text_2` cleanly as `<Subfolder>/<file>` or `Books/<file>` and filtering to `b.exists = 1`.
+   - `SQLiteBooksDatabase.loadFileInfos()` resolves parent links topologically so rows migrated by `updateTables41()` work regardless of `file_id` ordering.
 3. **Physical Files vs. Asset Files (`ZLFile`)**:
-   - Paths starting with `/` become `ZLPhysicalFile` (full `FileInfoSet` change detection, SHA-1 hashing, native POSIX I/O in `libNativeFormats-v4.so`).
-   - Paths NOT starting with `/` become `ZLResourceFile` (`AndroidAssetsFile`), where `getPhysicalFile() == null`.
+   - Bundled EPUBs are extracted into `context.getFilesDir()/Books` (`ZLPhysicalFile`) so `FileInfoSet.check()`, SHA-1 `BookHash`, `FileFirstLevelTree`, and native POSIX I/O in `libNativeFormats-v4.so` work natively.
+   - `ZLAndroidLibrary.AndroidAssetsFile.getInputStream()` and `AbstractBookCollection.sameBook()` follow clean upstream FBReader behavior (2018 Nicolae asset-reading hacks were removed).
 4. **White-Label Coupling**:
-   - `BookSearchHintProvider.AUTHORITY` (`org.nicolae.search_molitfelnic.BookSearchHintProvider`) and `BookUtil.getFirstFile()` are rewritten by `scripts/molitfelnic_to_any_app.sh`. Never break those token patterns without updating the script.
+   - `BookSearchHintProvider.AUTHORITY` (`org.nicolae.search_molitfelnic.BookSearchHintProvider`) and `BookUtil.getFirstFile()` (`//getFirstFileBookReplaceTOKEN`) are rewritten by `scripts/molitfelnic_to_any_app.sh`.
    - `fbreader/app/src/main/assets/data/SDCard/` is `.gitignore`d and empty in a clean IDE checkout; always ensure empty-assets fallback (`BookUtil.getHelpFile()`) works without crashing.
 
-## 3. Target Architecture Reference
+## 3. Migration Reference
 
-Before implementing the migration from APK assets to permission-free app-private storage (`context.getFilesDir()/Books`) and removing `SQLiteBooksDatabase.drop_all()`, read `docs/ROADMAP_STORAGE_AND_BUGS.md` for the full root-cause audit and 5-phase migration plan.
+See `docs/STORAGE_MIGRATION_REPORT.md` for the completed migration details, removed 2018 workarounds, and emulator verification results.

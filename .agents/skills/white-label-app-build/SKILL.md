@@ -46,8 +46,13 @@ This repository (`molitfelnic` branch) builds **13+ separate Android apps** from
      3. `fbreader/app/src/main/java/org/nicolae/search_molitfelnic/`
      4. `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderApplicationMolitfelnic.java`
      5. `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderMolitfelnic.java`
-3. `scripts/dockerbuild.sh`:
-   - Copies keystores from `~/777/` and `local.properties.docker` (for APK) / `local.properties.docker.upload.aab` (for AAB).
+3. `scripts/dockerbuild.sh` & Android Studio Builds (APK + AAB):
+   - Builds can be run **both from Android Studio and via `scripts/dockerbuild.sh`**, producing both **APK** (`assembleRelease` / `assembleFatDebug`) and **AAB** (`bundleRelease`) bundles.
+   - `local.properties` controls signing keys and passwords:
+     - `~/local.properties.docker` -> release APK signing (`~/777/aplicatii.romanesti-release-key.keystore`)
+     - `~/local.properties.docker.upload.aab` / `~/local.properties.upload` -> Play Store AAB bundle upload signing (`~/777/aplicatii.romanesti-upload-key.jks`)
+     - `~/local.properties.outsidedocker` -> host Android Studio signing (restored after Docker runs)
+   - **Secrets Policy**: NEVER read `local.properties` (or `local.properties.*`) or inspect keystore passwords (`k.keyPassword`, `k.storePassword`) via any tool. Its structure is: `k.keyAlias=aplicatii.romanesti`, `k.keyPassword=<secret>`, `k.storeFile=/p/aplicatii.romanesti-release-key.keystore` (Docker mount path), `k.storePassword=<secret>`, `sdk.dir=/home/aplicatii-romanesti/Android/Sdk`.
    - Runs `./gradlew --gradle-user-home=/p/.gradle/ assembleRelease` and `bundleRelease` inside Docker image from `scripts/dockerBuilderImage.txt` (`mingc/android-build-box:1.29.0`) with `~/Android/Sdk` mounted to `/opt/android-sdk/`.
    - Restores `local.properties.outsidedocker` afterward so Android Studio builds keep working.
    - Copies outputs (`app-fat-release.apk`, `app-fat-release.aab`, `native-debug-symbols.zip`) to `~/` and symlinks `~/<App>.apk` / `~/<App>.aab`.

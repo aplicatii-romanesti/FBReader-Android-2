@@ -124,6 +124,18 @@ public abstract class ZLFile implements InputStreamHolder {
 			return cached;
 		}
 
+		// aplicatii.romanesti: resolve archive:entry (e.g. data/intro/intro-ro.epub:OEBPS/Images/HowTO.png)
+		// via ZLArchiveEntryFile for both physical and asset-backed archives
+		int index = path.lastIndexOf(':');
+		if (index > 1) {
+			final ZLFile archive = createFileByPath(path.substring(0, index));
+			if (archive != null && archive.myArchiveType != 0) {
+				return ZLArchiveEntryFile.createArchiveEntryFile(
+					archive, path.substring(index + 1)
+				);
+			}
+		}
+
 		int len = path.length();
 		char first = len == 0 ? '*' : path.charAt(0);
 		if (first != '/') {
@@ -133,15 +145,6 @@ public abstract class ZLFile implements InputStreamHolder {
 				first = len == 0 ? '*' : path.charAt(0);
 			}
 			return ZLResourceFile.createResourceFile(path);
-		}
-		int index = path.lastIndexOf(':');
-		if (index > 1) {
-			final ZLFile archive = createFileByPath(path.substring(0, index));
-			if (archive != null && archive.myArchiveType != 0) {
-				return ZLArchiveEntryFile.createArchiveEntryFile(
-					archive, path.substring(index + 1)
-				);
-			}
 		}
 		return new ZLPhysicalFile(path);
 	}

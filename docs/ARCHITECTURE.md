@@ -63,7 +63,7 @@ flowchart LR
     subgraph MainProc["Main Process (default)"]
         FBReader["FBReaderMolitfelnic<br/>(Main Reader Activity)"]
         FBApp["FBReaderApp"]
-        SearchProvider["BookSearchHintProvider<br/>(ContentProvider)"]
+        SyncMgr["BundledBooksSyncManager"]
         TOC["TOCActivity / CancelActivity"]
         ApiSvc["ApiService"]
     end
@@ -71,7 +71,8 @@ flowchart LR
     subgraph LibSvcProc["Process :libraryService"]
         LibSvc["LibraryService<br/>(LibraryInterface.Stub)"]
         BookColl["BookCollection"]
-        BooksDB[("books.db<br/>(SQLiteBooksDatabase)")]
+        SearchProvider["BookSearchHintProvider<br/>(ContentProvider)"]
+        BooksDB[("books.db (WAL)<br/>(SQLiteBooksDatabase singleton)")]
     end
 
     subgraph CfgSvcProc["Process :configService"]
@@ -94,6 +95,8 @@ flowchart LR
     end
 
     FBReader -->|"BookCollectionShadow<br/>(LibraryInterface.aidl)"| LibSvc
+    FBReader --> SyncMgr
+    SyncMgr -->|"extracts to files/Books<br/>& reset(true)"| LibSvc
     LibAct -->|"BookCollectionShadow<br/>(LibraryInterface.aidl)"| LibSvc
     BookmarksProc -->|"BookCollectionShadow"| LibSvc
 
@@ -107,8 +110,8 @@ flowchart LR
     LibSvc --> BookColl --> BooksDB
     CfgSvc --> CfgDB
 
-    LocalSearch -->|"ContentResolver query"| SearchProvider
-    SearchProvider -.->|"DIRECT SQLite open<br/>(cross-process lock risk!)"| BooksDB
+    LocalSearch -->|"ContentResolver IPC"| SearchProvider
+    SearchProvider -->|"shared WAL connection"| BooksDB
     LocalSearch -->|"LOCAL_SEARCH_RESULT_VIEW"| FBReader
 
     LibSvc -.->|"Broadcast: LIBRARY_BOOK,<br/>LIBRARY_BUILD"| FBReader
@@ -127,12 +130,13 @@ flowchart LR
 | `BookDownloaderInterface.aidl` | `:app` | Legacy network book downloader (disabled in manifest) |
 
 ### SQLite Databases
-1. **`books.db`** (owned by `SQLiteBooksDatabase` in `:libraryService`, ALSO opened directly by `BookSearchHintProvider` in main process):
+1. **`books.db`** (singleton `SQLiteBooksDatabase` in `:libraryService`, WAL mode, shared by `LibraryService` and `BookSearchHintProvider`):
+   - Fixed schema version `42` (user data preserved across all app upgrades; one-time `updateTables41()` migrates legacy `data/SDCard/Books/...` rows to `<filesDir>/Books/...`).
    - Tables: `Books`, `Files`, `Authors`, `BookAuthor`, `Tags`, `BookTag`, `Series`, `BookSeries`, `BookState` (reading positions), `Bookmarks`, `HighlightingStyle`, `Labels`, `BookLabel`, `BookHistory`, `BookUid`, `BookHash`, `Options`, etc.
-   - Custom View: `BookSearchHintsV2` (created lazily by `BookSearchHintProvider`, joining `Books` and `Files`).
+   - Custom View: `BookSearchHintsV2` (owned by `SQLiteBooksDatabase`, joining `Books` and `Files` with clean relative `suggest_text_2` paths and `b.exists = 1`).
 2. **`config.db`** (owned by `SQLiteConfig` in `:configService`):
    - Schema version `2`, single table `config(groupName, name, value)`.
-   - Stores all `ZLOption` settings including `Files/BookCollectionVersion` (the APK `versionCode` last indexed by `FBReaderApp.copyBooksToSDCard`).
+   - Stores all `ZLOption` settings including `Files/BookCollectionVersion` (last synced APK `versionCode`) and `Files/BooksDirectory` (`<filesDir>/Books`).
 3. **`cookie.db`** (`SQLiteCookieDatabase` in `romanesti_molitfelnic.network`): legacy HTTP cookie store.
 
 ---
@@ -151,38 +155,32 @@ Built via `ndkBuild` (`Android.mk`, `-j6`) across 4 ABIs (`armeabi-v7a`, `arm64-
 
 ---
 
-## 4. Core Reading & Embedded Asset Flow
+## 4. Core Reading & App-Private Bundled Books Flow
 
 ```mermaid
 sequenceDiagram
     participant Act as FBReaderMolitfelnic (Main)
-    participant App as FBReaderApp (Main)
+    participant Sync as BundledBooksSyncManager (Main)
     participant Cfg as ConfigService (:configService)
     participant Lib as LibraryService (:libraryService)
-    participant DB as books.db
-    participant Search as BookSearchHintProvider (Main)
+    participant DB as books.db (WAL, v42)
 
-    Act->>Cfg: Config.Instance().runOnConnect() -> countDown()
-    Act->>Lib: BookCollectionShadow.bindToService()
-    Note over Lib,DB: LibraryService opens SQLiteBooksDatabase<br/>if db.version < BuildConfig.VERSION_CODE:<br/>drop_all() wipes ENTIRE books.db!
-    Act->>App: copyBooksToSDCard(this) [after config latch]
-    Note over App: Shows ProgressDialog & counts assets/data/SDCard<br/>on UI thread BEFORE checking TestIfCopyIsRequired()
-    App->>Cfg: Read Files/BookCollectionVersion
-    alt APK versionCode > BookCollectionVersion
-        loop For every file in assets/data/SDCard/**
-            App->>Lib: Collection.getBookByFile("data/SDCard/...")
-            Lib->>DB: Insert FileInfo + Book metadata (ZLResourceFile)
-            App->>Lib: Collection.saveBook(book)
-        end
-        App->>Cfg: Set Files/BookCollectionVersion = versionCode
-        App->>Search: provider.resetDbConnection()
+    Act->>Lib: BookCollectionShadow.bindToService() [chains Config.runOnConnect()]
+    Note over Lib,DB: LibraryService opens SQLiteBooksDatabase.getInstance()<br/>Fixed schema v42 (WAL): migrates legacy asset rows via updateTables41()<br/>Preserves all bookmarks, BookState, BookLabel, BookHistory!
+    Act->>Sync: syncIfNeeded(activity, collection, onComplete)
+    Sync->>Cfg: Read Files/BookCollectionVersion
+    alt APK versionCode != BookCollectionVersion or .bundled_manifest missing
+        Note over Sync: Shows lifecycle-safe AlertDialog + ProgressBar on UI thread<br/>Extracts/diffs assets/data/SDCard/Books/** -> files/Books/**<br/>(skip unchanged via CRC32, atomic .tmp->rename, prune removed)
+        Sync->>Cfg: Set Files/BookCollectionVersion = versionCode
+        Sync->>Lib: collection.reset(true) [scans files/Books as ZLPhysicalFile]
     end
-    App->>Lib: Open last book or BookUtil.getFirstFile()
+    Sync-->>Act: onComplete() on main thread
+    Act->>Lib: Open last book or BookUtil.getFirstFile() (physical files/Books/...)
 ```
 
 ### Virtual Filesystem Dispatch (`ZLFile.createFileByPath`)
-- Paths **starting with `/`** -> `ZLPhysicalFile` (real POSIX filesystem file; supports `FileInfoSet.check()`, SHA-1 hashing, direct native C++ `ZLUnixFileInputStream`).
-- Paths **NOT starting with `/`** (e.g., `data/SDCard/Books/...`) -> `ZLResourceFile` -> `ZLAndroidLibrary.AndroidAssetsFile` (reads APK assets via `AssetManager`; `getPhysicalFile()` returns `null`, native C++ falls back to JNI `JavaInputStream`).
+- Paths **starting with `/`** (all extracted books under `context.getFilesDir()/Books`) -> `ZLPhysicalFile` (real POSIX filesystem file; full `FileInfoSet.check()`, real SHA-1 hashing, direct native C++ `ZLUnixFileInputStream`).
+- Paths **NOT starting with `/`** (only upstream `data/intro/intro-ro.epub` help book and UI resources) -> `ZLResourceFile` -> `ZLAndroidLibrary.AndroidAssetsFile` (clean upstream `AssetManager.open(getPath())`).
 
 ---
 
@@ -190,19 +188,21 @@ sequenceDiagram
 
 | Area | Files | Behavior |
 | :--- | :--- | :--- |
-| **Embedded Books Registration** | `FBReaderApp.java`, `FBReaderMolitfelnic.java`, `Paths.java`, `FileFirstLevelTree.java`, `BookUtil.java` | Walks `assets/data/SDCard` and registers EPUBs as `ZLResourceFile`s; tracks last-indexed `versionCode` in `config.db` (`Files/BookCollectionVersion`); exposes `data/SDCard` in file browser; `BookUtil.getFirstFile()` opens app's primary EPUB (fallback: `intro-ro.epub`). |
-| **DB Full Reset on Upgrade** | `SQLiteBooksDatabase.java` | Uses `BuildConfig.VERSION_CODE` as SQLite DB version and calls `drop_all()` on any version increment. Made class `public` for `BookSearchHintProvider`. |
-| **Custom Local Search** | `org/nicolae/search_molitfelnic/BookSearchHintProvider.java`, `LocalLibrarySearchActivity.java`, `res/xml/searchable_for_local_library_activity.xml` | ContentProvider querying `BookSearchHintsV2` view in `books.db` for book title + folder suggestions and Romanian voice search; dispatches `LOCAL_SEARCH_RESULT_VIEW` to `FBReaderMolitfelnic`. |
+| **App-Private Bundled Books Sync** | `BundledBooksSyncManager.java`, `FBReaderMolitfelnic.java`, `Paths.java`, `ZLAndroidApplication.java`, `BookUtil.java` | Extracts bundled EPUBs from `assets/data/SDCard/Books/**` to `context.getFilesDir()/Books` on first launch/upgrade via CRC32 manifest diff + atomic writes; `Paths` points `BooksDirectory` to `<filesDir>/Books`; `BookUtil.getFirstFile()` resolves to extracted physical EPUB (fallback: `intro-ro.epub`). All 2018 Nicolae direct-from-asset workarounds (`readEntry()`, `ZERO_HASH` hack, `FileFirstLevelTree.addEmbeddedBooksDir()`, `CountDownLatch`, `drop_all()`) have been removed. |
+| **Data-Preserving SQLite DB** | `SQLiteBooksDatabase.java`, `LibraryService.java` | Fixed schema version `42` with WAL mode and singleton connection shared inside `:libraryService`; `updateTables41()` migrates legacy `data/SDCard/Books/...` rows to physical paths preserving user data; topological `loadFileInfos()`. |
+| **Custom Local Search** | `org/nicolae/search_molitfelnic/BookSearchHintProvider.java`, `LocalLibrarySearchActivity.java`, `res/xml/searchable_for_local_library_activity.xml` | ContentProvider running in `:libraryService` querying `BookSearchHintsV2` view in `books.db` for book title + folder suggestions and Romanian voice search; dispatches `LOCAL_SEARCH_RESULT_VIEW` to `FBReaderMolitfelnic`. |
 | **Romanian Locale Lock** | `ZLTreeResource.java`, `ZLLanguageUtil.java`, `BookUtil.java` | Forces `Locale("ro", "RO")` and `"ro"` across UI strings and intro help files. |
 | **Reader & UI Tweaks** | `FBReaderMolitfelnic.java`, `MenuData.java`, `PreferenceActivity.java`, `PageTurningOptions.java`, `TipsActivity.java`, `AndroidManifest.xml` | Sticky immersive fullscreen; flick-only default paging (`byFlick`); tips disabled; network library, OPDS catalogs, sync service, and external storage/internet permissions disabled. |
-| **Temp Dir & Crash Reports** | `Paths.java`, `BugReportActivity.java` | Forces `TempDirectoryOption` to `context.getExternalCacheDir()` (avoiding `/sdcard/.FBReader`); sends crash emails to `aplicatii.romanesti@gmail.com`. |
-| **Android 13/14+ Fixes** | `FBReaderIntents.java`, `LocalLibrarySearchActivity.java`, `ConfigShadow.java`, `BookCollectionShadow.java`, `ApiClientImplementation.java` | Explicit `.setPackage(DEFAULT_PACKAGE)` on internal intents; `Context.RECEIVER_NOT_EXPORTED` on runtime broadcast receivers. |
+| **Temp Dir & Crash Reports** | `Paths.java`, `BugReportActivity.java` | Forces `TempDirectoryOption` to `context.getExternalCacheDir()` (fallback `getCacheDir()`); sends crash emails to `aplicatii.romanesti@gmail.com`. |
+| **Android 13/14+ Fixes** | `FBReaderIntents.java`, `LibraryService.java`, `LocalLibrarySearchActivity.java`, `ConfigShadow.java`, `BookCollectionShadow.java`, `ApiClientImplementation.java` | Explicit `.setPackage(DEFAULT_PACKAGE)` on internal intents/broadcasts; `Context.RECEIVER_NOT_EXPORTED` on runtime broadcast receivers. |
 
 ---
 
 ## 6. White-Label Multi-App Build Pipeline
 
-Official builds run in `/home/aplicatii-romanesti/FBReader-Android-2/scripts` (clean clone of `molitfelnic` branch — NOT `-dev`).
+From the single `molitfelnic` branch, `scripts/molitfelnic_to_any_app.sh` transforms the codebase (via `perl`/`sed` token replacements and `git mv`) to build **13+ Android apps** (`Molitfelnic`, `Liturghier`, `ColindeUraturiPlugusor`, `BibliaOrtodoxa`, `BibliotecaOrtodoxa`, `BibliotecaOrtodoxa_bibliotecaortodoxa`, `Pidalion`, `Sinaxar`, `Triodul`, `Mineiele`, `VietileSfintilor`, etc.).
+
+Builds can be run **both from Android Studio and via `scripts/dockerbuild.sh`**, producing both **APK** (`assembleRelease` / `assembleFatDebug`) and **AAB** (`bundleRelease`) bundles. Signing keys and passwords are controlled by `local.properties` (with home-directory presets `~/local.properties.docker` for Docker release APKs, `~/local.properties.docker.upload.aab` and `~/local.properties.upload` for Play Store AAB upload bundles, and `~/local.properties.outsidedocker` for Android Studio host builds). Official batch builds run in `/home/aplicatii-romanesti/FBReader-Android-2/scripts` (clean clone of `molitfelnic` branch — NOT `-dev`).
 
 ```mermaid
 flowchart TD

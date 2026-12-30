@@ -19,6 +19,8 @@
 
 package org.geometerplus.android.fbreader.libraryService;
 
+import java.io.File;
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.util.*;
@@ -39,21 +41,61 @@ import org.geometerplus.zlibrary.core.util.ZLColor;
 import org.geometerplus.zlibrary.text.view.ZLTextPosition;
 import org.geometerplus.zlibrary.text.view.ZLTextPositionWithTimestamp;
 
+import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.book.*;
 
 import org.geometerplus.android.util.SQLiteUtil;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.BuildConfig;
 
-//final class SQLiteBooksDatabase extends BooksDatabase { //original
-final public class SQLiteBooksDatabase extends BooksDatabase { //aplicatii.romanesti hack for nicolae search hints
+// aplicatii.romanesti: public singleton owned by :libraryService and shared with BookSearchHintProvider
+final public class SQLiteBooksDatabase extends BooksDatabase {
+	private static final String TAG = "SQLiteBooksDatabase";
+	// aplicatii.romanesti: fixed schema version (42 = upstream 41 + v41 asset-to-physical Files migration & BookSearchHintsV2 view)
+	private static final int CURRENT_SCHEMA_VERSION = 42;
+	private static final String BUNDLED_ASSET_BOOKS_PREFIX = "data/SDCard/Books/";
+
+	public static final String BOOK_SEARCH_HINTS_VIEW = "BookSearchHintsV2";
+	private static final String BOOK_SEARCH_HINTS_CREATE_SQL =
+		"CREATE VIEW " + BOOK_SEARCH_HINTS_VIEW + " AS " +
+		"SELECT " +
+			"b.book_id AS _id, " +
+			"b.title AS suggest_text_1, " +
+			"CASE " +
+				"WHEN instr(f2.name, '/files/Books/') > 0 " +
+					"THEN substr(f2.name, instr(f2.name, '/files/Books/') + 13) || '/' || f1.name " +
+				"WHEN f2.name LIKE '%/files/Books' " +
+					"THEN 'Books/' || f1.name " +
+				"ELSE f2.name || '/' || f1.name " +
+			"END AS suggest_text_2, " +
+			"b.book_id AS suggest_intent_extra_data " +
+		"FROM Books b, Files f1, Files f2 " +
+		"WHERE b.file_id = f1.file_id AND f1.parent_id = f2.file_id AND b.`exists` = 1";
+
+	private static SQLiteBooksDatabase ourInstance;
+	private static final Object ourInstanceLock = new Object();
+
+	public static SQLiteBooksDatabase getInstance(Context context) {
+		synchronized (ourInstanceLock) {
+			if (ourInstance == null) {
+				ourInstance = new SQLiteBooksDatabase(context.getApplicationContext());
+			}
+			return ourInstance;
+		}
+	}
+
+	private final Context myContext;
 	private final SQLiteDatabase myDatabase;
 	private final HashMap<String,SQLiteStatement> myStatements =
 		new HashMap<String,SQLiteStatement>();
 
-	//SQLiteBooksDatabase(Context context) {//original
 	public SQLiteBooksDatabase(Context context) {
-		myDatabase = context.openOrCreateDatabase("books.db", Context.MODE_PRIVATE, null);
+		myContext = context.getApplicationContext();
+		myDatabase = myContext.openOrCreateDatabase("books.db", Context.MODE_PRIVATE, null);
+		myDatabase.enableWriteAheadLogging();
 		migrate();
+	}
+
+	public SQLiteDatabase getDatabase() {
+		return myDatabase;
 	}
 
 	@Override
@@ -80,141 +122,138 @@ final public class SQLiteBooksDatabase extends BooksDatabase { //aplicatii.roman
 		}
 	}
 
-	private void drop_all(){ //aplicatii.romanesti
-		List<String> tables = new ArrayList<String>();
-		//final Cursor cursor = myDatabase.rawQuery("SELECT * FROM sqlite_master WHERE type='table' OR type='view' OR type='index';", null);
-		final Cursor cursor = myDatabase.rawQuery("SELECT * FROM sqlite_master;", null);
-		cursor.moveToFirst();
-		while (!cursor.isAfterLast()) {
-			String tableName = cursor.getString(1);
-			if (!tableName.equals("android_metadata") &&
-					!tableName.equals("sqlite_sequence"))
-				tables.add(tableName);
-			cursor.moveToNext();
-		}
-		cursor.close();
-
-        myDatabase.execSQL("DROP VIEW IF EXISTS BookSearchHints");
-
-        myDatabase.execSQL("DROP VIEW IF EXISTS BookSearchHintsV2");
-
-		for(String tableName:tables) {
-			myDatabase.execSQL("DROP TABLE IF EXISTS " + tableName);
-		}
-
-	}
-
 	private void migrate() {
-
-		/*final*/ int version = myDatabase.getVersion(); //remove final by aplicatii.romanesti
-		final int currentVersion = BuildConfig.VERSION_CODE; //65;
-		if (version >= currentVersion) {
+		final int version = myDatabase.getVersion();
+		if (version == CURRENT_SCHEMA_VERSION) {
+			ensureSearchHintsView();
 			return;
 		}
-        Log.i("DB:migrate:","new (currentVersion): " + Integer.toString(currentVersion) +  "old (version): " + Integer.toString(version) );
+		Log.i(TAG, "Migrating books.db from version " + version + " to " + CURRENT_SCHEMA_VERSION);
 		myDatabase.beginTransaction();
-
-		//if (version <= 18){ //aplicatii.romanesti
-		if (version <= currentVersion-1){ //aplicatii.romanesti
-            Log.i("DB:migrate","FORCING DROP ALL" );
-			drop_all();
-			version=0; // force recreate all
+		try {
+			if (version > CURRENT_SCHEMA_VERSION) {
+				// aplicatii.romanesti: upgrading from legacy fork version where user_version was BuildConfig.VERSION_CODE;
+				// preserve all user data (bookmarks, reading positions, favorites, history) and run one-time v41 migration.
+				updateTables41();
+			} else {
+				switch (version) {
+					case 0:
+						createTables();
+					case 1:
+						updateTables1();
+					case 2:
+						updateTables2();
+					case 3:
+						updateTables3();
+					case 4:
+						updateTables4();
+					case 5:
+						updateTables5();
+					case 6:
+						updateTables6();
+					case 7:
+						updateTables7();
+					case 8:
+						updateTables8();
+					case 9:
+						updateTables9();
+					case 10:
+						updateTables10();
+					case 11:
+						updateTables11();
+					case 12:
+						updateTables12();
+					case 13:
+						updateTables13();
+					case 14:
+						updateTables14();
+					case 15:
+						updateTables15();
+					case 16:
+						updateTables16();
+					case 17:
+						updateTables17();
+					case 18:
+						updateTables18();
+					case 19:
+						updateTables19();
+					case 20:
+						updateTables20();
+					case 21:
+						updateTables21();
+					case 22:
+						updateTables22();
+					case 23:
+						updateTables23();
+					case 24:
+						updateTables24();
+					case 25:
+						updateTables25();
+					case 26:
+						updateTables26();
+					case 27:
+						updateTables27();
+					case 28:
+						updateTables28();
+					case 29:
+						updateTables29();
+					case 30:
+						updateTables30();
+					case 31:
+						updateTables31();
+					case 32:
+						updateTables32();
+					case 33:
+						updateTables33();
+					case 34:
+						updateTables34();
+					case 35:
+						updateTables35();
+					case 36:
+						updateTables36();
+					case 37:
+						updateTables37();
+					case 38:
+						updateTables38();
+					case 39:
+						updateTables39();
+					case 40:
+						updateTables40();
+					case 41:
+						updateTables41();
+				}
+			}
+			myDatabase.setTransactionSuccessful();
+			myDatabase.setVersion(CURRENT_SCHEMA_VERSION);
+		} finally {
+			myDatabase.endTransaction();
 		}
-
-		switch (version) {
-			case 0:
-				createTables();
-			case 1:
-				updateTables1();
-			case 2:
-				updateTables2();
-			case 3:
-				updateTables3();
-			case 4:
-				updateTables4();
-			case 5:
-				updateTables5();
-			case 6:
-				updateTables6();
-			case 7:
-				updateTables7();
-			case 8:
-				updateTables8();
-			case 9:
-				updateTables9();
-			case 10:
-				updateTables10();
-			case 11:
-				updateTables11();
-			case 12:
-				updateTables12();
-			case 13:
-				updateTables13();
-			case 14:
-				updateTables14();
-			case 15:
-				updateTables15();
-			case 16:
-				updateTables16();
-			case 17:
-				updateTables17();
-			case 18:
-				updateTables18();
-			case 19:
-				updateTables19();
-			case 20:
-				updateTables20();
-			case 21:
-				updateTables21();
-			case 22:
-				updateTables22();
-			case 23:
-				updateTables23();
-			case 24:
-				updateTables24();
-			case 25:
-				updateTables25();
-			case 26:
-				updateTables26();
-			case 27:
-				updateTables27();
-			case 28:
-				updateTables28();
-			case 29:
-				updateTables29();
-			case 30:
-				updateTables30();
-			case 31:
-				updateTables31();
-			case 32:
-				updateTables32();
-			case 33:
-				updateTables33();
-			case 34:
-				updateTables34();
-			case 35:
-				updateTables35();
-			case 36:
-				updateTables36();
-			case 37:
-				updateTables37();
-			case 38:
-				updateTables38();
-			case 39:
-				updateTables39();
-			case 40:
-				updateTables40();
-            default:
-                updateTables_default();
-
-
-		}
-		myDatabase.setTransactionSuccessful();
-		myDatabase.setVersion(currentVersion);
-		myDatabase.endTransaction();
 
 		myDatabase.execSQL("VACUUM");
-        Log.i("DB:migrate","Done recreating DB from zero" );
+		Log.i(TAG, "Finished migrating books.db to version " + CURRENT_SCHEMA_VERSION);
+	}
+
+	private void ensureSearchHintsView() {
+		Cursor cursor = null;
+		try {
+			cursor = myDatabase.rawQuery(
+				"SELECT name FROM sqlite_master WHERE type='view' AND name=?",
+				new String[] { BOOK_SEARCH_HINTS_VIEW }
+			);
+			if (!cursor.moveToFirst()) {
+				createOrReplaceSearchHintsView();
+			}
+		} finally {
+			if (cursor != null) {
+				cursor.close();
+			}
+		}
+	}
+
+	private void createOrReplaceSearchHintsView() {
+		myDatabase.execSQL("DROP VIEW IF EXISTS BookSearchHints");
+		myDatabase.execSQL("DROP VIEW IF EXISTS " + BOOK_SEARCH_HINTS_VIEW);
+		myDatabase.execSQL(BOOK_SEARCH_HINTS_CREATE_SQL);
 	}
 
 	@Override
@@ -777,24 +816,71 @@ final public class SQLiteBooksDatabase extends BooksDatabase { //aplicatii.roman
 		}
 	}
 
+	private static final class RawFileRow {
+		final long id;
+		final String name;
+		final Long parentId;
+		final Long size;
+
+		RawFileRow(long id, String name, Long parentId, Long size) {
+			this.id = id;
+			this.name = name;
+			this.parentId = parentId;
+			this.size = size;
+		}
+	}
+
+	// aplicatii.romanesti: resolve parent links topologically so loadFileInfos() works regardless of file_id order
 	protected Collection<FileInfo> loadFileInfos() {
-		Cursor cursor = myDatabase.rawQuery(
+		final Cursor cursor = myDatabase.rawQuery(
 			"SELECT file_id,name,parent_id,size FROM Files", null
 		);
-		HashMap<Long,FileInfo> infosById = new HashMap<Long,FileInfo>();
-		while (cursor.moveToNext()) {
-			final long id = cursor.getLong(0);
-			final FileInfo info = createFileInfo(id,
-				cursor.getString(1),
-				cursor.isNull(2) ? null : infosById.get(cursor.getLong(2))
-			);
-			if (!cursor.isNull(3)) {
-				info.FileSize = cursor.getLong(3);
+		final HashMap<Long,RawFileRow> rawById = new HashMap<Long,RawFileRow>();
+		try {
+			while (cursor.moveToNext()) {
+				final long id = cursor.getLong(0);
+				final String name = cursor.getString(1);
+				final Long parentId = cursor.isNull(2) ? null : cursor.getLong(2);
+				final Long size = cursor.isNull(3) ? null : cursor.getLong(3);
+				rawById.put(id, new RawFileRow(id, name, parentId, size));
 			}
-			infosById.put(id, info);
+		} finally {
+			cursor.close();
 		}
-		cursor.close();
+
+		final HashMap<Long,FileInfo> infosById = new HashMap<Long,FileInfo>(rawById.size());
+		final HashSet<Long> visiting = new HashSet<Long>();
+		for (Long id : rawById.keySet()) {
+			resolveFileInfo(id, rawById, infosById, visiting);
+		}
 		return infosById.values();
+	}
+
+	private FileInfo resolveFileInfo(
+		long id,
+		Map<Long,RawFileRow> rawById,
+		Map<Long,FileInfo> infosById,
+		Set<Long> visiting
+	) {
+		final FileInfo existing = infosById.get(id);
+		if (existing != null) {
+			return existing;
+		}
+		final RawFileRow row = rawById.get(id);
+		if (row == null || !visiting.add(id)) {
+			return null;
+		}
+		final FileInfo parent = row.parentId == null
+			? null
+			: resolveFileInfo(row.parentId, rawById, infosById, visiting);
+		visiting.remove(id);
+
+		final FileInfo info = createFileInfo(row.id, row.name, parent);
+		if (row.size != null) {
+			info.FileSize = row.size;
+		}
+		infosById.put(id, info);
+		return info;
 	}
 
 	protected Collection<FileInfo> loadFileInfos(ZLFile file) {
@@ -1961,88 +2047,187 @@ final public class SQLiteBooksDatabase extends BooksDatabase { //aplicatii.roman
 		}
 		cursor.close();
 		myDatabase.execSQL("DROP TABLE IF EXISTS Labels_Obsolete");
-
-		//aplicatii.romanesti: If upgrade is desired note:
-		// - it's very risky, as users might have other folders with books, which we won't have in apk
-		// for now we'll drop_all, which is the safest bet.
-		// change path of books from SDCard to inside apk's assets(data/...):
-
-//        myDatabase.execSQL("UPDATE Files SET name = 'data/SDCard' || substr(name,instr(name,'/Books')) where name like '%/Books%' and parent_id is null;");
-//        myDatabase.execSQL("DROP VIEW IF EXISTS BookSearchHints");
-
-        // split from: data/SDCard/Books/Acatiste to data, SDCard, Books, Acatiste
-//        final Cursor cursor = myDatabase.rawQuery("SELECT name FROM Files where name like '%/Books/%'", null);
-//        final SQLiteStatement statement = get("INSERT INTO Labels (label_id,uid,name) VALUES (?,?,?)");
-//        while (cursor.moveToNext()) {
-//            final String name = cursor.getString(1);
-//            final String uuid = uuidByString(name);
-//            statement.bindLong(1, cursor.getLong(0));
-//            statement.bindString(2, uuid);
-//            statement.bindString(3, name);
-//            statement.execute();
-//        }
-//        cursor.close();
-
-/*
-		select name from Files where name like '%/%' and parent_id is null;
-		UPDATE Files SET name = 'data/SDCard' || substr(name,instr(name,'/Books/')) where name like '%/Books/%' and parent_id is null;
-		UPDATE Files SET name = 'data/SDCard/Books' where name like '%/Books' and parent_id is null;
-		select file_id from Files where name='data';
-		delete from Files where name="versiune.txt";
-		delete from Files where name="data/SDCard/Books";
-		UPDATE Files SET parent_id = 2, name = 'SDCard' || substr(name,instr(name,'/Books')) where name like '%data/SDCard/Books%' and parent_id is null;
-
-		INSERT OR IGNORE INTO Files (name,parent_id) VALUES('SDCard',2); // X=2
-		Y=select file_id from Files where name='SDCard'; // 584
-
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Slujbe')) where name like '%SDCard/Books/Slujbe%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Scrieri')) where name like '%SDCard/Books/Scrieri%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Rugaciuni')) where name like '%SDCard/Books/Rugaciuni%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Psalmi')) where name like '%SDCard/Books/Psalmi%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Paraclise')) where name like '%SDCard/Books/Paraclise%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Filocalia')) where name like '%SDCard/Books/Filocalia%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Biblia')) where name like '%SDCard/Books/Biblia%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Acatiste')) where name like '%SDCard/Books/Acatiste%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Canoane')) where name like '%SDCard/Books/Canoane%';
-		UPDATE Files SET parent_id = 584, name = 'Books' || substr(name,instr(name,'/Calendar')) where name like '%SDCard/Books/Calendar%';
-
-		---
-
-		INSERT OR IGNORE INTO Files (name,parent_id) VALUES('Books',585);
-		select file_id from Files where name like 'Books'; // 586
-		select * from Files where name like '%/%';
-
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Acatiste')) where name like '%Books/Acatiste%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Calendar')) where name like '%Books/Calendar%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Scrieri')) where name like '%Books/Scrieri%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Biblia')) where name like '%Books/Biblia%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Canoane')) where name like '%Books/Canoane%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Filocalia')) where name like '%Books/Filocalia%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Psalmi')) where name like '%Books/Psalmi%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Paraclise')) where name like '%Books/Paraclise%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Rugaciuni')) where name like '%Books/Rugaciuni%';
-		UPDATE Files SET parent_id = 586, name = substr(name,instr(name,'Slujbe')) where name like '%Books/Slujbe%';
-
-		INSERT OR IGNORE INTO Files (name,parent_id) VALUES('Scrieri',586);
-		select file_id from Files where name like 'Scrieri'; // 491
-		//select * from Files where name like '%/%';
-
-		UPDATE Files SET parent_id = 491, name = substr(name,instr(name,'APOLOGETICA')) where name like '%Scrieri/APOLOGETICA%';
-		UPDATE Files SET parent_id = 491, name = substr(name,instr(name,'CARTI')) where name like '%Scrieri/CARTI%';
-		UPDATE Files SET parent_id = 491, name = substr(name,instr(name,'CATEHETICA')) where name like '%Scrieri/CATEHETICA%';
-		UPDATE Files SET parent_id = 491, name = substr(name,instr(name,'DIN FILOCALII')) where name like '%Scrieri/DIN FILOCALII%';
-		UPDATE Files SET parent_id = 491, name = substr(name,instr(name,'DIN PATERICE SI PROLOAGE')) where name like '%Scrieri/DIN PATERICE SI PROLOAGE%';
-		UPDATE Files SET parent_id = 491, name = substr(name,instr(name,'PARINTI DUHOVNICESTI')) where name like '%Scrieri/PARINTI DUHOVNICESTI%';
-		UPDATE Files SET parent_id = 491, name = substr(name,instr(name,'SFINTII PARINTI')) where name like '%Scrieri/SFINTII PARINTI%';
-		//end aplicatii.romanesti
-		*/
 	}
 
-    private void updateTables_default() {
-	    //aplicatii.romanesti
-        //placeholder, do nothing.
-	    return;
-    }
+	// aplicatii.romanesti: one-time v41 migration from virtual APK asset paths (data/SDCard/Books/...)
+	// to app-private physical paths (<filesDir>/Books/...) while preserving Books.book_id and all user data.
+	private void updateTables41() {
+		migrateAssetBookFilePaths();
+		createOrReplaceSearchHintsView();
+	}
+
+	private void migrateAssetBookFilePaths() {
+		final String internalBooksDir = Paths.internalBooksDirectory(myContext);
+		if (internalBooksDir == null || internalBooksDir.isEmpty()) {
+			return;
+		}
+
+		final Map<Long,RawFileRow> rowsById = new LinkedHashMap<Long,RawFileRow>();
+		final Set<Long> parentIds = new HashSet<Long>();
+		Cursor cursor = myDatabase.rawQuery("SELECT file_id,name,parent_id,size FROM Files", null);
+		try {
+			while (cursor.moveToNext()) {
+				final long id = cursor.getLong(0);
+				final String name = cursor.getString(1);
+				final Long parentId = cursor.isNull(2) ? null : cursor.getLong(2);
+				final Long size = cursor.isNull(3) ? null : cursor.getLong(3);
+				rowsById.put(id, new RawFileRow(id, name, parentId, size));
+				if (parentId != null) {
+					parentIds.add(parentId);
+				}
+			}
+		} finally {
+			cursor.close();
+		}
+
+		if (rowsById.isEmpty()) {
+			return;
+		}
+
+		final Set<Long> bookFileIds = new HashSet<Long>();
+		cursor = myDatabase.rawQuery("SELECT file_id FROM Books", null);
+		try {
+			while (cursor.moveToNext()) {
+				bookFileIds.add(cursor.getLong(0));
+			}
+		} finally {
+			cursor.close();
+		}
+
+		final SQLiteStatement updateFileStmt = myDatabase.compileStatement(
+			"UPDATE Files SET name=?, parent_id=?, size=NULL WHERE file_id=?"
+		);
+		final SQLiteStatement deleteFileStmt = myDatabase.compileStatement(
+			"DELETE FROM Files WHERE file_id=?"
+		);
+
+		int migratedCount = 0;
+		for (RawFileRow row : rowsById.values()) {
+			final String fullPath = reconstructFilePath(row.id, rowsById);
+			if (fullPath == null || !fullPath.startsWith(BUNDLED_ASSET_BOOKS_PREFIX)) {
+				continue;
+			}
+			// Only remap leaf files (books), not intermediate virtual directory nodes
+			if (!bookFileIds.contains(row.id) && parentIds.contains(row.id)) {
+				continue;
+			}
+			final String relativePath = fullPath.substring(BUNDLED_ASSET_BOOKS_PREFIX.length());
+			if (relativePath.isEmpty()) {
+				continue;
+			}
+
+			final File physicalFile = new File(internalBooksDir, relativePath);
+			final File parentDir = physicalFile.getParentFile();
+			if (parentDir == null) {
+				continue;
+			}
+			final String parentDirPath = canonicalOrAbsolutePath(parentDir);
+			final String fileName = physicalFile.getName();
+
+			final long newParentId = getOrCreateDirectoryFileRow(parentDirPath);
+			if (newParentId == -1) {
+				continue;
+			}
+
+			final long existingFileId = findFileRow(fileName, newParentId);
+			if (existingFileId != -1 && existingFileId != row.id) {
+				if (bookFileIds.contains(existingFileId)) {
+					// Already has a distinct physical book row; leave intact to avoid UNIQUE violation
+					continue;
+				}
+				deleteFileStmt.bindLong(1, existingFileId);
+				deleteFileStmt.execute();
+			}
+
+			updateFileStmt.bindString(1, fileName);
+			updateFileStmt.bindLong(2, newParentId);
+			updateFileStmt.bindLong(3, row.id);
+			updateFileStmt.execute();
+			migratedCount++;
+		}
+
+		if (migratedCount > 0) {
+			cleanupUnusedVirtualAssetDirs();
+			Log.i(TAG, "Migrated " + migratedCount + " asset book file rows to " + internalBooksDir);
+		}
+	}
+
+	private String reconstructFilePath(long fileId, Map<Long,RawFileRow> rowsById) {
+		final LinkedList<String> parts = new LinkedList<String>();
+		final Set<Long> visited = new HashSet<Long>();
+		Long currentId = fileId;
+		while (currentId != null && visited.add(currentId)) {
+			final RawFileRow row = rowsById.get(currentId);
+			if (row == null) {
+				return null;
+			}
+			parts.addFirst(row.name);
+			currentId = row.parentId;
+		}
+		final StringBuilder sb = new StringBuilder();
+		for (String part : parts) {
+			if (sb.length() > 0 && !part.startsWith("/") && sb.charAt(sb.length() - 1) != '/') {
+				sb.append('/');
+			}
+			sb.append(part);
+		}
+		return sb.toString();
+	}
+
+	private static String canonicalOrAbsolutePath(File file) {
+		try {
+			return file.getCanonicalPath();
+		} catch (IOException e) {
+			return file.getAbsolutePath();
+		}
+	}
+
+	private long getOrCreateDirectoryFileRow(String dirPath) {
+		final Cursor cursor = myDatabase.rawQuery(
+			"SELECT file_id FROM Files WHERE name=? AND parent_id IS NULL",
+			new String[] { dirPath }
+		);
+		try {
+			if (cursor.moveToFirst()) {
+				return cursor.getLong(0);
+			}
+		} finally {
+			cursor.close();
+		}
+		final SQLiteStatement insertStmt = myDatabase.compileStatement(
+			"INSERT INTO Files (name,parent_id,size) VALUES (?,NULL,NULL)"
+		);
+		insertStmt.bindString(1, dirPath);
+		return insertStmt.executeInsert();
+	}
+
+	private long findFileRow(String name, long parentId) {
+		final Cursor cursor = myDatabase.rawQuery(
+			"SELECT file_id FROM Files WHERE name=? AND parent_id=?",
+			new String[] { name, String.valueOf(parentId) }
+		);
+		try {
+			return cursor.moveToFirst() ? cursor.getLong(0) : -1;
+		} finally {
+			cursor.close();
+		}
+	}
+
+	private void cleanupUnusedVirtualAssetDirs() {
+		// Remove orphaned virtual asset directory rows (e.g., data/SDCard/Books/...) that no longer have children or books
+		for (int pass = 0; pass < 10; pass++) {
+			final int deleted = myDatabase.delete(
+				"Files",
+				"name NOT LIKE '/%' " +
+					"AND file_id NOT IN (SELECT file_id FROM Books) " +
+					"AND file_id NOT IN (SELECT DISTINCT parent_id FROM Files WHERE parent_id IS NOT NULL)",
+				null
+			);
+			if (deleted == 0) {
+				break;
+			}
+		}
+	}
 
 	private SQLiteStatement get(String sql) {
 		SQLiteStatement statement = myStatements.get(sql);

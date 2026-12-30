@@ -59,6 +59,9 @@ public class LibraryService extends Service {
 
 		@Override
 		public void onEvent(int event, String path) {
+			if (path == null || path.startsWith(".")) {
+				return;
+			}
 			event = event & ALL_EVENTS;
 			System.err.println("Event " + event + " on " + path);
 			switch (event) {
@@ -108,6 +111,7 @@ public class LibraryService extends Service {
 		}
 
 		private void resetInternal(boolean force) {
+			Paths.migrateBookPathIfNeeded(LibraryService.this);
 			final List<String> bookDirectories = Paths.bookPath();
 			if (!force &&
 				myCollection.status() != BookCollection.Status.NotStarted &&
@@ -131,6 +135,7 @@ public class LibraryService extends Service {
 			myCollection.addListener(new BookCollection.Listener<DbBook>() {
 				public void onBookEvent(BookEvent event, DbBook book) {
 					final Intent intent = new Intent(FBReaderIntents.Event.LIBRARY_BOOK);
+					intent.setPackage(FBReaderIntents.DEFAULT_PACKAGE);
 					intent.putExtra("type", event.toString());
 					intent.putExtra("book", SerializerUtil.serialize(book));
 					sendBroadcast(intent);
@@ -138,6 +143,7 @@ public class LibraryService extends Service {
 
 				public void onBuildEvent(BookCollection.Status status) {
 					final Intent intent = new Intent(FBReaderIntents.Event.LIBRARY_BUILD);
+					intent.setPackage(FBReaderIntents.DEFAULT_PACKAGE);
 					intent.putExtra("type", status.toString());
 					sendBroadcast(intent);
 				}
@@ -434,7 +440,7 @@ public class LibraryService extends Service {
 		super.onCreate();
 		synchronized (ourDatabaseLock) {
 			if (ourDatabase == null) {
-				ourDatabase = new SQLiteBooksDatabase(LibraryService.this);
+				ourDatabase = SQLiteBooksDatabase.getInstance(LibraryService.this);
 			}
 		}
 		myLibrary = new LibraryImplementation(ourDatabase);

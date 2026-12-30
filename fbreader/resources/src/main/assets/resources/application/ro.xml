@@ -59,9 +59,6 @@
 		<node name="fileTreeRoot" value="Dispozitiv">
 			<node name="summary" value="Intregul sistem de fisiere a dispozitivului"/>
 		</node>
-		<node name="fileTreeEmbedded" value="Carti incluse">
-			<node name="summary" value="carti incluse in aplicatie"/>
-		</node>
 		<node name="fileTreeCard" value="Cardul de memorie">
 			<node name="withIndex" value="Cardul de memorie Nr %s"/>
 			<node name="summary" value="Cardul de memorie introdus în aparat"/>

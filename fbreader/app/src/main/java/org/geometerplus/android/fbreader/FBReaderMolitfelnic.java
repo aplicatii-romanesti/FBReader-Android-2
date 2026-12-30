@@ -22,7 +22,6 @@ package org.geometerplus.android.fbreader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.*;
-import java.util.concurrent.CountDownLatch;
 
 import android.annotation.TargetApi;
 import android.app.SearchManager;
@@ -240,31 +239,15 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 			myFBReaderApp = new FBReaderApp(Paths.systemInfo(this), new BookCollectionShadow());
 		}
 
-		// TODO Ugly... see how to sort it out in myFBReaderApp (once all services are bound)
-		final CountDownLatch configServiceAvailable = new CountDownLatch(1);
-
-		//aplicatii.romanesti start
-		Config.Instance().runOnConnect(new Runnable() {
-			public void run() {
-                Log.i("copyBooksToSDCard","config service bound");
-				configServiceAvailable.countDown();
-				// this is needed to make sure that the config service is started before we try
-				// to check whether books have been initialized or not
-			}
-		});
-		//aplicatii.romanesti stop
-
+		// aplicatii.romanesti: async bundled-books sync (no CountDownLatch.await() on UI thread)
 		getCollection().bindToService(this, new Runnable() {
 			@Override
 			public void run() {
-				try {
-					configServiceAvailable.await();
-//					if (myFBReaderApp.TestIfCopyIsRequired(FBReaderMolitfelnic.this)) { //se verfica si in functie oricum. //aplicatii.romanesti
-						myFBReaderApp.copyBooksToSDCard(FBReaderMolitfelnic.this); //aplicatii.romanesti:  passing context
-//					}
-				} catch (InterruptedException e) {
-                    Log.e("copyBooksToSDCard","A problem occurred while waiting for the config service to become available.");
-				}
+				BundledBooksSyncManager.syncIfNeeded(
+					FBReaderMolitfelnic.this,
+					getCollection(),
+					null
+				);
 			}
 		});
 		myBook = null;
@@ -657,7 +640,19 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 			myOpenBookIntent = null;
 			getCollection().bindToService(this, new Runnable() {
 				public void run() {
-					openBook(intent, null, true);
+					// aplicatii.romanesti: wait for any pending bundled-book extraction before opening
+					BundledBooksSyncManager.syncIfNeeded(
+						FBReaderMolitfelnic.this,
+						getCollection(),
+						new Runnable() {
+							@Override
+							public void run() {
+								if (!isFinishing() && !isDestroyed()) {
+									openBook(intent, null, true);
+								}
+							}
+						}
+					);
 				}
 			});
 		} else if (myFBReaderApp.getCurrentServerBook(null) != null) {
@@ -718,6 +713,7 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 
 	@Override
 	protected void onDestroy() {
+		BundledBooksSyncManager.onActivityDestroyed(this);
 		getCollection().unbind();
 		unbindService(DataConnection);
 		super.onDestroy();

@@ -35,6 +35,50 @@ import org.geometerplus.zlibrary.core.options.ZLStringListOption;
 import org.geometerplus.zlibrary.core.util.SystemInfo;
 
 public abstract class Paths {
+	// aplicatii.romanesti: app-private books directory (context.getFilesDir()/Books), initialized in ZLAndroidApplication.onCreate()
+	private static volatile String ourInternalBooksDirectory;
+
+	public static void init(Context context) {
+		if (context == null) {
+			return;
+		}
+		ourInternalBooksDirectory = resolveInternalBooksDirectory(context.getApplicationContext());
+	}
+
+	public static String internalBooksDirectory(Context context) {
+		if (context != null) {
+			final String dir = resolveInternalBooksDirectory(context.getApplicationContext());
+			if (dir != null) {
+				ourInternalBooksDirectory = dir;
+				return dir;
+			}
+		}
+		return internalBooksDirectory();
+	}
+
+	public static String internalBooksDirectory() {
+		return ourInternalBooksDirectory;
+	}
+
+	private static String resolveInternalBooksDirectory(Context context) {
+		if (context == null) {
+			return null;
+		}
+		final File filesDir = context.getFilesDir();
+		if (filesDir == null) {
+			return null;
+		}
+		final File booksDir = new File(filesDir, "Books");
+		if (!booksDir.exists()) {
+			booksDir.mkdirs();
+		}
+		try {
+			return booksDir.getCanonicalPath();
+		} catch (IOException e) {
+			return booksDir.getAbsolutePath();
+		}
+	}
+
 	public static ZLStringListOption BookPathOption =
 		pathOption("BooksDirectory", defaultBookDirectory());
 
@@ -58,13 +102,17 @@ public abstract class Paths {
 	}
 
 	private static String internalTempDirectoryValue(Context context) {
-		String value = null;
-//		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.FROYO) {
-//			value = getExternalCacheDirPath(context);
-//		}// aplicatii.romanesti - no longer required
-		value = getExternalCacheDirPath(context);
+		String value = getExternalCacheDirPath(context);
+		if (value == null && context != null) {
+			final File cacheDir = context.getCacheDir();
+			if (cacheDir != null) {
+				cacheDir.mkdirs();
+				if (cacheDir.exists() && cacheDir.isDirectory()) {
+					value = cacheDir.getPath();
+				}
+			}
+		}
 		return value != null ? value : (mainBookDirectory() + "/.FBReader");
-		//it should never do the append of /.FBReader, as we should never get null any longer - aplicatii.romanesti
 	}
 
 	@TargetApi(Build.VERSION_CODES.FROYO)
@@ -180,7 +228,60 @@ public abstract class Paths {
 	}
 
 	private static String defaultBookDirectory() {
-		return cardDirectory() + "/Books";
+		// aplicatii.romanesti: default to permission-free app-private files/Books
+		final String internalDir = ourInternalBooksDirectory;
+		return internalDir != null ? internalDir : (cardDirectory() + "/Books");
+	}
+
+	private static boolean isLegacyExternalBooksPath(String dir) {
+		if (dir == null || dir.isEmpty()) {
+			return false;
+		}
+		final String trimmed = dir.endsWith("/") ? dir.substring(0, dir.length() - 1) : dir;
+		if ("/sdcard/Books".equals(trimmed) ||
+			"/mnt/sdcard/Books".equals(trimmed) ||
+			"/storage/emulated/0/Books".equals(trimmed)) {
+			return true;
+		}
+		try {
+			final String externalBooks = Environment.getExternalStorageDirectory().getPath() + "/Books";
+			if (externalBooks.equals(trimmed)) {
+				return true;
+			}
+		} catch (Throwable ignored) {
+		}
+		return false;
+	}
+
+	// aplicatii.romanesti: migrate persisted BooksDirectory / DownloadsDirectory away from dead /sdcard/Books
+	public static void migrateBookPathIfNeeded(Context context) {
+		final String internalDir = internalBooksDirectory(context);
+		if (internalDir == null || internalDir.isEmpty()) {
+			return;
+		}
+		final List<String> current = BookPathOption.getValue();
+		final List<String> updated = new ArrayList<String>();
+		updated.add(internalDir);
+		for (String entry : current) {
+			if (entry == null || entry.isEmpty() || internalDir.equals(entry)) {
+				continue;
+			}
+			if (isLegacyExternalBooksPath(entry) && !new File(entry).canRead()) {
+				continue;
+			}
+			if (!updated.contains(entry)) {
+				updated.add(entry);
+			}
+		}
+		if (!updated.equals(current)) {
+			BookPathOption.setValue(updated);
+		}
+		final ZLStringOption downloadsOption = DownloadsDirectoryOption();
+		final String downloadsDir = downloadsOption.getValue();
+		if (downloadsDir == null || downloadsDir.isEmpty() ||
+			(isLegacyExternalBooksPath(downloadsDir) && !new File(downloadsDir).canRead())) {
+			downloadsOption.setValue(internalDir);
+		}
 	}
 
 	private static ZLStringListOption pathOption(String key, String defaultDirectory) {
@@ -194,15 +295,34 @@ public abstract class Paths {
 	}
 
 	public static List<String> bookPath() {
-		final List<String> path = new ArrayList<String>(BookPathOption.getValue());
+		final List<String> path = new ArrayList<String>();
+		final String internalDir = ourInternalBooksDirectory;
+		if (internalDir != null && !internalDir.isEmpty()) {
+			path.add(internalDir);
+		}
+		for (String entry : BookPathOption.getValue()) {
+			if (entry == null || entry.isEmpty() || path.contains(entry)) {
+				continue;
+			}
+			if (internalDir != null && isLegacyExternalBooksPath(entry) && !new File(entry).canRead()) {
+				continue;
+			}
+			path.add(entry);
+		}
 		final String downloadsDirectory = DownloadsDirectoryOption().getValue();
-		if (!"".equals(downloadsDirectory) && !path.contains(downloadsDirectory)) {
-			path.add(downloadsDirectory);
+		if (downloadsDirectory != null && !downloadsDirectory.isEmpty() && !path.contains(downloadsDirectory)) {
+			if (!(internalDir != null && isLegacyExternalBooksPath(downloadsDirectory) && !new File(downloadsDirectory).canRead())) {
+				path.add(downloadsDirectory);
+			}
 		}
 		return path;
 	}
 
 	public static String mainBookDirectory() {
+		final String internalDir = ourInternalBooksDirectory;
+		if (internalDir != null && !internalDir.isEmpty()) {
+			return internalDir;
+		}
 		final List<String> bookPath = BookPathOption.getValue();
 		return bookPath.isEmpty() ? defaultBookDirectory() : bookPath.get(0);
 	}

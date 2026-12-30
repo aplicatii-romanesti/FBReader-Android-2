@@ -19,6 +19,7 @@
 
 package org.geometerplus.fbreader.book;
 
+import java.io.File;
 import java.io.InputStream;
 import java.io.IOException;
 import java.security.MessageDigest;
@@ -29,9 +30,12 @@ import org.fbreader.util.IOUtil;
 
 import org.geometerplus.zlibrary.core.filesystem.*;
 
+import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.formats.*;
 
 public abstract class BookUtil {
+	private static final String BUNDLED_BOOKS_ASSET_PREFIX = "data/SDCard/Books/";
+
 	public static String getAnnotation(AbstractBook book, PluginCollection pluginCollection) {
 		try {
 			return getPlugin(pluginCollection, book).readAnnotation(fileByBook(book));
@@ -40,16 +44,40 @@ public abstract class BookUtil {
 		}
 	}
 
-	// aplicatii.romanesti
-	public static ZLResourceFile getFirstFile() {
+	// aplicatii.romanesti: resolve bundled first book to extracted app-private physical file, keeping white-label token intact
+	public static ZLFile getFirstFile() {
 		ZLResourceFile file = ZLResourceFile.createResourceFile("data/SDCard/Books/Molitfelnicul necenzurat - mirem.ro,bibliotecaortodoxa.ro.epub" //getFirstFileBookReplaceTOKEN // don not remove this comment and keep it inline
 		);
+		final ZLFile physical = resolveExtractedBundledBook(file.getPath());
+		if (physical != null && physical.exists()) {
+			return physical;
+		}
 		if (file.exists()) {
 			return file;
 		}
 		// if above file was not found, default to the old getHelpFile
 		return BookUtil.getHelpFile();
+	}
 
+	// aplicatii.romanesti: map a "data/SDCard/Books/<relPath>" asset path to "<filesDir>/Books/<relPath>"
+	public static ZLFile resolveExtractedBundledBook(String assetPath) {
+		if (assetPath == null || !assetPath.startsWith(BUNDLED_BOOKS_ASSET_PREFIX)) {
+			return null;
+		}
+		final String internalBooksDir = Paths.internalBooksDirectory();
+		if (internalBooksDir == null || internalBooksDir.isEmpty()) {
+			return null;
+		}
+		final String relativePath = assetPath.substring(BUNDLED_BOOKS_ASSET_PREFIX.length());
+		if (relativePath.isEmpty()) {
+			return null;
+		}
+		final File physicalFile = new File(internalBooksDir, relativePath);
+		try {
+			return ZLFile.createFileByPath(physicalFile.getCanonicalPath());
+		} catch (IOException e) {
+			return ZLFile.createFileByPath(physicalFile.getAbsolutePath());
+		}
 	}
 
 	public static ZLResourceFile getHelpFile() {
