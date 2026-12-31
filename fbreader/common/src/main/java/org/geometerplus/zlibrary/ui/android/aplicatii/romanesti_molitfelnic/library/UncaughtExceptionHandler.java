@@ -20,6 +20,7 @@
 package org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library;
 
 import java.io.*;
+import java.util.Locale;
 
 import android.app.Activity;
 import android.content.*;
@@ -44,7 +45,8 @@ public class UncaughtExceptionHandler implements java.lang.Thread.UncaughtExcept
 
 		Intent intent = new Intent(
 			FBReaderIntents.Action.CRASH,
-			new Uri.Builder().scheme(exception.getClass().getSimpleName()).build()
+			// aplicatii.romanesti: lowercase scheme to match lowercase AndroidManifest intent-filter
+			new Uri.Builder().scheme(exception.getClass().getSimpleName().toLowerCase(Locale.ROOT)).build()
 		);
 		intent.setPackage(FBReaderIntents.DEFAULT_PACKAGE);
 		try {

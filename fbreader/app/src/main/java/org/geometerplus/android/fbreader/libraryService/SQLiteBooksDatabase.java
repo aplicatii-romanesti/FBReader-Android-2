@@ -970,8 +970,9 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 
 	@Override
 	protected List<Long> loadRecentBookIds(int event, int limit) {
+		// aplicatii.romanesti: sort by MAX(timestamp) so re-opening a previously opened book moves it to the top
 		final Cursor cursor = myDatabase.rawQuery(
-			"SELECT book_id FROM BookHistory WHERE event=? GROUP BY book_id ORDER BY timestamp DESC LIMIT ?",
+			"SELECT book_id FROM BookHistory WHERE event=? GROUP BY book_id ORDER BY MAX(timestamp) DESC, MAX(rowid) DESC LIMIT ?",
 			new String[] { String.valueOf(event), String.valueOf(limit) }
 		);
 		final LinkedList<Long> ids = new LinkedList<Long>();
