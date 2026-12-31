@@ -2,6 +2,12 @@
 
 This document provides the complete technical map of the project: Gradle module dependencies, multi-process Android IPC architecture, JNI/NDK native libraries, SQLite databases, fork customizations, and the multi-app white-label build pipeline.
 
+> **Companion Documentation Suite**:
+> - **Architecture Decision Records (`ADR-0001`..`0009`)**: [`docs/adr/README.md`](adr/README.md)
+> - **9-Year Git History, 589-File Upstream Diff & 13-App Play Store Contracts**: [`docs/HISTORY_AND_DIVERGENCE.md`](HISTORY_AND_DIVERGENCE.md)
+> - **SDK 36+ Modernization, Security & Clean-Core Decoupling Roadmap**: [`docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`](MODERNIZATION_AND_DECOUPLING_ROADMAP.md)
+> - **Long-Term Multi-Year Maintenance Playbook**: [`docs/MAINTENANCE_PLAYBOOK.md`](MAINTENANCE_PLAYBOOK.md)
+
 ---
 
 ## 1. Gradle Module Dependency Graph
@@ -45,12 +51,14 @@ graph TD
 
 ### External & Vendored Dependencies
 - **Maven**:
-  - `androidx.legacy:legacy-support-v4:1.0.0` (`:app`, `:drag-sort-listview`)
-  - `com.googlecode.json-simple:json-simple:1.1.1` (`:app`, `:common`)
-  - `useLibrary 'org.apache.http.legacy'` (`:app`)
+  - `androidx.legacy:legacy-support-v4:1.0.0` (`:app`, `:drag-sort-listview` — legacy AndroidX umbrella; candidate for pruning)
+  - `com.googlecode.json-simple:json-simple:1.1.1` (`:app`, `:common` — only referenced by disabled Sync/OPDS code; note `fbreader/common/libs/json-simple-1.1.1.jar` is an unreferenced orphan on disk)
+  - `useLibrary 'org.apache.http.legacy'` (`:app` — only referenced by disabled `ZLNetworkManager` / `SQLiteCookieDatabase`)
 - **Local JARs**:
-  - `fbreader/app/libs/`: `nanohttpd-2.0.5.jar`, `httpmime-4.2.5.jar`, `pdfparse.jar`
-  - `fbreader/common/libs/`: `LingvoIntegration_2.5.2.12.jar`, `open-dictionary-api-1.2.1.jar`
+  - `fbreader/app/libs/`: `nanohttpd-2.0.5.jar` (dead at runtime: `DataService` is commented out in manifest), `httpmime-4.2.5.jar` (dead at runtime: network disabled), `pdfparse.jar` (metadata parser for external PDF plugin)
+  - `fbreader/common/libs/`: `LingvoIntegration_2.5.2.12.jar`, `open-dictionary-api-1.2.1.jar` (legacy external dictionary SDKs; note `AndroidManifest.xml` lacks `<queries>` on API 30+ and `OpenDictionaryActivity` is commented out)
+- **Third-Party Modules (`third-party/*`)**:
+  - `:AmbilWarna` (live: color picker), `:SuperToasts` (live: `SuperActivityToast` footnote/bookmark bars), `:android-filechooser` (legacy `java.io.File` picker, broken outside app sandbox under Scoped Storage), `:drag-sort-listview` (**100% dead at runtime** — only referenced by commented-out `CatalogManagerActivity`)
 
 ---
 
@@ -126,8 +134,10 @@ flowchart LR
 | `ConfigInterface.aidl` | `:api` | Key/value settings IPC between `ConfigShadow` and `ConfigService` (`:configService`) |
 | `ApiInterface.aidl` / `ApiObject.aidl` / `TextPosition.aidl` | `:api` | External/plugin FBReader API |
 | `CoverReader.aidl` | `:api` | External format plugin cover reading |
-| `DataInterface.aidl` | `:app` | Local HTTP data server (`DataService`, `:dataService`) |
+| `DataInterface.aidl` | `:app` | Local HTTP data server (`DataService`, `:dataService` — **commented out in `AndroidManifest.xml:409`**, though `FBReaderMolitfelnic` and `LibraryService` still issue dead `bindService` calls) |
 | `BookDownloaderInterface.aidl` | `:app` | Legacy network book downloader (disabled in manifest) |
+
+> **Multi-Process Reality Check ([ADR-0007](adr/0007-multi-process-consolidation.md))**: Today **8 OS processes** are active (`default`, `:libraryService`, `:configService`, `:library`, `:bookmarks`, `:networkLibrary` [which hosts **only** `PreferenceActivity`!], `:imageView`, and `:error`/`:crash`). `SQLiteConfig.sendChangeEvent()` and `ApiServerImplementation.sendEvent()` currently omit `.setPackage(DEFAULT_PACKAGE)`. Consolidating to **1 App Process + `:crash`** is planned in [ADR-0007](adr/0007-multi-process-consolidation.md).
 
 ### SQLite Databases
 1. **`books.db`** (singleton `SQLiteBooksDatabase` in `:libraryService`, WAL mode, shared by `LibraryService` and `BookSearchHintProvider`):
@@ -151,7 +161,9 @@ Built via `ndkBuild` (`Android.mk`, `-j6`) across 4 ABIs (`armeabi-v7a`, `arm64-
 | `libNativeFormats-v4.so` | `:text-formats` | `fbreader/text-formats/src/main/jni/Android.mk` | Core C++ eBook format parsers (EPUB/OEB, FB2, HTML/XHTML, MOBI/PDB, RTF, DOC, TXT), CSS parser, language detector, ZIP/GZIP streams, static `expat-2.0.1` |
 | `libDeflatingDecompressor-v3.so` | `:zip-amse` | `fbreader/zip-amse/src/main/jni/Android.mk` | Native zlib inflate/decompression for `org.amse.ys.zip` |
 
-> **JNI Reflection Warning**: `libNativeFormats-v4.so` invokes Java classes (`ZLibrary`, `ZLFile`, `ZLFileImage`, `PluginCollection`, `NativeFormatPlugin`, `Encoding`, `Paths`, `Book`, `ZLTextPlainModel$EntryIteratorImpl`, etc.) by exact name/signature via JNI. See `proguard.cfg` for the complete list of JNI-referenced Java symbols.
+> **16 KB Page Size & JNI Reflection Warning ([ADR-0008](adr/0008-native-jni-security-expat-upgrade-and-r8-enablement.md))**:
+> - **16 KB Page Alignment**: Verified passing under NDK `31.0.16996043` (`PT_LOAD p_align = 0x4000` and 16 KB-aligned uncompressed APK ZIP offsets on all `arm64-v8a` and `x86_64` `.so` libraries). On `minSdk = 36+`, 32-bit `armeabi-v7a` and `x86` are dead weight ([ADR-0005](adr/0005-minimum-sdk-36-and-64bit-abi-baseline.md)).
+> - **JNI Reflection & R8**: `libNativeFormats-v4.so` (`NativeFormats/android/AndroidUtil.cpp`) resolves Java classes (`ZLFile`, `ZLFileImage`, `FileInfo`, `FileEncryptionInfo`, `SystemInfo`, `FormatPlugin`, `NativeFormatPlugin`, `Encoding`, `AbstractBook`, `Book`, `BookModel`, `Tag`, etc.) by exact name/signature in `JNI_OnLoad`. Root `proguard.cfg` currently contains stale FBReader 1.x rules (`BookModelImpl`, `NativeBookModel`) and `-dontshrink` — see [ADR-0008](adr/0008-native-jni-security-expat-upgrade-and-r8-enablement.md) before enabling R8.
 
 ---
 

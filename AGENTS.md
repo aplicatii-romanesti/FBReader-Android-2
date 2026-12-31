@@ -11,8 +11,12 @@ This repository is a heavily customized GPLv2+ fork of **FBReader for Android 2.
 It serves as a **single-codebase white-label template** (`molitfelnic` branch) that produces **13+ Romanian Orthodox eBook Android apps** (e.g., `Molitfelnic`, `Liturghier`, `BibliaOrtodoxa`, `BibliotecaOrtodoxa`, `Pidalion`, `Sinaxar`, `Triodul`, `Mineiele`, `VietileSfintilor`, etc.) by injecting bundled EPUB assets, icons, metadata, and rewriting package/class/action identifiers at build time.
 
 ### Deep-Dive Documentation & Skills (Read On Demand)
-- **Full Architecture, Module/IPC/JNI Dependency Graphs & Customizations Registry**: `docs/ARCHITECTURE.md`
-- **Known Runtime Bugs & App-Private Storage Migration Roadmap (Priority TODO)**: `docs/ROADMAP_STORAGE_AND_BUGS.md`
+- **Architecture Decision Records (`ADR-0001`..`0009` — Read Before Cross-Cutting Changes)**: `docs/adr/README.md`
+- **Full System Map, Module/IPC/JNI Dependency Graphs & Customizations Registry**: `docs/ARCHITECTURE.md`
+- **9-Year Git History (`2017–2026`), 589-File Upstream Diff & 13-App Play Store Contracts**: `docs/HISTORY_AND_DIVERGENCE.md`
+- **SDK 36+ Modernization, Native Security & Clean-Core `-Pbrand` Decoupling Roadmap (Epics 0–5)**: `docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`
+- **Long-Term Multi-Year Maintenance Playbook & Release Invariants**: `docs/MAINTENANCE_PLAYBOOK.md`
+- **Completed App-Private Storage & SQLite `v42` Migration Report & Historical Plan**: `docs/STORAGE_MIGRATION_REPORT.md` & `docs/ROADMAP_STORAGE_AND_BUGS.md`
 - **White-Label Multi-App Build Runbook** (skill): `.agents/skills/white-label-app-build/SKILL.md`
 - **Embedded Books, SQLite DB & Multi-Process Search Runbook** (skill): `.agents/skills/embedded-books-and-db/SKILL.md`
 
@@ -76,17 +80,20 @@ Because `k.storeFile` points to `/p/...` (the mount path inside the Docker build
 Defined centrally in root `build.gradle` (`allprojects.project.ext`) and `gradle/wrapper/gradle-wrapper.properties`:
 - **AGP**: `9.5.3` | **Gradle**: `9.9.4` | **Java**: `11` | **NDK**: `31.0.16996043`
 - **SDK**: `compileSdk` = `android-38.0-beta2` (`buildToolsVersion` `38.0.0-rc2`), `minSdk` = `37`, `targetSdk` = `37`
-- **Important**: `minSdk = 37`, `targetSdk = 37`, and beta/RC `compileSdk` are currently set for beta/RC compatibility testing (see commit `39c897b4e`). Before a public Play Store release, verify `globalMinSdkVersion` / `globalTargetSdkVersion` / `globalCompileSdk*`.
+- **Important**: `minSdk = 37`, `targetSdk = 37`, and beta/RC `compileSdk` are currently set for beta/RC compatibility testing (see commit `39c897b4e`). Production direction targets **Android 16+ (`minSdk = 36+`, 64-bit `arm64-v8a`/`x86_64`)** — see `docs/adr/0005-minimum-sdk-36-and-64bit-abi-baseline.md` before Play Store release uploads.
+- **16 KB Page Size**: Verified passing under NDK `31.0.16996043` (`PT_LOAD p_align = 0x4000` and 16 KB-aligned uncompressed APK ZIP offsets on all 64-bit `.so` files).
 - **Versioning**: `fbreader/app/VERSION` (currently `2.6.72`) drives both `versionName` and `versionCode` (computed via `androidComponents.onVariants`: `major*1_000_000 + minor*10_000 + patch*100 + 10 + abiCode`).
-- **R8 / ProGuard**: `minifyEnabled false`, `shrinkResources false`, and `proguard.cfg` sets `-dontshrink` / `-dontobfuscate` plus JNI keep rules (C++ `NativeFormats-v4` calls Java classes via reflection/JNI).
-- **`.gitignore` Gotcha**: Both `fbreader/app/src/main/assets/data/SDCard/` and `fbreader/text-formats/` are listed in `.gitignore`. Be careful when checking `git status` after touching native format files!
+- **R8 / ProGuard**: `minifyEnabled false`, `shrinkResources false`, and root `proguard.cfg` currently sets `-dontshrink` / `-dontobfuscate` with stale FBReader 1.x rules (`BookModelImpl`). Before enabling R8, sync `proguard.cfg` with `NativeFormats/android/AndroidUtil.cpp` (`docs/adr/0008-native-jni-security-expat-upgrade-and-r8-enablement.md`).
+- **`.gitignore` Gotcha**: Both `fbreader/app/src/main/assets/data/SDCard/` and `fbreader/text-formats/` are currently listed in `.gitignore` — **new files** added under `fbreader/text-formats/` are silently ignored unless `.gitignore` is fixed (Epic 0.1) or `git add -f` is used!
 
-### D. Android 13/14+ Platform Rules
-When touching Intents, Receivers, or Manifest components:
-- Internal intents MUST set `.setPackage(FBReaderIntents.DEFAULT_PACKAGE)` (Android 13+ restriction on implicit intents to non-exported components).
+### D. Android 13–16+ (`SDK 36+`) Platform & Play Store Contract Rules
+When touching Intents, Receivers, UI Windows, or Manifest components:
+- Internal intents & broadcasts MUST set `.setPackage(FBReaderIntents.DEFAULT_PACKAGE)` (note: `SQLiteConfig` and `ApiServerImplementation` are queued for fix in Epic 1.4).
 - Dynamic `Context.registerReceiver(...)` calls MUST specify `Context.RECEIVER_NOT_EXPORTED` (or `RECEIVER_EXPORTED` only if truly required).
 - Every `<activity>`, `<service>`, `<receiver>`, `<provider>` in `AndroidManifest.xml` with an `<intent-filter>` MUST declare `android:exported`.
-- `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` and `INTERNET` permissions are intentionally disabled in `AndroidManifest.xml` — **do not re-add broad storage permissions**.
+- `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE`, `INTERNET`, and `WAKE_LOCK` permissions are intentionally disabled (zero-permission privacy posture, `ADR-0004`) — use `FileProvider` for outbound sharing and SAF (`ACTION_OPEN_DOCUMENT`) for user book/image import.
+- **SDK 36+ Mandatory Compliance (`Epic 1`)**: `targetSdk >= 36` enforces Predictive Back (`OnBackInvokedCallback` / `OnBackPressedDispatcher`), mandatory Edge-to-Edge + `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` (`WindowInsets`), and ignores `screenOrientation` locks on screens `>= 600dp`.
+- **13-App Play Store Contracts (`ADR-0006`)**: When decoupling Clean OSS Core from `aplicatii.romanesti` white-label variants, preserve exact `applicationId`, exported `MAIN`/`LAUNCHER` component FQN (`<activity-alias>` for the 12 `FBReader<Camel>` apps; direct `FBReader` for `BibliotecaOrtodoxa_bibliotecaortodoxa`), and `<provider>` authorities (`docs/HISTORY_AND_DIVERGENCE.md` §4).
 
 ---
 
