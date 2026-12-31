@@ -30,26 +30,26 @@
 			<intent-filter>
 				<action android:name="android.mfbreadermolitfelnic.action.ERROR"/>
 				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:scheme="BookReadingException"/>
+				<data android:scheme="bookreadingexception"/>
 			</intent-filter>
 		</activity>
 		<activity android:name="org.geometerplus.android.fbreader.crash.FixBooksDirectoryActivity" android:theme="@style/FBReader.Dialog" android:process=":crash" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
 			<intent-filter>
 				<action android:name="android.mfbreadermolitfelnic.action.CRASH"/>
 				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:scheme="CachedCharStorageException"/>
+				<data android:scheme="cachedcharstorageexception"/>
 			</intent-filter>
 		</activity>
 		<activity android:name="org.geometerplus.android.fbreader.crash.MissingNativeLibraryActivity" android:theme="@style/FBReader.Dialog" android:process=":crash" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
 			<intent-filter>
 				<action android:name="android.mfbreadermolitfelnic.action.CRASH"/>
 				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:scheme="ExceptionInInitializerError"/>
+				<data android:scheme="exceptionininitializererror"/>
 			</intent-filter>
 			<intent-filter>
 				<action android:name="android.mfbreadermolitfelnic.action.CRASH"/>
 				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:scheme="UnsatisfiedLinkError"/>
+				<data android:scheme="unsatisfiedlinkerror"/>
 			</intent-filter>
 		</activity>
 		<service android:name="org.geometerplus.android.fbreader.api.ApiService" android:launchMode="singleTask" android:exported="false">
@@ -62,7 +62,6 @@
 			android:name="org.geometerplus.android.fbreader.FBReaderMolitfelnic"
 			android:launchMode="singleTask"
 			android:icon="@drawable/fbreader"
-			android:label="@string/app_name"
 			android:theme="@style/FBReader.Activity"
 			android:configChanges="orientation|keyboardHidden|screenSize"
 			android:exported="true"
@@ -262,12 +261,8 @@
 			android:configChanges="orientation|keyboardHidden|screenSize"
 			android:exported="false"
 		/>
-		<activity android:name="org.geometerplus.android.fbreader.preferences.PreferenceActivity" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:process=":networkLibrary" android:exported="true" >
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:scheme="fbreader-preferences"/>
-			</intent-filter>
+		<activity android:name="org.geometerplus.android.fbreader.preferences.PreferenceActivity" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:process=":networkLibrary" android:exported="false" >
+			<!-- aplicatii.romanesti: removed ACTION_VIEW/fbreader-preferences intent-filter so PreferenceActivity stays non-exported (fixes ExportedPreferenceActivity & AppLinkUrlError); internal restart uses explicit PreferenceActivity.class Intent -->
 			<intent-filter>
 				<action android:name="android.mfbreadermolitfelnic.action.PREFERENCES"/>
 				<category android:name="android.intent.category.DEFAULT"/>
