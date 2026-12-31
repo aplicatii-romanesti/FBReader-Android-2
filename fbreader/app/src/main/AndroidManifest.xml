@@ -14,7 +14,8 @@
 	<supports-screens android:smallScreens="true" android:normalScreens="true" android:largeScreens="true" android:xlargeScreens="true" android:anyDensity="true"/>
 
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-	<uses-permission android:name="android.permission.WAKE_LOCK" android:required="false"/>
+	<!-- aplicatii.romanesti: WAKE_LOCK no longer needed; FBReaderMolitfelnic uses WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON -->
+	<!--<uses-permission android:name="android.permission.WAKE_LOCK" android:required="false"/>-->
     <!--<uses-permission android:name="android.permission.INTERNET" android:required="false"/>-->
 	<!--<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>-->
 	<!--<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>-->

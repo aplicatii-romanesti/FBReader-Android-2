@@ -696,6 +696,7 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 		}
 
 		myFBReaderApp.stopTimer();
+		switchWakeLock(false);
 		if (getZLibrary().DisableButtonLightsOption.getValue()) {
 			setButtonLight(true);
 		}
@@ -951,42 +952,30 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 		getWindow().setAttributes(attrs);
 	}
 
-	private PowerManager.WakeLock myWakeLock;
-	private boolean myWakeLockToCreate;
+	private boolean myKeepScreenOn;
 	private boolean myStartTimer;
 
-	public final void createWakeLock() {
-		if (myWakeLockToCreate) {
-			synchronized (this) {
-				if (myWakeLockToCreate) {
-					myWakeLockToCreate = false;
-					myWakeLock =
-						((PowerManager)getSystemService(POWER_SERVICE))
-							.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "FBReaderMolitfelnic");
-					myWakeLock.acquire();
-				}
-			}
-		}
+	public void createWakeLock() {
 		if (myStartTimer) {
 			myFBReaderApp.startTimer();
 			myStartTimer = false;
 		}
 	}
 
-	private final void switchWakeLock(boolean on) {
+	private void switchWakeLock(boolean on) {
+		// aplicatii.romanesti: use per-window FLAG_KEEP_SCREEN_ON instead of deprecated PowerManager.SCREEN_BRIGHT_WAKE_LOCK
+		if (myKeepScreenOn == on) {
+			return;
+		}
+		final Window window = getWindow();
+		if (window == null) {
+			return;
+		}
+		myKeepScreenOn = on;
 		if (on) {
-			if (myWakeLock == null) {
-				myWakeLockToCreate = true;
-			}
+			window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 		} else {
-			if (myWakeLock != null) {
-				synchronized (this) {
-					if (myWakeLock != null) {
-						myWakeLock.release();
-						myWakeLock = null;
-					}
-				}
-			}
+			window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 		}
 	}
 
