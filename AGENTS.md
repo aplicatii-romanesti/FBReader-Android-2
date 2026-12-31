@@ -11,10 +11,12 @@ This repository is a heavily customized GPLv2+ fork of **FBReader for Android 2.
 It serves as a **single-codebase white-label template** (`molitfelnic` branch) that produces **13+ Romanian Orthodox eBook Android apps** (e.g., `Molitfelnic`, `Liturghier`, `BibliaOrtodoxa`, `BibliotecaOrtodoxa`, `Pidalion`, `Sinaxar`, `Triodul`, `Mineiele`, `VietileSfintilor`, etc.) by injecting bundled EPUB assets, icons, metadata, and rewriting package/class/action identifiers at build time.
 
 ### Deep-Dive Documentation & Skills (Read On Demand)
+- **Master Task Execution Board & 22 Atomic Agent Task Specs (`T01`..`T22`)**: `docs/tasks/README.md` (synced to GitHub Issues via `scripts/github/sync_github_issues.sh`)
+- **Complete 61-Item Audit Findings Catalog (`F-*` -> Task & ADR Traceability)**: `docs/AUDIT_FINDINGS.md`
 - **Architecture Decision Records (`ADR-0001`..`0009` — Read Before Cross-Cutting Changes)**: `docs/adr/README.md`
-- **Full System Map, Module/IPC/JNI Dependency Graphs & Customizations Registry**: `docs/ARCHITECTURE.md`
-- **9-Year Git History (`2017–2026`), 589-File Upstream Diff & 13-App Play Store Contracts**: `docs/HISTORY_AND_DIVERGENCE.md`
 - **SDK 36+ Modernization, Native Security & Clean-Core `-Pbrand` Decoupling Roadmap (Epics 0–5)**: `docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`
+- **Full System Map, Module/IPC/JNI Dependency Graphs & Customizations Registry**: `docs/ARCHITECTURE.md`
+- **9-Year Git History (`2017–2026`), 589-File Upstream Diff & 13-App Play Store Contracts**: `docs/HISTORY_AND_DIVERGENCE.md` & `docs/play_store_contracts.json`
 - **Long-Term Multi-Year Maintenance Playbook & Release Invariants**: `docs/MAINTENANCE_PLAYBOOK.md`
 - **Completed App-Private Storage & SQLite `v42` Migration Report & Historical Plan**: `docs/STORAGE_MIGRATION_REPORT.md` & `docs/ROADMAP_STORAGE_AND_BUGS.md`
 - **White-Label Multi-App Build Runbook** (skill): `.agents/skills/white-label-app-build/SKILL.md`

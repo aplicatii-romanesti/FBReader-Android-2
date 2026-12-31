@@ -1,0 +1,115 @@
+{
+  "_comment": "Authoritative Google Play external contract invariants for all 13 production apps + Clean OSS Core (ADR-0006, ADR-0009). Consumed by scripts/verify_release_contracts.sh.",
+  "requiredAbis64BitOnly": ["arm64-v8a", "x86_64"],
+  "forbiddenAbisOnSdk36Plus": ["armeabi-v7a", "armeabi", "x86", "mips"],
+  "requiredElfPageAlignmentBytes": 16384,
+  "whitelabelForbiddenPermissions": [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.WAKE_LOCK"
+  ],
+  "variants": {
+    "CleanCore": {
+      "isWhiteLabel": false,
+      "applicationId": "org.fbreader.open",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReader",
+      "searchAuthority": "org.fbreader.open.BookSearchHintProvider",
+      "intentActionPrefix": "android.fbreader.action"
+    },
+    "Molitfelnic": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderMolitfelnic",
+      "searchAuthority": "org.nicolae.search_molitfelnic.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreadermolitfelnic.action"
+    },
+    "Liturghier": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_liturghier",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderLiturghier",
+      "searchAuthority": "org.nicolae.search_liturghier.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreaderliturghier.action"
+    },
+    "BibliaOrtodoxa": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_bibliaortodoxa",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderBibliaOrtodoxa",
+      "searchAuthority": "org.nicolae.search_bibliaortodoxa.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreaderbibliaortodoxa.action"
+    },
+    "BibliotecaOrtodoxa": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_bibliotecaortodoxa",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderBibliotecaOrtodoxa",
+      "searchAuthority": "org.nicolae.search_bibliotecaortodoxa.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreaderbibliotecaortodoxa.action"
+    },
+    "BibliotecaOrtodoxa_bibliotecaortodoxa": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReader",
+      "searchAuthority": "org.nicolae.test.BookSearchHintProvider",
+      "intentActionPrefix": "android.fbreader.action"
+    },
+    "Pidalion": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_pidalion",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderPidalion",
+      "searchAuthority": "org.nicolae.search_pidalion.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreaderpidalion.action"
+    },
+    "Sinaxar": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_sinaxar",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderSinaxar",
+      "searchAuthority": "org.nicolae.search_sinaxar.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreadersinaxar.action"
+    },
+    "Triodul": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_triodul",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderTriodul",
+      "searchAuthority": "org.nicolae.search_triodul.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreadertriodul.action"
+    },
+    "Mineiele": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_mineiele",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderMineiele",
+      "searchAuthority": "org.nicolae.search_mineiele.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreadermineiele.action"
+    },
+    "VietileSfintilor": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_vietilesfintilor",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderVietileSfintilor",
+      "searchAuthority": "org.nicolae.search_vietilesfintilor.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreadervietilesfintilor.action"
+    },
+    "Apostolul": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_apostolul",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderApostolul",
+      "searchAuthority": "org.nicolae.search_apostolul.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreaderapostolul.action"
+    },
+    "Evanghelia": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_evanghelia",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderEvanghelia",
+      "searchAuthority": "org.nicolae.search_evanghelia.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreaderevanghelia.action"
+    },
+    "ColindeUraturiPlugusor": {
+      "isWhiteLabel": true,
+      "applicationId": "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_colindeuraturiplugusor",
+      "launcherActivity": "org.geometerplus.android.fbreader.FBReaderColindeUraturiPlugusor",
+      "searchAuthority": "org.nicolae.search_colindeuraturiplugusor.BookSearchHintProvider",
+      "intentActionPrefix": "android.mfbreadercolindeuraturiplugusor.action"
+    }
+  }
+}

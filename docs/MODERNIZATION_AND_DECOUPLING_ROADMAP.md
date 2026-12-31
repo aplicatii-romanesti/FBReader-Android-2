@@ -1,8 +1,8 @@
 # SDK 36+ Modernization, Security & Clean-Core Decoupling Roadmap
 
-This roadmap translates our full-stack codebase audit (Java, Android 16/17 SDK 36+, Multi-Process IPC, C++/NDK JNI, R8/Gradle, Third-Party libraries, and the 13-app White-Label factory) into **6 sequenced, execution-ready Epics**.
+This roadmap translates our full-stack codebase audit ([`docs/AUDIT_FINDINGS.md`](AUDIT_FINDINGS.md) — **61 granular findings** across Java, Android 16/17 SDK 36+, Multi-Process IPC, C++/NDK JNI, R8/Gradle, Third-Party libraries, and the 13-app White-Label factory) into **6 sequenced Epics** and **22 priority-ordered, agent-executable Task Specifications** in [`docs/tasks/README.md`](tasks/README.md) (synced to GitHub Issues & Milestones via [`scripts/github/sync_github_issues.sh`](../scripts/github/sync_github_issues.sh)).
 
-Every work item specifies exact file paths, line references, root causes, and acceptance criteria so future human or AI agent sessions can execute any task surgically without breaking existing Play Store users.
+Every task enforces **mandatory post-task automated testing** starting with [`T01`](tasks/T01-test-harness-and-contract-verifier.md) (JUnit 4 + Robolectric + AndroidX Instrumented Tests + `scripts/verify_release_contracts.sh` against [`docs/play_store_contracts.json`](play_store_contracts.json)).
 
 > [!NOTE]
 > **Completed Prerequisite**: The App-Private Storage Migration (`BundledBooksSyncManager` -> `<filesDir>/Books`) and WAL SQLite `v42` Data-Preserving Schema (`SQLiteBooksDatabase`, removing `drop_all()`) were completed and emulator-verified in December 2026 — see [`docs/STORAGE_MIGRATION_REPORT.md`](STORAGE_MIGRATION_REPORT.md), [ADR-0002](adr/0002-app-private-storage-and-bundled-epub-sync.md), and [ADR-0003](adr/0003-data-preserving-wal-sqlite-and-in-process-search.md).
