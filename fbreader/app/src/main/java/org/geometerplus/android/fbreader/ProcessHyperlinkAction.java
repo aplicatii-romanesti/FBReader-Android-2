@@ -48,7 +48,7 @@ import org.geometerplus.android.util.OrientationUtil;
 import org.geometerplus.android.util.UIMessageUtil;
 
 class ProcessHyperlinkAction extends FBAndroidAction {
-	ProcessHyperlinkAction(FBReaderMolitfelnic baseActivity, FBReaderApp fbreader) {
+	ProcessHyperlinkAction(FBReader baseActivity, FBReaderApp fbreader) {
 		super(baseActivity, fbreader);
 	}
 
@@ -170,7 +170,7 @@ class ProcessHyperlinkAction extends FBAndroidAction {
 	}
 
 	private void openInBrowser(final String url) {
-		// aplicatii.romanesti: Dispatch internal fbreader-action: links in-process instead of via exported manifest filter (ADR-0004, T06)
+		// FBReader-Android-2: Dispatch internal fbreader-action: links in-process instead of via exported manifest filter (ADR-0004, T06)
 		if (url != null && url.startsWith("fbreader-action:")) {
 			final Uri data = Uri.parse(url);
 			BaseActivity.runOnUiThread(new Runnable() {

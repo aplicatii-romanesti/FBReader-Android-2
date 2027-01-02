@@ -21,7 +21,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Verifies FBReaderMolitfelnic Predictive Back priority order (T07, ADR-0005):
+ * Verifies FBReader Predictive Back priority order (T07, ADR-0005):
  * 1. Dismiss open PopupPanel first,
  * 2. Jump back from footnote/internal link view second,
  * 3. Intercept for CancelMenu only when multiple cancel actions exist; unregister at root otherwise.
@@ -31,9 +31,9 @@ public class ReaderBackStackStateTest {
 
 	@Test
 	public void readerBackPriorityOrderAndRootPassthrough() throws Exception {
-		try (ActivityController<FBReaderMolitfelnic> controller =
-				 Robolectric.buildActivity(FBReaderMolitfelnic.class).create().start().resume()) {
-			final FBReaderMolitfelnic activity = controller.get();
+		try (ActivityController<FBReader> controller =
+				 Robolectric.buildActivity(FBReader.class).create().start().resume()) {
+			final FBReader activity = controller.get();
 			final FBReaderApp app = (FBReaderApp)FBReaderApp.Instance();
 			assertNotNull("FBReaderApp must be initialized", app);
 			Shadows.shadowOf(Looper.getMainLooper()).idle();

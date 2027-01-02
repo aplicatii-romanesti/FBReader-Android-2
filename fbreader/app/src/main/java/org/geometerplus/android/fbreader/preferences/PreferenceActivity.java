@@ -35,14 +35,16 @@ import org.geometerplus.zlibrary.core.resources.ZLResource;
 
 import org.geometerplus.zlibrary.text.view.style.*;
 
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.ZLAndroidLibrary;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.view.ZLAndroidPaintContext;
+import org.geometerplus.zlibrary.ui.android.library.ZLAndroidLibrary;
+import org.geometerplus.zlibrary.ui.android.view.ZLAndroidPaintContext;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.Paths;
+import org.geometerplus.fbreader.tips.TipsManager;
 import org.geometerplus.fbreader.fbreader.*;
 import org.geometerplus.fbreader.fbreader.options.*;
 
-import org.geometerplus.android.fbreader.FBReaderMolitfelnic;
+import org.geometerplus.android.fbreader.FBReader;
 import org.geometerplus.android.fbreader.dict.DictionaryUtil;
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
 import org.geometerplus.android.fbreader.network.auth.ActivityNetworkContext;
@@ -98,7 +100,7 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 		config.requestAllValuesForGroup("Scrolling");
 		config.requestAllValuesForGroup("Colors");
 		config.requestAllValuesForGroup("Sync");
-		setResult(FBReaderMolitfelnic.RESULT_REPAINT);
+		setResult(FBReader.RESULT_REPAINT);
 
 		final ViewOptions viewOptions = new ViewOptions();
 		final MiscOptions miscOptions = new MiscOptions();
@@ -142,7 +144,7 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 			directoriesScreen.Resource, "tempDir", Paths.TempDirectoryOption(this), null
 		));
 
-//aplicatii.romanesti -> disable network library sync menu item
+//FBReader-Android-2 -> disable network library sync menu item
 //		final Screen syncScreen = createPreferenceScreen("sync");
 //		final PreferenceSet syncPreferences = new PreferenceSet.Enabler() {
 //			@Override
@@ -733,8 +735,10 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 		final CancelMenuHelper cancelMenuHelper = new CancelMenuHelper();
 		final Screen cancelMenuScreen = createPreferenceScreen("cancelMenu");
 		cancelMenuScreen.addOption(cancelMenuHelper.ShowLibraryItemOption, "library");
-//		cancelMenuScreen.addOption(cancelMenuHelper.ShowNetworkLibraryItemOption, "networkLibrary");//aplicatii.romanesti
-        cancelMenuScreen.addOption(cancelMenuHelper.ShowSearchLocalLibraryItemOption, "searchLocalLibrary"); //aplicatii.romanesti
+		if (BrandConfig.enableNetworkLibrary()) {
+			cancelMenuScreen.addOption(cancelMenuHelper.ShowNetworkLibraryItemOption, "networkLibrary");
+		}
+		cancelMenuScreen.addOption(cancelMenuHelper.ShowSearchLocalLibraryItemOption, "searchLocalLibrary");
 		cancelMenuScreen.addOption(cancelMenuHelper.ShowPreviousBookItemOption, "previousBook");
 		cancelMenuScreen.addOption(cancelMenuHelper.ShowPositionItemsOption, "positions");
 		final String[] backKeyActions =
@@ -743,11 +747,12 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 			this, cancelMenuScreen.Resource.getResource("backKeyAction"),
 			keyBindings.getOption(KeyEvent.KEYCODE_BACK, false), backKeyActions
 		));
-		// aplicatii.romanesti: Removed obsolete backKeyLongPressAction; Android 16 gesture navigation has no long-press Back (T07)
+		// Removed obsolete backKeyLongPressAction; Android 16 gesture navigation has no long-press Back (T07)
 
-		//showTips -> disabled by aplicatii.romanesti
-//		final Screen tipsScreen = createPreferenceScreen("tips");
-//		tipsScreen.addOption(TipsManager.ShowTipsOption, "showTips");
+		if (BrandConfig.enableTips()) {
+			final Screen tipsScreen = createPreferenceScreen("tips");
+			tipsScreen.addOption(TipsManager.ShowTipsOption, "showTips");
+		}
 
 		final Screen aboutScreen = createPreferenceScreen("about");
 		aboutScreen.addPreference(new InfoPreference(

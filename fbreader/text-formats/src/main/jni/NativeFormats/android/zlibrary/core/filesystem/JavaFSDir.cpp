@@ -87,6 +87,6 @@ void JavaFSDir::collectFiles(std::vector<std::string> &names, bool includeSymlin
 		}
 		names.push_back(path);
 	}
-	// aplicatii.romanesti: release local array reference to avoid JNI local ref leaks (T11 / F-NAT-07)
+	// FBReader-Android-2: release local array reference to avoid JNI local ref leaks (T11 / F-NAT-07)
 	env->DeleteLocalRef(array);
 }

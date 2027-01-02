@@ -226,7 +226,7 @@ static jobject createTextModel(JNIEnv *env, jobject javaModel, ZLTextModel &mode
 			env->SetByteArrayRegion(paragraphKinds, 0, static_cast<jsize>(arraysSize), model.paragraphKinds().data());
 		}
 
-		// aplicatii.romanesti: use UTF-16 safe JString scoped before PopLocalFrame (T11 / F-NAT-07)
+		// FBReader-Android-2: use UTF-16 safe JString scoped before PopLocalFrame (T11 / F-NAT-07)
 		JString directoryName(env, model.allocator().directoryName(), false);
 		JString fileExtension(env, model.allocator().fileExtension(), false);
 		jint blocksNumber = (jint) model.allocator().blocksNumber();
@@ -293,7 +293,7 @@ JNIEXPORT jint JNICALL Java_org_geometerplus_fbreader_formats_NativeFormatPlugin
 	jobject javaBook = AndroidUtil::Field_BookModel_Book->value(javaModel);
 
 	shared_ptr<Book> book = Book::loadFromJavaBook(env, javaBook);
-	// aplicatii.romanesti: release javaBook local reference immediately after loading (T11 / F-NAT-07)
+	// FBReader-Android-2: release javaBook local reference immediately after loading (T11 / F-NAT-07)
 	if (javaBook != nullptr) {
 		env->DeleteLocalRef(javaBook);
 	}

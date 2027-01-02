@@ -47,7 +47,7 @@ public abstract class FBUtil {
 			return;
 		}
 		try {
-			// aplicatii.romanesti: Use scoped FileProvider URI instead of file:// to prevent FileUriExposedException (ADR-0004, T05)
+			// FBReader-Android-2: Use scoped FileProvider URI instead of file:// to prevent FileUriExposedException (ADR-0004, T05)
 			final String authority = activity.getPackageName() + ".fileprovider";
 			final Uri uri = FileProvider.getUriForFile(activity, authority, file.javaFile());
 			final CharSequence sharedFrom = Html.fromHtml(

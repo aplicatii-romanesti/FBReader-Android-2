@@ -38,7 +38,7 @@ JNIEXPORT void JNICALL Java_org_vimgadgets_linebreak_LineBreaker_init(JNIEnv *en
 	init_linebreak();
 }
 
-// aplicatii.romanesti: hardened JNI bounds, null-checks, JNI_ABORT release, and JNIEXPORT visibility (T10 / F-NAT-05 / F-NAT-08)
+// FBReader-Android-2: hardened JNI bounds, null-checks, JNI_ABORT release, and JNIEXPORT visibility (T10 / F-NAT-05 / F-NAT-08)
 extern "C"
 JNIEXPORT void JNICALL Java_org_vimgadgets_linebreak_LineBreaker_setLineBreaksForCharArray(JNIEnv *env, jobject thiz, jcharArray data, jint offset, jint length, jstring lang, jbyteArray breaks) {
 	(void)thiz;

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Base Clean OSS Core defaults for BrandConfig (ADR-0006, T14). Overridden by :app and -Pbrand overlays. -->
+	<string name="first_bundled_book_path" translatable="false" />
+	<string name="forced_locale" translatable="false" />
+	<string name="crash_report_email" translatable="false">contact@fbreader.org</string>
+	<string name="about_website_url" translatable="false">https://fbreader.org/</string>
+	<string name="default_finger_scrolling" translatable="false">byTapAndFlick</string>
+	<string name="default_font_scale" translatable="false">1.0</string>
+	<integer name="default_screen_brightness">0</integer>
+	<bool name="enable_immersive_sticky">false</bool>
+	<bool name="enable_clutter_free_menu">false</bool>
+	<bool name="enable_network_library">false</bool>
+	<bool name="enable_tips">false</bool>
+	<bool name="enable_external_file_intents">true</bool>
+</resources>

@@ -10,7 +10,7 @@ adrs: ["ADR-0004", "ADR-0006"]
 blocked_by: ["T05", "T09", "T10", "T11", "T16"]
 unblocks: ["T20"]
 regime: "clean-core-plus-pbrand"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T17] Add Zero-Permission SAF External Book Import (`ACTION_OPEN_DOCUMENT` & `content://` `ACTION_VIEW`)
@@ -57,6 +57,6 @@ status: "TODO"
    - `./gradlew -Pbrand=Liturghier -PallowEmptyBooks=true :app:assembleFatDebug && ./scripts/verify_release_contracts.sh Liturghier fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk` (confirming `ExternalBookLauncherAlias` is `enabled=false` on white-label apps and zero permissions added!).
 
 ## 5. Definition of Done
-- [ ] Clean OSS Core opens external `.epub`/`.fb2`/`.mobi` files via both SAF picker (`ACTION_OPEN_DOCUMENT`) and Files/browser `ACTION_VIEW` (`content://`) with **zero storage permissions**.
-- [ ] Path-traversal sanitization, SHA deduplication, and `BundledBooksSyncManager` coexistence unit tests pass.
-- [ ] Task marked `DONE` in `docs/tasks/T17-saf-external-book-import.md` and `docs/tasks/README.md`.
+- [x] Clean OSS Core opens external `.epub`/`.fb2`/`.mobi` files via both SAF picker (`ACTION_OPEN_DOCUMENT`) and Files/browser `ACTION_VIEW` (`content://`) with **zero storage permissions**.
+- [x] Path-traversal sanitization, SHA deduplication, and `BundledBooksSyncManager` coexistence unit tests pass.
+- [x] Task marked `DONE` in `docs/tasks/T17-saf-external-book-import.md` and `docs/tasks/README.md`.

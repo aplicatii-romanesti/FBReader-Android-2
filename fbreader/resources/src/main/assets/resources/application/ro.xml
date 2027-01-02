@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Romanian FBReaderJ resources aplicatii.romanesti@gmail.com -->
+<!-- Romanian FBReaderJ resources Romanian contributors -->
 <!-- Updated by girlea_alex@yahoo.com, Jul 6 of 2014 -->
-<!-- Updated by aplicatii.romanesti@gmail.com, Nov 20 of 2014 -->
+<!-- Updated by Romanian contributors, Nov 20 of 2014 -->
 <!-- Updated by girlea_alex@yahoo.com, Jun 21 of 2015 -->
 <resources>
 	<node name="library" value="Biblioteca">
@@ -71,6 +71,7 @@
 		<node name="openBook" value="Deschide carte"/>
 		<node name="showBookInfo" value="Informații despre carte"/>
 		<node name="shareBook" value="Împartășește cartea"/>
+		<node name="importBook" value="Importă carte"/>
 		<node name="deleteBook" value="Stergere cartea"/>
 		<node name="addToFavorites" value="Adaugă la favorite"/>
 		<node name="removeFromFavorites" value="Șterge din favorite"/>
@@ -314,6 +315,7 @@
 			<node name="redo" value="Mergeți înainte"/>
 		</node>
 		<node name="shareBook" value="Împărtășește cartea"/>
+		<node name="importBook" value="Importă carte"/>
 		<node name="search" value="Caută un text în carte"/>
 		<node name="searchLocalLibrary" value=" - Caută o altă carte - "/>
 		<node name="rotate" value="Rotire ecran"/>
@@ -845,19 +847,19 @@
 			<node name="summary" value="Informații versiune, contacte"/>
 			<node name="version" value="Versiune"/>
 			<node name="site" value="Vizitati website-ul nostru">
-				<node name="url" value="http://www.bibliotecaortodoxa.ro/"/>
+				<node name="url" value="https://fbreader.org/"/>
 			</node>
 			<node name="email" value="Trimiteți-ne un e-mail">
-				<node name="url" value="mailto:aplicatii.romanesti@gmail.com"/>
+				<node name="url" value="mailto:contact@fbreader.org"/>
 			</node>
-			<node name="googleplus" value="Participă la comunitatea bibliotecaortodoxa pe Google+">
-				<node name="url" value="https://plus.google.com/communities/bibliotecaortodoxa.ro"/>
+			<node name="googleplus" value="Participă la comunitatea FBReader">
+				<node name="url" value="https://fbreader.org/"/>
 			</node>
 			<node name="twitter" value="Urmați-ne pe Twitter">
-				<node name="url" value="https://twitter.com/bibliotecaortodoxa.ro"/>
+				<node name="url" value="https://twitter.com/fbreader"/>
 			</node>
 			<node name="facebook" value="FBReader pe Facebook">
-				<node name="url" value="https://facebook.com/bibliotecaortodoxa.ro"/>
+				<node name="url" value="https://facebook.com/fbreader"/>
 			</node>
 			<node name="telegram" value="Add FBReader Telegram channel" toBeTranslated="true">
 				<node name="url" value="https://telegram.me/fbreader" toBeTranslated="true"/>

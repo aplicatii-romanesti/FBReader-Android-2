@@ -24,40 +24,41 @@ import android.content.Intent;
 import org.geometerplus.fbreader.book.*;
 
 public abstract class FBReaderIntents {
-	public static final String DEFAULT_PACKAGE = "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic";
+	public static final String DEFAULT_PACKAGE = BuildConfig.FBREADER_DEFAULT_PACKAGE;
+	public static final String ACTION_PREFIX = BuildConfig.FBREADER_ACTION_PREFIX;
 
 	public interface Action {
-		String API                              = "android.mfbreadermolitfelnic.action.API";
-		String API_CALLBACK                     = "android.mfbreadermolitfelnic.action.API_CALLBACK";
-		String VIEW                             = "android.mfbreadermolitfelnic.action.VIEW";
-		String CANCEL_MENU                      = "android.mfbreadermolitfelnic.action.CANCEL_MENU";
-		String CONFIG_SERVICE                   = "android.mfbreadermolitfelnic.action.CONFIG_SERVICE";
-		String LIBRARY_SERVICE                  = "android.mfbreadermolitfelnic.action.LIBRARY_SERVICE";
-		String BOOK_INFO                        = "android.mfbreadermolitfelnic.action.BOOK_INFO";
-		String LIBRARY                          = "android.mfbreadermolitfelnic.action.LIBRARY";
-		String EXTERNAL_LIBRARY                 = "android.mfbreadermolitfelnic.action.EXTERNAL_LIBRARY";
-		String BOOKMARKS                        = "android.mfbreadermolitfelnic.action.BOOKMARKS";
-		String EXTERNAL_BOOKMARKS               = "android.mfbreadermolitfelnic.action.EXTERNAL_BOOKMARKS";
-		String PREFERENCES                      = "android.mfbreadermolitfelnic.action.PREFERENCES";
-		String NETWORK_LIBRARY                  = "android.mfbreadermolitfelnic.action.NETWORK_LIBRARY";
-		String OPEN_NETWORK_CATALOG             = "android.mfbreadermolitfelnic.action.OPEN_NETWORK_CATALOG";
-		String ERROR                            = "android.mfbreadermolitfelnic.action.ERROR";
-		String CRASH                            = "android.mfbreadermolitfelnic.action.CRASH";
-		String PLUGIN                           = "android.mfbreadermolitfelnic.action.PLUGIN";
-		String CLOSE                            = "android.mfbreadermolitfelnic.action.CLOSE";
-		String PLUGIN_CRASH                     = "android.mfbreadermolitfelnic.action.PLUGIN_CRASH";
-		String EDIT_STYLES                      = "android.mfbreadermolitfelnic.action.EDIT_STYLES";
-		String EDIT_BOOKMARK                    = "android.mfbreadermolitfelnic.action.EDIT_BOOKMARK";
-		String SWITCH_YOTA_SCREEN               = "android.mfbreadermolitfelnic.action.SWITCH_YOTA_SCREEN";
+		String API                              = ACTION_PREFIX + ".API";
+		String API_CALLBACK                     = ACTION_PREFIX + ".API_CALLBACK";
+		String VIEW                             = ACTION_PREFIX + ".VIEW";
+		String CANCEL_MENU                      = ACTION_PREFIX + ".CANCEL_MENU";
+		String CONFIG_SERVICE                   = ACTION_PREFIX + ".CONFIG_SERVICE";
+		String LIBRARY_SERVICE                  = ACTION_PREFIX + ".LIBRARY_SERVICE";
+		String BOOK_INFO                        = ACTION_PREFIX + ".BOOK_INFO";
+		String LIBRARY                          = ACTION_PREFIX + ".LIBRARY";
+		String EXTERNAL_LIBRARY                 = ACTION_PREFIX + ".EXTERNAL_LIBRARY";
+		String BOOKMARKS                        = ACTION_PREFIX + ".BOOKMARKS";
+		String EXTERNAL_BOOKMARKS               = ACTION_PREFIX + ".EXTERNAL_BOOKMARKS";
+		String PREFERENCES                      = ACTION_PREFIX + ".PREFERENCES";
+		String NETWORK_LIBRARY                  = ACTION_PREFIX + ".NETWORK_LIBRARY";
+		String OPEN_NETWORK_CATALOG             = ACTION_PREFIX + ".OPEN_NETWORK_CATALOG";
+		String ERROR                            = ACTION_PREFIX + ".ERROR";
+		String CRASH                            = ACTION_PREFIX + ".CRASH";
+		String PLUGIN                           = ACTION_PREFIX + ".PLUGIN";
+		String CLOSE                            = ACTION_PREFIX + ".CLOSE";
+		String PLUGIN_CRASH                     = ACTION_PREFIX + ".PLUGIN_CRASH";
+		String EDIT_STYLES                      = ACTION_PREFIX + ".EDIT_STYLES";
+		String EDIT_BOOKMARK                    = ACTION_PREFIX + ".EDIT_BOOKMARK";
+		String SWITCH_YOTA_SCREEN               = ACTION_PREFIX + ".SWITCH_YOTA_SCREEN";
 
-		String SYNC_START                       = "android.mfbreadermolitfelnic.action.sync.START";
-		String SYNC_STOP                        = "android.mfbreadermolitfelnic.action.sync.STOP";
-		String SYNC_SYNC                        = "android.mfbreadermolitfelnic.action.sync.SYNC";
-		String SYNC_QUICK_SYNC                  = "android.mfbreadermolitfelnic.action.sync.QUICK_SYNC";
+		String SYNC_START                       = ACTION_PREFIX + ".sync.START";
+		String SYNC_STOP                        = ACTION_PREFIX + ".sync.STOP";
+		String SYNC_SYNC                        = ACTION_PREFIX + ".sync.SYNC";
+		String SYNC_QUICK_SYNC                  = ACTION_PREFIX + ".sync.QUICK_SYNC";
 
-		String PLUGIN_VIEW                      = "android.mfbreadermolitfelnic.action.plugin.VIEW";
-		String PLUGIN_KILL                      = "android.mfbreadermolitfelnic.action.plugin.KILL";
-		String PLUGIN_CONNECT_COVER_SERVICE     = "android.mfbreadermolitfelnic.action.plugin.CONNECT_COVER_SERVICE";
+		String PLUGIN_VIEW                      = ACTION_PREFIX + ".plugin.VIEW";
+		String PLUGIN_KILL                      = ACTION_PREFIX + ".plugin.KILL";
+		String PLUGIN_CONNECT_COVER_SERVICE     = ACTION_PREFIX + ".plugin.CONNECT_COVER_SERVICE";
 	}
 
 	public interface Event {

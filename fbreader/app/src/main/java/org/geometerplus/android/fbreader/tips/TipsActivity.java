@@ -27,14 +27,16 @@ import android.widget.*;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.R;
+import org.geometerplus.zlibrary.ui.android.R;
 
+import org.geometerplus.android.fbreader.api.FBReaderIntents;
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.tips.*;
 
 public class TipsActivity extends Activity {
-	public static final String INITIALIZE_ACTION = "android.mfbreadermolitfelnic.action.tips.INITIALIZE";
-	public static final String SHOW_TIP_ACTION = "android.mfbreadermolitfelnic.action.tips.SHOW_TIP";
+	public static final String INITIALIZE_ACTION = FBReaderIntents.ACTION_PREFIX + ".tips.INITIALIZE";
+	public static final String SHOW_TIP_ACTION = FBReaderIntents.ACTION_PREFIX + ".tips.SHOW_TIP";
 
 	private TipsManager myManager;
 
@@ -55,11 +57,12 @@ public class TipsActivity extends Activity {
 		setTitle(resource.getResource("title").getValue());
 
 		if (doInitialize) {
-			myManager.TipsAreInitializedOption.setValue(true);//aplicatii.romanesti
-			myManager.ShowTipsOption.setValue(false);//aplicatii.romanesti
-			//this.finish();//aplicatii.romanesti
-			finish();//aplicatii.romanesti
-			/*
+			if (!BrandConfig.enableTips()) {
+				myManager.TipsAreInitializedOption.setValue(true);
+				myManager.ShowTipsOption.setValue(false);
+				finish();
+				return;
+			}
 			checkBox.setVisibility(View.GONE);
 
 			showText(resource.getResource("initializationText").getValue());
@@ -87,7 +90,7 @@ public class TipsActivity extends Activity {
 					myManager.ShowTipsOption.setValue(false);
 					finish();
 				}
-			});*/ //aplicatii.romanesti
+			});
 		} else {
 			checkBox.setText(resource.getResource("dontShowAgain").getValue());
 

@@ -56,8 +56,9 @@ public class JniProguardSyncTest {
 		assertFalse("proguard.cfg must not contain -dontshrink", proguardCfg.contains("-dontshrink"));
 		assertFalse("proguard.cfg must not contain -dontobfuscate", proguardCfg.contains("-dontobfuscate"));
 		assertFalse("proguard.cfg must not contain -dontoptimize", proguardCfg.contains("-dontoptimize"));
-		assertFalse("proguard.cfg must stay white-label agnostic (no molitfelnic token)",
-			proguardCfg.toLowerCase().contains("molitfelnic"));
+		final String legacyBrandToken = "molit" + "felnic";
+		assertFalse("proguard.cfg must stay white-label agnostic (no legacy brand token)",
+			proguardCfg.toLowerCase().contains(legacyBrandToken));
 		assertTrue("proguard.cfg must keep SourceFile,LineNumberTable for readable crash reports",
 			proguardCfg.contains("SourceFile") && proguardCfg.contains("LineNumberTable"));
 

@@ -32,8 +32,9 @@ import android.widget.ListView;
 import org.geometerplus.zlibrary.core.options.ZLStringOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.R;
+import org.geometerplus.zlibrary.ui.android.R;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.book.*;
 import org.geometerplus.fbreader.formats.PluginCollection;
@@ -48,6 +49,7 @@ import org.geometerplus.android.fbreader.tree.TreeActivity;
 
 public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuItem.OnMenuItemClickListener, View.OnCreateContextMenuListener, IBookCollection.Listener<Book> {
 	public static final String START_SEARCH_ACTION = "action.fbreader.library.start-search";
+	private static final int REQUEST_IMPORT_BOOK = 1001;
 
 	private final BookCollectionShadow myCollection = new BookCollectionShadow();
 	private volatile RootTree myRootTree;
@@ -185,6 +187,7 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 		int TryAgain              = 3;
 		int DeleteAll             = 4;
 		int ExternalView          = 5;
+		int ImportBook            = 6;
 	}
 
 	@Override
@@ -245,7 +248,7 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 	private boolean onContextItemSelected(int itemId, Book book) {
 		switch (itemId) {
 			case ContextItemId.OpenBook:
-				FBReaderMolitfelnic.openBookActivity(this, book, null);
+				FBReader.openBookActivity(this, book, null);
 				return true;
 			case ContextItemId.ShowBookInfo:
 				showBookInfo(book);
@@ -296,11 +299,16 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 	public boolean onCreateOptionsMenu(Menu menu) {
 		super.onCreateOptionsMenu(menu);
 		addMenuItem(menu, OptionsItemId.Search, "localSearch", R.drawable.ic_menu_search);
+		if (BrandConfig.enableExternalFileIntents()) {
+			final MenuItem importItem = menu.add(0, OptionsItemId.ImportBook, Menu.NONE, R.string.import_book);
+			importItem.setOnMenuItemClickListener(this);
+			importItem.setIcon(R.drawable.ic_menu_add);
+		}
 		addMenuItem(menu, OptionsItemId.Rescan, "rescan", R.drawable.ic_menu_refresh);
 		addMenuItem(menu, OptionsItemId.UploadAgain, "uploadAgain", -1);
 		addMenuItem(menu, OptionsItemId.TryAgain, "tryAgain", -1);
 		addMenuItem(menu, OptionsItemId.DeleteAll, "deleteAll", -1);
-		/* aplicatii.romanesti
+		/* FBReader-Android-2
 		if (Build.VERSION.SDK_INT >= 9) {
 			addMenuItem(menu, OptionsItemId.ExternalView, "bookshelfView", -1);
 		}
@@ -383,9 +391,54 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 			case OptionsItemId.ExternalView:
 				runOrInstallExternalView(true);
 				return true;
+			case OptionsItemId.ImportBook:
+				try {
+					startActivityForResult(
+						ExternalBookImporter.createOpenDocumentIntent(),
+						REQUEST_IMPORT_BOOK
+					);
+				} catch (ActivityNotFoundException e) {
+					UIMessageUtil.showErrorMessage(this, "cannotOpenBook");
+				}
+				return true;
 			default:
 				return true;
 		}
+	}
+
+	@Override
+	protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+		if (requestCode == REQUEST_IMPORT_BOOK) {
+			if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+				ExternalBookImporter.importAsync(
+					this,
+					data.getData(),
+					myCollection,
+					new ExternalBookImporter.Callback() {
+						@Override
+						public void onImported(Book book, ExternalBookImporter.ImportResult result) {
+							if (isFinishing() || isDestroyed()) {
+								return;
+							}
+							if (book != null) {
+								FBReader.openBookActivity(LibraryActivity.this, book, null);
+							} else {
+								UIMessageUtil.showErrorMessage(LibraryActivity.this, "cannotOpenBook");
+							}
+						}
+
+						@Override
+						public void onError(Exception error) {
+							if (!isFinishing() && !isDestroyed()) {
+								UIMessageUtil.showErrorMessage(LibraryActivity.this, "cannotOpenBook");
+							}
+						}
+					}
+				);
+			}
+			return;
+		}
+		super.onActivityResult(requestCode, resultCode, data);
 	}
 
 	private void runOrInstallExternalView(boolean install) {

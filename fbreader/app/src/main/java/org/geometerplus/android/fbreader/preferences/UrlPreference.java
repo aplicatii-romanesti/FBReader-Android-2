@@ -24,6 +24,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.preference.Preference;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
 class UrlPreference extends Preference implements Preference.OnPreferenceClickListener {
@@ -32,7 +33,13 @@ class UrlPreference extends Preference implements Preference.OnPreferenceClickLi
 	UrlPreference(Context context, ZLResource resource, String resourceKey) {
 		super(context);
 		resource = resource.getResource(resourceKey);
-		myUrl = resource.getResource("url").getValue();
+		String configuredUrl = resource.getResource("url").getValue();
+		if ("site".equals(resourceKey) && !BrandConfig.aboutWebsiteUrl().isEmpty()) {
+			configuredUrl = BrandConfig.aboutWebsiteUrl();
+		} else if ("email".equals(resourceKey) && !BrandConfig.crashReportEmail().isEmpty()) {
+			configuredUrl = "mailto:" + BrandConfig.crashReportEmail();
+		}
+		myUrl = configuredUrl;
 		setTitle(resource.getValue());
 		setSummary(myUrl);
 		setOnPreferenceClickListener(this);

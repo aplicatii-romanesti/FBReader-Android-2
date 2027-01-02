@@ -1,6 +1,6 @@
 # ADR-0001: Single-Branch White-Label Source-Mutation Pipeline (`molitfelnic`)
 
-- **Status**: Accepted *(currently active in production; targeted to be superseded by [ADR-0006](0006-clean-core-decoupling-and-zero-mutation-whitelabel-overlays.md))*
+- **Status**: Superseded by [ADR-0006](0006-clean-core-decoupling-and-zero-mutation-whitelabel-overlays.md) *(completed in Epic 3 / T14–T16)*
 - **Date**: 2019-06-22 (generalized 2019-09-13; unified 2025-08-19)
 - **Related Commits**: `bdb1174f7`, `928758a16`, `c917b00bb`, `e33a1d9d9`, `cc59d367b`, `09a823e9c`, `164e24cef`, `201029974`
 - **Related Docs**: [`scripts/molitfelnic_to_any_app.sh`](../../scripts/molitfelnic_to_any_app.sh), [`scripts/dockerbuild.sh`](../../scripts/dockerbuild.sh), [`.agents/skills/white-label-app-build/SKILL.md`](../../.agents/skills/white-label-app-build/SKILL.md)

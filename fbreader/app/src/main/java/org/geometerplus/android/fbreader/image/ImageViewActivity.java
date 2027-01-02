@@ -28,9 +28,9 @@ import android.view.*;
 import org.geometerplus.zlibrary.core.image.*;
 import org.geometerplus.zlibrary.core.util.ZLColor;
 
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.ZLAndroidLibrary;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.image.ZLAndroidImageData;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.util.ZLAndroidColorUtil;
+import org.geometerplus.zlibrary.ui.android.library.ZLAndroidLibrary;
+import org.geometerplus.zlibrary.ui.android.image.ZLAndroidImageData;
+import org.geometerplus.zlibrary.ui.android.util.ZLAndroidColorUtil;
 
 import org.geometerplus.android.util.OrientationUtil;
 import org.geometerplus.android.util.WindowInsetsUtil;
@@ -50,10 +50,10 @@ public class ImageViewActivity extends Activity {
 		requestWindowFeature(Window.FEATURE_NO_TITLE);
 		final ZLAndroidLibrary library = (ZLAndroidLibrary)ZLAndroidLibrary.Instance();
 		myShowStatusBar = library != null && library.ShowStatusBarOption.getValue();
-		// aplicatii.romanesti: Modern SDK 36+ WindowInsetsController instead of deprecated setSystemUiVisibility/FLAG_FULLSCREEN (T08)
+		// FBReader-Android-2: Modern SDK 36+ WindowInsetsController instead of deprecated setSystemUiVisibility/FLAG_FULLSCREEN (T08)
 		WindowInsetsUtil.configureSystemBars(getWindow(), !myShowStatusBar);
 		Thread.setDefaultUncaughtExceptionHandler(
-			new org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.UncaughtExceptionHandler(this)
+			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
 		);
 
 		setContentView(new ImageView());

@@ -34,7 +34,7 @@ import android.view.View;
 import android.view.Window;
 import android.widget.*;
 
-import org.geometerplus.android.fbreader.FBReaderMolitfelnic;
+import org.geometerplus.android.fbreader.FBReader;
 import org.geometerplus.zlibrary.core.filesystem.ZLFile;
 import org.geometerplus.zlibrary.core.filesystem.ZLPhysicalFile;
 import org.geometerplus.zlibrary.core.image.ZLImage;
@@ -43,9 +43,9 @@ import org.geometerplus.zlibrary.core.language.Language;
 import org.geometerplus.zlibrary.core.language.ZLLanguageUtil;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.R;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.image.ZLAndroidImageData;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.image.ZLAndroidImageManager;
+import org.geometerplus.zlibrary.ui.android.R;
+import org.geometerplus.zlibrary.ui.android.image.ZLAndroidImageData;
+import org.geometerplus.zlibrary.ui.android.image.ZLAndroidImageManager;
 
 import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.book.*;
@@ -77,7 +77,7 @@ public class BookInfoActivity extends Activity implements IBookCollection.Listen
 	protected void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
 		Thread.setDefaultUncaughtExceptionHandler(
-			new org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.UncaughtExceptionHandler(this)
+			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
 		);
 
 		final Intent intent = getIntent();
@@ -86,7 +86,7 @@ public class BookInfoActivity extends Activity implements IBookCollection.Listen
 
 		requestWindowFeature(Window.FEATURE_NO_TITLE);
 		setContentView(R.layout.book_info);
-		// aplicatii.romanesti: Apply SDK 36+ system-bar & display-cutout safe insets (ADR-0005, T08)
+		// FBReader-Android-2: Apply SDK 36+ system-bar & display-cutout safe insets (ADR-0005, T08)
 		WindowInsetsUtil.applySystemBarPadding(
 			findViewById(R.id.book_info_root),
 			findViewById(R.id.book_info_scrollview),
@@ -113,24 +113,24 @@ public class BookInfoActivity extends Activity implements IBookCollection.Listen
 			setupFileInfo(myBook);
 		}
 
-		//aplicatii.romanesti start -> auto load book, skip a useless screen
+		//FBReader-Android-2 start -> auto load book, skip a useless screen
 //		if (myDontReloadBook) {
 //			finish();
 //		} else {
 //			startActivity(
-//				new Intent(getApplicationContext(), FBReaderMolitfelnic.class)
+//				new Intent(getApplicationContext(), FBReader.class)
 //					.setAction(Intent.ACTION_VIEW)
-//					.putExtra(FBReaderMolitfelnic.BOOK_PATH_KEY, myFile.getPath())
+//					.putExtra(FBReader.BOOK_PATH_KEY, myFile.getPath())
 //					.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
 //			);
 //		}
-		//aplicatii.romanesti end 
+		//FBReader-Android-2 end 
 		setupButton(R.id.book_info_button_open, "openBook", new View.OnClickListener() {
 			public void onClick(View view) {
 				if (myDontReloadBook) {
 					finish();
 				} else {
-					FBReaderMolitfelnic.openBookActivity(BookInfoActivity.this, myBook, null);
+					FBReader.openBookActivity(BookInfoActivity.this, myBook, null);
 				}
 			}
 		});

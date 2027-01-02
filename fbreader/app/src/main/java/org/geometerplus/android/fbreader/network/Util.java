@@ -37,18 +37,19 @@ import org.geometerplus.fbreader.network.authentication.NetworkAuthenticationMan
 import org.geometerplus.fbreader.network.urlInfo.BookUrlInfo;
 import org.geometerplus.fbreader.network.urlInfo.UrlInfo;
 
+import org.geometerplus.android.fbreader.api.FBReaderIntents;
 import org.geometerplus.android.util.UIUtil;
 import org.geometerplus.android.util.PackageUtil;
 
 public abstract class Util implements UserRegistrationConstants {
-	static final String AUTHORISATION_ACTION = "android.mfbreadermolitfelnic.action.network.AUTHORISATION";
-	public static final String SIGNIN_ACTION = "android.mfbreadermolitfelnic.action.network.SIGNIN";
-	static final String TOPUP_ACTION = "android.mfbreadermolitfelnic.action.network.TOPUP";
-	static final String EXTRA_CATALOG_ACTION = "android.mfbreadermolitfelnic.action.network.EXTRA_CATALOG";
+	static final String AUTHORISATION_ACTION = FBReaderIntents.ACTION_PREFIX + ".network.AUTHORISATION";
+	public static final String SIGNIN_ACTION = FBReaderIntents.ACTION_PREFIX + ".network.SIGNIN";
+	static final String TOPUP_ACTION = FBReaderIntents.ACTION_PREFIX + ".network.TOPUP";
+	static final String EXTRA_CATALOG_ACTION = FBReaderIntents.ACTION_PREFIX + ".network.EXTRA_CATALOG";
 
-	public static final String ADD_CATALOG_ACTION = "android.mfbreadermolitfelnic.action.ADD_OPDS_CATALOG";
-	public static final String ADD_CATALOG_URL_ACTION = "android.mfbreadermolitfelnic.action.ADD_OPDS_CATALOG_URL";
-	public static final String EDIT_CATALOG_ACTION = "android.mfbreadermolitfelnic.action.EDIT_OPDS_CATALOG";
+	public static final String ADD_CATALOG_ACTION = FBReaderIntents.ACTION_PREFIX + ".ADD_OPDS_CATALOG";
+	public static final String ADD_CATALOG_URL_ACTION = FBReaderIntents.ACTION_PREFIX + ".ADD_OPDS_CATALOG_URL";
+	public static final String EDIT_CATALOG_ACTION = FBReaderIntents.ACTION_PREFIX + ".EDIT_OPDS_CATALOG";
 
 	public static Intent intentByLink(Intent intent, INetworkLink link) {
 		if (link != null) {

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools">
+	<!-- Clean OSS Core direct MAIN/LAUNCHER entry on FBReader (ADR-0006, T16) -->
+	<application>
+		<activity
+			android:name="org.geometerplus.android.fbreader.FBReader"
+			android:exported="true"
+			tools:replace="android:exported">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>

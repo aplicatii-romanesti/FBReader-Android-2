@@ -27,8 +27,8 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import androidx.core.app.NotificationCompat;
 
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.R;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.network.SQLiteCookieDatabase;
+import org.geometerplus.zlibrary.ui.android.R;
+import org.geometerplus.zlibrary.ui.android.network.SQLiteCookieDatabase;
 
 import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.fbreader.FBReaderApp;
@@ -112,7 +112,7 @@ class AppNotifier implements FBReaderApp.Notifier {
 		} else {
 			builder.setContentIntent(PendingIntent.getActivity(myActivity, 0, new Intent(), PendingIntent.FLAG_IMMUTABLE));
 		}
-		// aplicatii.romanesti: Zero-permission offline posture drops POST_NOTIFICATIONS (ADR-0004, T06)
+		// FBReader-Android-2: Zero-permission offline posture drops POST_NOTIFICATIONS (ADR-0004, T06)
 		if (notificationManager != null && notificationManager.areNotificationsEnabled()) {
 			notifyIfPermitted(notificationManager, notificationId, builder.build());
 		}

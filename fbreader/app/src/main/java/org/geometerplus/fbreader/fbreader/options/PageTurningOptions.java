@@ -19,6 +19,7 @@
 
 package org.geometerplus.fbreader.fbreader.options;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.zlibrary.core.options.*;
 import org.geometerplus.zlibrary.core.view.ZLView;
 
@@ -26,8 +27,20 @@ public class PageTurningOptions {
 	public static enum FingerScrollingType {
 		byTap, byFlick, byTapAndFlick
 	}
+
+	private static FingerScrollingType defaultFingerScrollingType() {
+		final String configured = BrandConfig.defaultFingerScrolling();
+		if ("byTap".equals(configured)) {
+			return FingerScrollingType.byTap;
+		}
+		if ("byFlick".equals(configured)) {
+			return FingerScrollingType.byFlick;
+		}
+		return FingerScrollingType.byTapAndFlick;
+	}
+
 	public final ZLEnumOption<FingerScrollingType> FingerScrolling =
-		new ZLEnumOption<FingerScrollingType>("Scrolling", "Finger", FingerScrollingType.byFlick);//aplicatii.romanesti: ex-default was: byTapAndFlick 
+		new ZLEnumOption<FingerScrollingType>("Scrolling", "Finger", defaultFingerScrollingType());
 
 	public final ZLEnumOption<ZLView.Animation> Animation =
 		new ZLEnumOption<ZLView.Animation>("Scrolling", "Animation", ZLView.Animation.slide);

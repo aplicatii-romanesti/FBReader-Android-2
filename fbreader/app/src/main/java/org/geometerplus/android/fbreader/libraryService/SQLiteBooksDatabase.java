@@ -46,10 +46,10 @@ import org.geometerplus.fbreader.book.*;
 
 import org.geometerplus.android.util.SQLiteUtil;
 
-// aplicatii.romanesti: public singleton owned by :libraryService and shared with BookSearchHintProvider
+// FBReader-Android-2: public singleton owned by :libraryService and shared with BookSearchHintProvider
 final public class SQLiteBooksDatabase extends BooksDatabase {
 	private static final String TAG = "SQLiteBooksDatabase";
-	// aplicatii.romanesti: fixed schema version (42 = upstream 41 + v41 asset-to-physical Files migration & BookSearchHintsV2 view)
+	// FBReader-Android-2: fixed schema version (42 = upstream 41 + v41 asset-to-physical Files migration & BookSearchHintsV2 view)
 	private static final int CURRENT_SCHEMA_VERSION = 42;
 	private static final String BUNDLED_ASSET_BOOKS_PREFIX = "data/SDCard/Books/";
 
@@ -132,7 +132,7 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 		myDatabase.beginTransaction();
 		try {
 			if (version > CURRENT_SCHEMA_VERSION) {
-				// aplicatii.romanesti: upgrading from legacy fork version where user_version was BuildConfig.VERSION_CODE;
+				// FBReader-Android-2: upgrading from legacy fork version where user_version was BuildConfig.VERSION_CODE;
 				// preserve all user data (bookmarks, reading positions, favorites, history) and run one-time v41 migration.
 				updateTables41();
 			} else {
@@ -830,7 +830,7 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 		}
 	}
 
-	// aplicatii.romanesti: resolve parent links topologically so loadFileInfos() works regardless of file_id order
+	// FBReader-Android-2: resolve parent links topologically so loadFileInfos() works regardless of file_id order
 	protected Collection<FileInfo> loadFileInfos() {
 		final Cursor cursor = myDatabase.rawQuery(
 			"SELECT file_id,name,parent_id,size FROM Files", null
@@ -970,7 +970,7 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 
 	@Override
 	protected List<Long> loadRecentBookIds(int event, int limit) {
-		// aplicatii.romanesti: sort by MAX(timestamp) so re-opening a previously opened book moves it to the top
+		// FBReader-Android-2: sort by MAX(timestamp) so re-opening a previously opened book moves it to the top
 		final Cursor cursor = myDatabase.rawQuery(
 			"SELECT book_id FROM BookHistory WHERE event=? GROUP BY book_id ORDER BY MAX(timestamp) DESC, MAX(rowid) DESC LIMIT ?",
 			new String[] { String.valueOf(event), String.valueOf(limit) }
@@ -2050,7 +2050,7 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 		myDatabase.execSQL("DROP TABLE IF EXISTS Labels_Obsolete");
 	}
 
-	// aplicatii.romanesti: one-time v41 migration from virtual APK asset paths (data/SDCard/Books/...)
+	// FBReader-Android-2: one-time v41 migration from virtual APK asset paths (data/SDCard/Books/...)
 	// to app-private physical paths (<filesDir>/Books/...) while preserving Books.book_id and all user data.
 	private void updateTables41() {
 		migrateAssetBookFilePaths();

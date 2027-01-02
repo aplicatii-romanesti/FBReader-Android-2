@@ -7,6 +7,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 echo "1. Checking bash syntax across release and automation scripts..."
 for s in \
+  "${SCRIPT_DIR}/whitelabel_build.sh" \
   "${SCRIPT_DIR}/build_all_molitfelnic_based.sh" \
   "${SCRIPT_DIR}/dockerbuild.sh" \
   "${SCRIPT_DIR}/molitfelnic_to_any_app.sh" \

@@ -35,7 +35,7 @@ import org.geometerplus.zlibrary.core.options.ZLStringListOption;
 import org.geometerplus.zlibrary.core.util.SystemInfo;
 
 public abstract class Paths {
-	// aplicatii.romanesti: app-private books directory (context.getFilesDir()/Books), initialized in ZLAndroidApplication.onCreate()
+	// FBReader-Android-2: app-private books directory (context.getFilesDir()/Books), initialized in ZLAndroidApplication.onCreate()
 	private static volatile String ourInternalBooksDirectory;
 
 	public static void init(Context context) {
@@ -92,7 +92,7 @@ public abstract class Paths {
 		new ZLStringOption("Files", "TemporaryDirectory", "");
 
 	public static ZLStringOption TempDirectoryOption(Context context) {
-		//if ("".equals(ourTempDirectoryOption.getValue()) //replaced by aplicatii.romanesti to force no sdcard!
+		//if ("".equals(ourTempDirectoryOption.getValue()) //replaced by FBReader-Android-2 to force no sdcard!
 //		String x=Environment.getExternalStorageDirectory().getPath(); //temp test
 //		if ("".equals(ourTempDirectoryOption.getValue()) || ourTempDirectoryOption.getValue().startsWith(Environment.getExternalStorageDirectory().getPath())) {
 //			ourTempDirectoryOption.setValue(internalTempDirectoryValue(context));
@@ -131,7 +131,7 @@ public abstract class Paths {
 		return new ZLStringOption("Files", "DownloadsDirectory", mainBookDirectory());
 	}
 
-	public static ZLIntegerOption BookCollectionVersionOption() {//aplicatii.romanesti -> config BookCollectionVersion
+	public static ZLIntegerOption BookCollectionVersionOption() {//FBReader-Android-2 -> config BookCollectionVersion
 		return new ZLIntegerOption("Files", "BookCollectionVersion", 0);
 	}
 
@@ -228,7 +228,7 @@ public abstract class Paths {
 	}
 
 	private static String defaultBookDirectory() {
-		// aplicatii.romanesti: default to permission-free app-private files/Books
+		// FBReader-Android-2: default to permission-free app-private files/Books
 		final String internalDir = ourInternalBooksDirectory;
 		return internalDir != null ? internalDir : (cardDirectory() + "/Books");
 	}
@@ -253,7 +253,7 @@ public abstract class Paths {
 		return false;
 	}
 
-	// aplicatii.romanesti: migrate persisted BooksDirectory / DownloadsDirectory away from dead /sdcard/Books
+	// FBReader-Android-2: migrate persisted BooksDirectory / DownloadsDirectory away from dead /sdcard/Books
 	public static void migrateBookPathIfNeeded(Context context) {
 		final String internalDir = internalBooksDirectory(context);
 		if (internalDir == null || internalDir.isEmpty()) {
@@ -334,7 +334,7 @@ public abstract class Paths {
 				final String value = ourTempDirectoryOption.getValue();
 				if (!"".equals(value)) {
 					return value;
-				}//aplicatii.romanesti - this is for caching, so we don't evaluate again and again system temp folder.
+				}//FBReader-Android-2 - this is for caching, so we don't evaluate again and again system temp folder.
 				return internalTempDirectoryValue(appContext);
 			}
 

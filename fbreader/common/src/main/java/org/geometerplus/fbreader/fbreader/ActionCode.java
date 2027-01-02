@@ -21,8 +21,8 @@ package org.geometerplus.fbreader.fbreader;
 
 public interface ActionCode {
 	String SHOW_LIBRARY = "library";
-	String SHOW_LIBRARY_SDCARD = "library_sdcard"; //aplicatii.romanesti
-	String SHOW_LIBRARY_OPEN_BOOKS = "library_open_books";//aplicatii.romanesti
+	String SHOW_LIBRARY_SDCARD = "library_sdcard"; //FBReader-Android-2
+	String SHOW_LIBRARY_OPEN_BOOKS = "library_open_books";//FBReader-Android-2
 	String SHOW_PREFERENCES = "preferences";
 	String SHOW_BOOK_INFO = "bookInfo";
 	String SHOW_TOC = "toc";
@@ -33,6 +33,7 @@ public interface ActionCode {
 	String SWITCH_TO_DAY_PROFILE = "day";
 
 	String SHARE_BOOK = "shareBook";
+	String IMPORT_BOOK = "importBook";
 
 	String SEARCH = "search";
 	String SEARCH_LOCAL_LIBRARY = "searchLocalLibrary";

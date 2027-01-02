@@ -1,6 +1,9 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.zip.CRC32
+
 buildscript {
 	repositories {
-		// jcenter() //deprecated
 		mavenCentral()
 		google()
 	}
@@ -17,11 +20,9 @@ dependencies {
     api project(':drag-sort-listview')
     api project(':android-filechooser')
     api project(':SuperToasts')
-//	implementation('com.github.johnpersano:supertoasts:1.2')
     api project(':AmbilWarna')
     api project(':zip-amse')
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
-	//implementation 'androidx.legacy:legacy-support-v4:1.0.0-beta01' - working, but playstore was giving warnings
     implementation('com.googlecode.json-simple:json-simple:1.1.1') {
         exclude group: 'junit', module: 'junit'
     }
@@ -37,6 +38,22 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test:rules:1.7.0'
 }
+
+def brandCfg = project.ext.brandConfig
+def xmlEscape = { String s ->
+	if (s == null) return ''
+	return s.replace('&', '&amp;')
+		.replace('<', '&lt;')
+		.replace('>', '&gt;')
+		.replace('"', '\\"')
+		.replace("'", "\\'")
+}
+
+def stagedBrandRoot = brandCfg.isWhiteLabel
+	? layout.buildDirectory.dir("generated/whitelabel/${brandCfg.brand}").get().asFile
+	: null
+def stagedBrandResDir = stagedBrandRoot != null ? new File(stagedBrandRoot, 'res') : null
+def stagedBrandAssetsDir = stagedBrandRoot != null ? new File(stagedBrandRoot, 'assets') : null
 
 def hasReleaseKeystore = false
 android {
@@ -75,7 +92,7 @@ android {
 }
 
 android {
-	namespace = 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
+	namespace = 'org.geometerplus.zlibrary.ui.android'
 	compileSdk {
 		version = project.ext.globalUsePreviewSdk
 			? beta(project.ext.globalCompileSdkMajor) {
@@ -98,16 +115,19 @@ android {
 
     defaultConfig {
         minSdk = project.ext.globalMinSdkVersion
-        // this will over-write the values in androidmanifest.xml
-        //maxSdkVersion project.ext.globalMaxSdkVersion
         targetSdk = project.ext.globalTargetSdkVersion
-        versionCode = 1 // this is to be set by code below
+        versionCode = 1 // computed below in androidComponents.onVariants
         versionName = new File("$projectDir/VERSION").text.trim()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField "String", "FBNETWORK_KEY", "${FBREADER_ORG_FBNETWORK_KEY}"
         buildConfigField "String", "FBNETWORK_SECRET", "${FBREADER_ORG_FBNETWORK_SECRET}"
-        applicationId 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
+        applicationId brandCfg.appId
+        manifestPlaceholders = [
+            actionPrefix   : brandCfg.actionPrefix,
+            searchAuthority: brandCfg.searchAuthority,
+            launcherAlias  : brandCfg.launcherAlias
+        ]
         signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
 
 		externalNativeBuild { //parallel ndk builds; decrease the value or remove if dependency errors
@@ -122,7 +142,18 @@ android {
 		main.java.srcDirs = ['src/main/java']
 		main.res.srcDirs = ['src/main/res']
 		main.assets.srcDirs = ['src/main/assets']
-		//main.jniLibs.srcDirs = ['src/main/libs'] //https://stackoverflow.com/questions/44954122/more-than-one-file-was-found-with-os-independent-path-lib-x86-libusb-so
+
+		if (!brandCfg.isWhiteLabel) {
+			fat.manifest.srcFile 'src/directLauncher/AndroidManifest.xml'
+		} else if (brandCfg.launcherAlias && !brandCfg.launcherAlias.isEmpty()) {
+			fat.manifest.srcFile 'src/whitelabelAlias/AndroidManifest.xml'
+		} else {
+			fat.manifest.srcFile 'src/whitelabel/AndroidManifest.xml'
+		}
+		if (brandCfg.isWhiteLabel) {
+			fat.res.srcDirs += [stagedBrandResDir]
+			fat.assets.srcDirs += [stagedBrandAssetsDir]
+		}
 	}
 	buildTypes {
 		debug {
@@ -132,7 +163,7 @@ android {
             signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
 		}
 		release {
-			// aplicatii.romanesti: R8 code & resource shrinking enabled with synced JNI rules (T13 / ADR-0008)
+			// R8 code & resource shrinking enabled with synced JNI rules (T13 / ADR-0008)
 			minifyEnabled true
 			shrinkResources true
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), rootProject.file('proguard.cfg')
@@ -154,54 +185,21 @@ android {
                 // 64-bit-only ABIs for Android 16+ (minSdk = 36) per ADR-0005
                 abiFilters += ['arm64-v8a', 'x86_64']
             }
-            applicationId 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
+            if (brandCfg.isWhiteLabel) {
+                brandCfg.resStrings.each { k, v ->
+                    resValue 'string', k, xmlEscape(v.toString())
+                }
+                brandCfg.resIntegers.each { k, v ->
+                    resValue 'integer', k, v.toString()
+                }
+                brandCfg.resBooleans.each { k, v ->
+                    resValue 'bool', k, v.toString()
+                }
+            }
             if (hasReleaseKeystore) {
                 signingConfig signingConfigs.release
             }
-			// useAndroidX true
         }
-        // // arm { //obsolete
-        // // 	dimension 'abi'
-        // // 	ndk {
-        // // 		abiFilter 'armeabi'
-        // // 		versionCode 2
-        // // 	}
-        // // }
-//		armv7a {
-//			dimension 'abi'
-//			ndk {
-//				abiFilter 'armeabi-v7a'
-//				versionCode 2
-//			}
-//		}
-        // arm64v8a {
-        // 	dimension 'abi'
-        // 	ndk {
-        // 		abiFilter 'arm64-v8a'
-        // 		versionCode 3
-        // 	}
-        // }
-        // x86 {
-        // 	dimension 'abi'
-        // 	ndk {
-        // 		abiFilter 'x86'
-        // 		versionCode 4
-        // 	}
-        // }
-        // x8664 {
-        // 	dimension 'abi'
-        // 	ndk {
-        // 		abiFilter 'x86_64'
-        // 		versionCode 5
-        // 	}
-        // }
-        // // mips { //obsolete
-        // // 	dimension 'abi'
-        // // 	ndk {
-        // // 		abiFilter 'mips'
-        // // 		versionCode 5
-        // // 	}
-        // // }
     }
 
 	externalNativeBuild {
@@ -209,18 +207,7 @@ android {
 			path 'src/main/jni/Android.mk'
 		}
 	}
-    // ndkVersion '21.0.6113669'
-	//ndkVersion '23.2.8568313' //'22.1.7171670'  //'25.2.9519653'
 	ndkVersion = project.ext.globalNdkVersion
-
-//	task ndkBuild(type: Exec) {
-//		def ndkDir = project.android.ndkDirectory.absolutePath
-//		commandLine "$ndkDir/ndk-build.cmd", '-C', file('src/main/jni').absolutePath
-//	}
-//
-//	tasks.withType(JavaCompile) {
-//		compileTask -> compileTask.dependsOn ndkBuild
-//	}
 
 	compileOptions {
 		sourceCompatibility JavaVersion.VERSION_11
@@ -232,6 +219,144 @@ android {
 			includeAndroidResources = true
 			returnDefaultValues = true
 		}
+	}
+}
+
+// Zero-mutation white-label asset & icon staging task (ADR-0006, T16).
+// Stages into build/generated/whitelabel/<brand>/{res,assets} without touching tracked src/main/ files.
+def crc32OfFile = { File f ->
+	def crc = new CRC32()
+	f.withInputStream { is ->
+		byte[] buf = new byte[16384]
+		int n
+		while ((n = is.read(buf)) != -1) {
+			crc.update(buf, 0, n)
+		}
+	}
+	return crc.value
+}
+
+def copyTreeRecursively = null
+copyTreeRecursively = { File src, File dst ->
+	if (src.isDirectory()) {
+		dst.mkdirs()
+		src.listFiles()?.each { child ->
+			copyTreeRecursively(child, new File(dst, child.name))
+		}
+	} else {
+		dst.parentFile.mkdirs()
+		Files.copy(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
+	}
+}
+
+tasks.register('prepareBrandAssetsAndRes') {
+	group = 'whitelabel'
+	description = 'Stages brand launcher icons, intro EPUB, and epubs.list books into build/generated/whitelabel/<brand>.'
+	outputs.upToDateWhen { false }
+	doLast {
+		if (!brandCfg.isWhiteLabel) {
+			return
+		}
+		final File brandDir = brandCfg.brandDir as File
+		project.delete(stagedBrandRoot)
+		stagedBrandResDir.mkdirs()
+		stagedBrandAssetsDir.mkdirs()
+
+		// 1. Stage ONLY modern density launcher PNGs (skipping obsolete drawable-ldpi, *.kra, AppIcons, stale XML dirs)
+		['drawable-mdpi', 'drawable-hdpi', 'drawable-xhdpi', 'drawable-xxhdpi', 'drawable-xxxhdpi'].each { dpiDir ->
+			File srcDpi = new File(brandDir, dpiDir)
+			if (srcDpi.isDirectory()) {
+				srcDpi.listFiles()?.each { File f ->
+					if (f.isFile() && f.name.toLowerCase(Locale.ROOT).endsWith('.png')) {
+						File dst = new File(new File(stagedBrandResDir, dpiDir), f.name)
+						dst.parentFile.mkdirs()
+						Files.copy(f.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
+					}
+				}
+			}
+		}
+
+		// 2. Stage white-label HowTO intro-ro.epub if present
+		final File sharedIntro = brandCfg.sharedIntroFile as File
+		if (sharedIntro != null && sharedIntro.isFile()) {
+			File dstIntro = new File(stagedBrandAssetsDir, 'data/intro/intro-ro.epub')
+			dstIntro.parentFile.mkdirs()
+			Files.copy(sharedIntro.toPath(), dstIntro.toPath(), StandardCopyOption.REPLACE_EXISTING)
+		}
+
+		// 3. Parse epubs.list and stage bundled books (handles missing trailing EOF newline & '\ ' escaped spaces)
+		final File epubsListFile = new File(brandDir, 'epubs.list')
+		if (!epubsListFile.isFile()) {
+			return
+		}
+		final String booksDirProp = project.hasProperty('booksDir')
+			? project.property('booksDir').toString().trim()
+			: new File(System.getProperty('user.home'), 'Books').absolutePath
+		final File booksDir = new File(booksDirProp)
+		final boolean allowEmptyBooks = project.hasProperty('allowEmptyBooks') &&
+			project.property('allowEmptyBooks').toString().toBoolean()
+
+		if (!booksDir.isDirectory()) {
+			if (allowEmptyBooks) {
+				logger.lifecycle("prepareBrandAssetsAndRes [${brandCfg.brand}]: booksDir '${booksDir}' not found; skipping EPUB staging (-PallowEmptyBooks=true).")
+				return
+			}
+			throw new GradleException("Books directory not found at '${booksDir}'. Provide -PbooksDir=/path/to/Books or pass -PallowEmptyBooks=true for contract-only builds.")
+		}
+
+		final File howToBooksDir = project.hasProperty('howToBooksDir')
+			? new File(project.property('howToBooksDir').toString().trim())
+			: new File(System.getProperty('user.home'), 'Books_with_HowTO')
+		final File targetBooksDir = new File(stagedBrandAssetsDir, 'data/SDCard/Books')
+		targetBooksDir.mkdirs()
+
+		epubsListFile.getText('UTF-8').split(/\r?\n/).each { String rawLine ->
+			String trimmed = rawLine.trim()
+			if (trimmed.isEmpty() || trimmed.startsWith('#')) {
+				return
+			}
+			// Unescape shell-escaped spaces ("\ " -> " ") used by legacy epubs.list files
+			String entry = trimmed.replace('\\ ', ' ')
+			if (entry == '.' || entry == './') {
+				// Mode A: '.' -> copy full contents of booksDir into targetBooksDir
+				booksDir.listFiles()?.each { File child ->
+					copyTreeRecursively(child, new File(targetBooksDir, child.name))
+				}
+			} else {
+				String cleanRel = entry.endsWith('/') ? entry.substring(0, entry.length() - 1) : entry
+				File src = new File(booksDir, cleanRel)
+				if (!src.exists()) {
+					if (allowEmptyBooks) {
+						logger.warn("prepareBrandAssetsAndRes [${brandCfg.brand}]: missing entry '${cleanRel}' in '${booksDir}' (ignored due to -PallowEmptyBooks=true)")
+						return
+					}
+					throw new GradleException("Missing EPUB source '${src}' listed in ${epubsListFile}")
+				}
+				if (src.isDirectory()) {
+					// Mode B: '<Subdir>/' -> copy directory into targetBooksDir/<Subdir>/
+					copyTreeRecursively(src, new File(targetBooksDir, src.name))
+				} else {
+					// Mode C: '<Subdir>/<File>.epub' -> copy flattened to targetBooksDir/<File>.epub
+					if (howToBooksDir.isDirectory()) {
+						File refHowTo = new File(howToBooksDir, cleanRel)
+						if (refHowTo.isFile()) {
+							if (src.length() != refHowTo.length() || crc32OfFile(src) != crc32OfFile(refHowTo)) {
+								throw new GradleException("CRC/size mismatch vs Books_with_HowTO for '${cleanRel}': ${src} vs ${refHowTo}")
+							}
+						}
+					}
+					File dst = new File(targetBooksDir, src.name)
+					dst.parentFile.mkdirs()
+					Files.copy(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
+				}
+			}
+		}
+	}
+}
+
+if (brandCfg.isWhiteLabel) {
+	tasks.named('preBuild').configure {
+		dependsOn(tasks.named('prepareBrandAssetsAndRes'))
 	}
 }
 

@@ -354,7 +354,7 @@ public final class FBView extends ZLTextView {
 		return myReader.ImageOptions.FitToScreen.getValue();
 	}
 
-	// aplicatii.romanesti: Dynamic display-cutout / system-bar safe insets added on top of user margins (ADR-0005, T08)
+	// FBReader-Android-2: Dynamic display-cutout / system-bar safe insets added on top of user margins (ADR-0005, T08)
 	private int mySafeInsetLeft;
 	private int mySafeInsetTop;
 	private int mySafeInsetRight;

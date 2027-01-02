@@ -4,7 +4,7 @@ import java.io.*;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
-// aplicatii.romanesti: retired libDeflatingDecompressor-v3.so JNI in favor of thread-safe java.util.zip.Inflater(true) (T12)
+// FBReader-Android-2: retired libDeflatingDecompressor-v3.so JNI in favor of thread-safe java.util.zip.Inflater(true) (T12)
 class DeflatingDecompressor extends Decompressor {
 	// common variables
 	private MyBufferedInputStream myStream;

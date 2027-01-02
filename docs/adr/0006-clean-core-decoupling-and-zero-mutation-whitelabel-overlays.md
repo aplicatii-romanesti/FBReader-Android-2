@@ -1,6 +1,6 @@
 # ADR-0006: Clean Upstream Core Decoupling & Zero-Mutation `-Pbrand=<App>` Overlays
 
-- **Status**: Proposed *(supersedes [ADR-0001](0001-single-branch-white-label-template.md))*
+- **Status**: Accepted *(supersedes [ADR-0001](0001-single-branch-white-label-template.md); implemented in Epic 3 / T14–T17)*
 - **Date**: 2026-12-31
 - **Related Docs**: [`docs/HISTORY_AND_DIVERGENCE.md`](../HISTORY_AND_DIVERGENCE.md), [`docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`](../MODERNIZATION_AND_DECOUPLING_ROADMAP.md)
 

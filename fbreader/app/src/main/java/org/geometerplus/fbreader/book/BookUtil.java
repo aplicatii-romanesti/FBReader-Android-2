@@ -30,6 +30,7 @@ import org.fbreader.util.IOUtil;
 
 import org.geometerplus.zlibrary.core.filesystem.*;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.formats.*;
 
@@ -44,22 +45,24 @@ public abstract class BookUtil {
 		}
 	}
 
-	// aplicatii.romanesti: resolve bundled first book to extracted app-private physical file, keeping white-label token intact
+	// Resolve bundled first book from BrandConfig (ADR-0006, T14) to extracted app-private physical file,
+	// falling back to localized getHelpFile() when unset or missing.
 	public static ZLFile getFirstFile() {
-		ZLResourceFile file = ZLResourceFile.createResourceFile("data/SDCard/Books/Molitfelnicul necenzurat - mirem.ro,bibliotecaortodoxa.ro.epub" //getFirstFileBookReplaceTOKEN // don not remove this comment and keep it inline
-		);
-		final ZLFile physical = resolveExtractedBundledBook(file.getPath());
-		if (physical != null && physical.exists()) {
-			return physical;
+		final String configuredPath = BrandConfig.firstBundledBookPath();
+		if (configuredPath != null && !configuredPath.isEmpty()) {
+			final ZLFile physical = resolveExtractedBundledBook(configuredPath);
+			if (physical != null && physical.exists()) {
+				return physical;
+			}
+			final ZLResourceFile assetFile = ZLResourceFile.createResourceFile(configuredPath);
+			if (assetFile.exists()) {
+				return assetFile;
+			}
 		}
-		if (file.exists()) {
-			return file;
-		}
-		// if above file was not found, default to the old getHelpFile
 		return BookUtil.getHelpFile();
 	}
 
-	// aplicatii.romanesti: map a "data/SDCard/Books/<relPath>" asset path to "<filesDir>/Books/<relPath>"
+	// FBReader-Android-2: map a "data/SDCard/Books/<relPath>" asset path to "<filesDir>/Books/<relPath>"
 	public static ZLFile resolveExtractedBundledBook(String assetPath) {
 		if (assetPath == null || !assetPath.startsWith(BUNDLED_BOOKS_ASSET_PREFIX)) {
 			return null;
@@ -81,8 +84,11 @@ public abstract class BookUtil {
 	}
 
 	public static ZLResourceFile getHelpFile() {
-		Locale.setDefault(new Locale("ro", "RO")); //aplicatii.romanesti added
-		final Locale locale = Locale.getDefault();
+		final Locale forcedLocale = BrandConfig.parseForcedLocale();
+		if (forcedLocale != null) {
+			Locale.setDefault(forcedLocale);
+		}
+		final Locale locale = forcedLocale != null ? forcedLocale : Locale.getDefault();
 		
 		ZLResourceFile file = ZLResourceFile.createResourceFile(
 				"data/intro/intro-" + locale.getLanguage() + "_" + locale.getCountry() + ".epub"

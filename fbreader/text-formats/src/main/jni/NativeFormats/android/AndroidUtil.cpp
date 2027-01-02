@@ -123,7 +123,7 @@ shared_ptr<VoidMethod> AndroidUtil::Method_BookModel_addImage;
 shared_ptr<VoidMethod> AndroidUtil::Method_BookModel_registerFontFamilyList;
 shared_ptr<VoidMethod> AndroidUtil::Method_BookModel_registerFontEntry;
 
-// aplicatii.romanesti: initialize env to nullptr and verify GetEnv status (T11 / F-NAT-07)
+// FBReader-Android-2: initialize env to nullptr and verify GetEnv status (T11 / F-NAT-07)
 JNIEnv *AndroidUtil::getEnv() {
 	JNIEnv *env = nullptr;
 	if (ourJavaVM == nullptr || ourJavaVM->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_4) != JNI_OK) {
@@ -269,7 +269,7 @@ std::string AndroidUtil::fromJavaString(JNIEnv *env, jstring from) {
 	return result;
 }
 
-// aplicatii.romanesti: strict UTF-8 -> UTF-16 decoder using env->NewString to support 4-byte Unicode
+// FBReader-Android-2: strict UTF-8 -> UTF-16 decoder using env->NewString to support 4-byte Unicode
 // surrogate pairs and replace malformed bytes with U+FFFD instead of ART CheckJNI SIGABRT (T11 / F-NAT-07)
 static jstring utf8ToJavaString(JNIEnv *env, const std::string &str) {
 	if (env == nullptr) {

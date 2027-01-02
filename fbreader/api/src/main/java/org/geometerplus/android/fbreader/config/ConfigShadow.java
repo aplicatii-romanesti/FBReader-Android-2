@@ -191,7 +191,7 @@ public final class ConfigShadow extends Config implements ServiceConnection {
 			myInterface = ConfigInterface.Stub.asInterface(service);
 			myContext.registerReceiver(
 				myReceiver, new IntentFilter(FBReaderIntents.Event.CONFIG_OPTION_CHANGE), Context.RECEIVER_NOT_EXPORTED
-			); //aplicatii.romanesti added Context.RECEIVER_NOT_EXPORTED pt Andoird 14
+			); //FBReader-Android-2 added Context.RECEIVER_NOT_EXPORTED pt Andoird 14
 		}
 
 		final List<Runnable> actions;

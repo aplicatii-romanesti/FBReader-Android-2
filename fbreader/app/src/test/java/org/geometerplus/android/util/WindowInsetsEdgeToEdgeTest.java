@@ -17,12 +17,12 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 
-import org.geometerplus.android.fbreader.FBReaderMolitfelnic;
+import org.geometerplus.android.fbreader.FBReader;
 import org.geometerplus.android.fbreader.bookmark.BookmarksActivity;
 import org.geometerplus.android.fbreader.library.BookInfoActivity;
 import org.geometerplus.fbreader.fbreader.FBReaderApp;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.R;
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.view.ZLAndroidWidget;
+import org.geometerplus.zlibrary.ui.android.R;
+import org.geometerplus.zlibrary.ui.android.view.ZLAndroidWidget;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -125,9 +125,9 @@ public class WindowInsetsEdgeToEdgeTest {
 	@Test
 	public void readerProtectsTopCutoutInImmersiveModeAndLeavesZeroPendingCallbacksOnDestroy() {
 		final WindowInsets immersiveInsets = createSyntheticInsets(false);
-		try (ActivityController<FBReaderMolitfelnic> controller =
-				 Robolectric.buildActivity(FBReaderMolitfelnic.class).create().start().resume()) {
-			final FBReaderMolitfelnic activity = controller.get();
+		try (ActivityController<FBReader> controller =
+				 Robolectric.buildActivity(FBReader.class).create().start().resume()) {
+			final FBReader activity = controller.get();
 			final View root = activity.findViewById(R.id.root_view);
 			final ZLAndroidWidget widget = activity.findViewById(R.id.main_view);
 			assertNotNull(root);
@@ -153,7 +153,7 @@ public class WindowInsetsEdgeToEdgeTest {
 
 		Shadows.shadowOf(Looper.getMainLooper()).idle();
 		assertEquals(
-			"Destroying FBReaderMolitfelnic must leave zero pending delayed callbacks on Main Looper",
+			"Destroying FBReader must leave zero pending delayed callbacks on Main Looper",
 			Duration.ZERO,
 			Shadows.shadowOf(Looper.getMainLooper()).getNextScheduledTaskTime()
 		);

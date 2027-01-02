@@ -27,7 +27,7 @@
 static const std::string JNI_LOGGER_CLASS = "JniLog";
 static const char *JNI_LOG_TAG = "FBReaderJNI";
 
-// aplicatii.romanesti: guard JNI calls against pending JVM exceptions to prevent ART CheckJNI aborts (T11 / F-NAT-07)
+// FBReader-Android-2: guard JNI calls against pending JVM exceptions to prevent ART CheckJNI aborts (T11 / F-NAT-07)
 static bool checkPendingBeforeCall(JNIEnv *env, const char *context) {
 	if (env == nullptr) {
 		return true;

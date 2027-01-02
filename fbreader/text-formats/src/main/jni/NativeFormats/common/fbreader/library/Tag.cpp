@@ -139,7 +139,7 @@ jobject Tag::javaTag(JNIEnv *env) const {
 		parentTag = myParent->javaTag(env);
 	}
 
-	// aplicatii.romanesti: use UTF-16 safe AndroidUtil::createJavaString instead of NewStringUTF (T11 / F-NAT-07)
+	// FBReader-Android-2: use UTF-16 safe AndroidUtil::createJavaString instead of NewStringUTF (T11 / F-NAT-07)
 	jstring javaName = AndroidUtil::createJavaString(env, myName);
 	jobject tag = AndroidUtil::StaticMethod_Tag_getTag->call(parentTag, javaName);
 	if (tag != 0) {

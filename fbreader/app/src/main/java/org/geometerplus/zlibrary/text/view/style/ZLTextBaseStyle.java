@@ -22,6 +22,7 @@ package org.geometerplus.zlibrary.text.view.style;
 import java.util.Collections;
 import java.util.List;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.zlibrary.core.fonts.FontEntry;
 import org.geometerplus.zlibrary.core.library.ZLibrary;
 import org.geometerplus.zlibrary.core.options.*;
@@ -60,7 +61,7 @@ public class ZLTextBaseStyle extends ZLTextStyle {
 	public ZLTextBaseStyle(String prefix, String fontFamily, int fontSize) {
 		super(null, ZLTextHyperlink.NO_LINK);
 		FontFamilyOption = new ZLStringOption(GROUP, prefix + ":fontFamily", fontFamily);
-		fontSize = (int) Math.round(1.5 * fontSize * ZLibrary.Instance().getDisplayDPI() / 160); // 1.5 increase added my aplicatii.romanesti defaultfontsize
+		fontSize = (int) Math.round(BrandConfig.defaultFontScale() * fontSize * ZLibrary.Instance().getDisplayDPI() / 160);
 		FontSizeOption = new ZLIntegerRangeOption(GROUP, prefix + ":fontSize", 5, Math.max(144, fontSize * 2), fontSize);
 		BoldOption = new ZLBooleanOption(GROUP, prefix + ":bold", false);
 		ItalicOption = new ZLBooleanOption(GROUP, prefix + ":italic", false);

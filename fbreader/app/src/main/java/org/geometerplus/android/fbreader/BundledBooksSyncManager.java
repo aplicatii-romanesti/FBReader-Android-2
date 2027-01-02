@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 aplicatii.romanesti
+ * Copyright (C) 2026 FBReader-Android-2 Contributors
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,6 +43,8 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.res.AssetManager;
+
+import org.geometerplus.zlibrary.ui.android.R;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -544,7 +546,7 @@ public final class BundledBooksSyncManager {
 						container.setPadding(paddingPx, paddingPx, paddingPx, paddingPx);
 
 						final TextView messageView = new TextView(activity);
-						messageView.setText("Se pregătesc cărțile incluse (0 / " + max + ")...");
+						messageView.setText(activity.getString(R.string.bundled_books_sync_progress, 0, max));
 						container.addView(messageView);
 
 						final ProgressBar progressBar = new ProgressBar(
@@ -561,7 +563,7 @@ public final class BundledBooksSyncManager {
 						container.addView(progressBar, lp);
 
 						final AlertDialog dialog = new AlertDialog.Builder(activity)
-							.setTitle("Actualizare bibliotecă")
+							.setTitle(activity.getString(R.string.bundled_books_sync_title))
 							.setView(container)
 							.setCancelable(false)
 							.create();
@@ -594,7 +596,7 @@ public final class BundledBooksSyncManager {
 					final TextView messageView = sProgressMessage.get();
 					if (messageView != null) {
 						messageView.setText(
-							"Se pregătesc cărțile incluse (" + current + " / " + max + ")..."
+							activity.getString(R.string.bundled_books_sync_progress, current, max)
 						);
 					}
 				}

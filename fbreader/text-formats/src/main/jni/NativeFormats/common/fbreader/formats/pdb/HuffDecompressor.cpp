@@ -25,7 +25,7 @@
 #include "BitReader.h"
 #include "HuffDecompressor.h"
 
-// aplicatii.romanesti: hardened bounds, underflow, and dictionary checks against malformed MOBI/PDB inputs (T10 / F-NAT-04)
+// FBReader-Android-2: hardened bounds, underflow, and dictionary checks against malformed MOBI/PDB inputs (T10 / F-NAT-04)
 static const size_t MAX_HUFF_DATA_SIZE = 16 * 1024 * 1024;
 
 HuffDecompressor::HuffDecompressor(

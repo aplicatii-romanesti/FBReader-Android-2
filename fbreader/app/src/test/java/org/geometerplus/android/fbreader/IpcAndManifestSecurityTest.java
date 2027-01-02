@@ -102,9 +102,9 @@ public class IpcAndManifestSecurityTest {
 				field.getType()
 			);
 		}
-		for (Field field : FBReaderMolitfelnic.class.getDeclaredFields()) {
+		for (Field field : FBReader.class.getDeclaredFields()) {
 			assertNotEquals(
-				"FBReaderMolitfelnic must not hold a DataService.Connection field",
+				"FBReader must not hold a DataService.Connection field",
 				DataService.Connection.class,
 				field.getType()
 			);
@@ -117,11 +117,11 @@ public class IpcAndManifestSecurityTest {
 		final ShadowApplication shadowApp = Shadows.shadowOf(app);
 		shadowApp.clearStartedServices();
 
-		try (ActivityController<FBReaderMolitfelnic> controller =
-				 Robolectric.buildActivity(FBReaderMolitfelnic.class).create().start().resume()) {
+		try (ActivityController<FBReader> controller =
+				 Robolectric.buildActivity(FBReader.class).create().start().resume()) {
 			for (ServiceConnection conn : shadowApp.getBoundServiceConnections()) {
 				assertFalse(
-					"FBReaderMolitfelnic must not bind ghost DataService.Connection",
+					"FBReader must not bind ghost DataService.Connection",
 					conn instanceof DataService.Connection
 				);
 			}
@@ -133,13 +133,13 @@ public class IpcAndManifestSecurityTest {
 					: "";
 				final String action = started.getAction() != null ? started.getAction() : "";
 				assertFalse(
-					"FBReaderMolitfelnic must not start ghost SyncService",
+					"FBReader must not start ghost SyncService",
 					SyncService.class.getName().equals(className)
 						|| FBReaderIntents.Action.SYNC_START.equals(action)
 						|| FBReaderIntents.Action.SYNC_QUICK_SYNC.equals(action)
 				);
 				assertNotEquals(
-					"FBReaderMolitfelnic must not start ghost DataService",
+					"FBReader must not start ghost DataService",
 					DataService.class.getName(),
 					className
 				);

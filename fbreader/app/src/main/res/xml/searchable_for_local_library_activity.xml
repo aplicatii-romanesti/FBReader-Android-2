@@ -1,25 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <searchable xmlns:android="http://schemas.android.com/apk/res/android"
     android:label="@string/app_name"
-    android:hint="@string/search_hint" 
+    android:hint="@string/search_hint"
     android:includeInGlobalSearch="true"
-    android:searchSettingsDescription="Biblioteca Ortodoxa"
+    android:searchSettingsDescription="@string/search_settings_description"
     android:queryAfterZeroResults="false"
     android:voiceSearchMode="launchRecognizer"
     android:voiceLanguageModel="free_form"
-    android:voicePromptText="Spuneți numele unui sfânt sau un cuvânt cheie al cărții dorite"
-    android:voiceLanguage="ro"
-    android:searchSuggestAuthority="org.nicolae.search_molitfelnic.BookSearchHintProvider"
-    android:searchSuggestIntentAction="android.mfbreadermolitfelnic.action.LOCAL_SEARCH_VIEW"
-    android:searchSuggestIntentData="content://org.nicolae.search_molitfelnic.BookSearchHintProvider/dictionary"
+    android:voicePromptText="@string/search_voice_prompt"
+    android:voiceLanguage="@string/search_voice_language"
+    android:searchSuggestAuthority="@string/search_suggest_authority"
+    android:searchSuggestIntentAction="@string/search_suggest_intent_action"
+    android:searchSuggestIntentData="@string/search_suggest_intent_data"
     android:searchSuggestSelection=" upper(suggest_text_1) like ?1 or upper(suggest_text_2) like ?1"
     android:searchSuggestThreshold="0" />
-
-<!--
-  aplicatii.romanesti
-  replaced: android:label="@string/empty_string"
-  removed:     android:includeInGlobalSearch="false"  # to true
-  added: android:hint="@string/search_hint"  android:includeInGlobalSearch="true" android:searchSettingsDescription="Biblioteca Ortodoxa" android:queryAfterZeroResults="false"
-
-  https://developer.android.com/guide/topics/search/searchable-config
--->

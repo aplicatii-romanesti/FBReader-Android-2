@@ -10,7 +10,7 @@ adrs: ["ADR-0006"]
 blocked_by: ["T08", "T13"]
 unblocks: ["T15"]
 regime: "transition-pre-package-rename"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T14] Extract Declarative `brand_config.xml`, Dynamic `BookSearchHintProvider` Authority & Centralized Intent Actions
@@ -67,7 +67,7 @@ status: "TODO"
    - `./gradlew testFatDebugUnitTest :app:lintFatDebug :app:assembleFatDebug`
 
 ## 5. Definition of Done
-- [ ] All 16 behavioral/string brand hardcodings are driven cleanly from `brand_config.xml` + `:api` `BuildConfig`.
-- [ ] `BookSearchHintProvider` resolves any manifest authority dynamically via `attachInfo()`.
-- [ ] All unit tests and `:app:lintFatDebug` pass.
-- [ ] Task marked `DONE` in `docs/tasks/T14-declarative-brand-config-and-dynamic-authority.md` and `docs/tasks/README.md`.
+- [x] All 16 behavioral/string brand hardcodings are driven cleanly from `brand_config.xml` + `:api` `BuildConfig`.
+- [x] `BookSearchHintProvider` resolves any manifest authority dynamically via `attachInfo()`.
+- [x] All unit tests and `:app:lintFatDebug` pass.
+- [x] Task marked `DONE` in `docs/tasks/T14-declarative-brand-config-and-dynamic-authority.md` and `docs/tasks/README.md`.

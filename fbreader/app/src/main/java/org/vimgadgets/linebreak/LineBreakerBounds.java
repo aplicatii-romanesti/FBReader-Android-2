@@ -1,6 +1,6 @@
 package org.vimgadgets.linebreak;
 
-// aplicatii.romanesti: pure-Java JNI boundary validator for LineBreaker (T10 / F-NAT-05)
+// FBReader-Android-2: pure-Java JNI boundary validator for LineBreaker (T10 / F-NAT-05)
 final class LineBreakerBounds {
 	private LineBreakerBounds() {
 	}

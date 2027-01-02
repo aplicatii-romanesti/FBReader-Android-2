@@ -10,7 +10,7 @@ adrs: ["ADR-0006"]
 blocked_by: ["T14"]
 unblocks: ["T16"]
 regime: "clean-core"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T15] Restore Brand-Neutral Upstream Packages & `FBReader` Classes on `main`
@@ -61,7 +61,7 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh CleanCore fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] `CleanCoreBrandNeutralityTest` proves `fbreader/` and `third-party/` are 100% free of `molitfelnic` / `aplicatii.romanesti` / `nicolae` identifiers.
-- [ ] `./gradlew :app:assembleFatDebug` builds a pure, system-locale, brand-neutral Open-Source `FBReader` APK passing `verify_release_contracts.sh CleanCore`.
-- [ ] `git log --follow fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReader.java` traces unbroken history back to 2009.
-- [ ] Task marked `DONE` in `docs/tasks/T15-restore-clean-upstream-packages-and-classes.md` and `docs/tasks/README.md`.
+- [x] `CleanCoreBrandNeutralityTest` proves `fbreader/` and `third-party/` are 100% free of `molitfelnic` / `aplicatii.romanesti` / `nicolae` identifiers.
+- [x] `./gradlew :app:assembleFatDebug` builds a pure, system-locale, brand-neutral Open-Source `FBReader` APK passing `verify_release_contracts.sh CleanCore`.
+- [x] `git log --follow fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReader.java` traces unbroken history back to 2009.
+- [x] Task marked `DONE` in `docs/tasks/T15-restore-clean-upstream-packages-and-classes.md` and `docs/tasks/README.md`.

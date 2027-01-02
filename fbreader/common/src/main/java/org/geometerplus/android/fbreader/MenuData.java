@@ -24,22 +24,32 @@ import java.util.*;
 import org.geometerplus.zlibrary.core.library.ZLibrary;
 import org.fbreader.common.R;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.fbreader.ActionCode;
 
 import org.geometerplus.android.fbreader.api.MenuNode;
 
 public abstract class MenuData {
 	private static List<MenuNode> ourNodes;
+	private static int ourNodesVersion = -1;
 
 	private static void addToplevelNode(MenuNode node) {
 		ourNodes.add(node);
 	}
 
 	public static synchronized List<MenuNode> topLevelNodes() {
-		if (ourNodes == null) {
+		final int currentVersion = BrandConfig.version();
+		if (ourNodes == null || ourNodesVersion != currentVersion) {
+			ourNodesVersion = currentVersion;
+			final boolean clutterFree = BrandConfig.enableClutterFreeMenu();
 			ourNodes = new ArrayList<MenuNode>();
 			addToplevelNode(new MenuNode.Item(ActionCode.SHOW_LIBRARY, R.drawable.ic_menu_library));
-//			addToplevelNode(new MenuNode.Item(ActionCode.SHOW_NETWORK_LIBRARY, R.drawable.ic_menu_networklibrary));//decluttering  by aplicatii.romanesti
+			if (BrandConfig.enableExternalFileIntents()) {
+				addToplevelNode(new MenuNode.Item(ActionCode.IMPORT_BOOK, R.drawable.ic_menu_add));
+			}
+			if (BrandConfig.enableNetworkLibrary()) {
+				addToplevelNode(new MenuNode.Item(ActionCode.SHOW_NETWORK_LIBRARY, R.drawable.ic_menu_networklibrary));
+			}
 			addToplevelNode(new MenuNode.Item(ActionCode.SHOW_TOC, R.drawable.ic_menu_toc));
 			addToplevelNode(new MenuNode.Item(ActionCode.SHOW_BOOKMARKS, R.drawable.ic_menu_bookmarks));
 			addToplevelNode(new MenuNode.Item(ActionCode.SWITCH_TO_NIGHT_PROFILE, R.drawable.ic_menu_night));
@@ -48,7 +58,9 @@ public abstract class MenuData {
 			addToplevelNode(new MenuNode.Item(ActionCode.SEARCH_LOCAL_LIBRARY, R.drawable.ic_menu_search));
 			addToplevelNode(new MenuNode.Item(ActionCode.SHARE_BOOK));
 			addToplevelNode(new MenuNode.Item(ActionCode.SHOW_PREFERENCES));
-//			addToplevelNode(new MenuNode.Item(ActionCode.SHOW_BOOK_INFO)); //decluttering  by aplicatii.romanesti
+			if (!clutterFree) {
+				addToplevelNode(new MenuNode.Item(ActionCode.SHOW_BOOK_INFO));
+			}
 			final MenuNode.Submenu orientations = new MenuNode.Submenu("screenOrientation");
 			orientations.Children.add(new MenuNode.Item(ActionCode.SET_SCREEN_ORIENTATION_SYSTEM));
 			orientations.Children.add(new MenuNode.Item(ActionCode.SET_SCREEN_ORIENTATION_SENSOR));
@@ -62,8 +74,10 @@ public abstract class MenuData {
 			addToplevelNode(new MenuNode.Item(ActionCode.INCREASE_FONT));
 			addToplevelNode(new MenuNode.Item(ActionCode.DECREASE_FONT));
 			addToplevelNode(new MenuNode.Item(ActionCode.SHOW_NAVIGATION));
-//			addToplevelNode(new MenuNode.Item(ActionCode.INSTALL_PLUGINS)); //decluttering  by aplicatii.romanesti
-//			addToplevelNode(new MenuNode.Item(ActionCode.OPEN_WEB_HELP)); //decluttering  by aplicatii.romanesti
+			if (!clutterFree) {
+				addToplevelNode(new MenuNode.Item(ActionCode.INSTALL_PLUGINS));
+				addToplevelNode(new MenuNode.Item(ActionCode.OPEN_WEB_HELP));
+			}
 			addToplevelNode(new MenuNode.Item(ActionCode.OPEN_START_SCREEN));
 			ourNodes = Collections.unmodifiableList(ourNodes);
 		}

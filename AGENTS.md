@@ -8,7 +8,7 @@ description: Project guide, architecture summary, white-label build invariants, 
 
 This repository is a heavily customized GPLv2+ fork of **FBReader for Android 2.x** (Java 11 + Android XML Views + C/C++ NDK; no Kotlin or Compose) maintained by `aplicatii.romanesti`.
 
-It serves as a **single-codebase white-label template** (`molitfelnic` branch) that produces **13+ Romanian Orthodox eBook Android apps** (e.g., `Molitfelnic`, `Liturghier`, `BibliaOrtodoxa`, `BibliotecaOrtodoxa`, `Pidalion`, `Sinaxar`, `Triodul`, `Mineiele`, `VietileSfintilor`, etc.) by injecting bundled EPUB assets, icons, metadata, and rewriting package/class/action identifiers at build time.
+It serves as a **clean, brand-neutral Open-Source `FBReader-Android-2` core** (`org.fbreader.open`) that also produces **13+ Romanian Orthodox eBook Android apps** (e.g., `Molitfelnic`, `Liturghier`, `BibliaOrtodoxa`, `BibliotecaOrtodoxa`, `Pidalion`, `Sinaxar`, `Triodul`, `Mineiele`, `VietileSfintilor`, etc.) via **zero-mutation `-Pbrand=<App>` Gradle overlays** (`ADR-0006`, completed in Epic 3 / `T14`–`T17`).
 
 ### Deep-Dive Documentation & Skills (Read On Demand)
 - **Master Task Execution Board & 23 Atomic Agent Task Specs (`T01`..`T23`)**: `docs/tasks/README.md` (synced to GitHub Issues via `scripts/github/sync_github_issues.sh`)
@@ -26,35 +26,24 @@ It serves as a **single-codebase white-label template** (`molitfelnic` branch) t
 
 ## 2. Critical Guardrails (DO NOT BREAK)
 
-### A. White-Label Token & Path Invariants
-Official builds run `scripts/molitfelnic_to_any_app.sh`, which mutates the working tree via `perl` regexes across all `*.java`, `*.xml`, `*.gradle`, and `*.properties` files (note: `.md` files are untouched) and executes hardcoded `git mv` commands.
-
-**NEVER rename, split, or reformat these tokens/paths without updating `scripts/molitfelnic_to_any_app.sh`:**
-1. Exact tokens replaced globally in `*.java`, `*.xml`, `*.gradle`, `*.properties`:
-   - `molitfelnic` -> `${NEWAPP_SMALL}` (or stripped/replaced for `BibliotecaOrtodoxa_bibliotecaortodoxa`)
-   - `Molitfelnic` -> `${NEWAPP_CAMEL}`
-   - `search_molitfelnic`, `mfbreadermolitfelnic`, `_molitfelnic`
-2. Exact 5 paths renamed via `git mv`:
-   - `fbreader/app/src/main/java/org/geometerplus/zlibrary/ui/android/aplicatii/romanesti_molitfelnic/`
-   - `fbreader/common/src/main/java/org/geometerplus/zlibrary/ui/android/aplicatii/romanesti_molitfelnic/`
-   - `fbreader/app/src/main/java/org/nicolae/search_molitfelnic/`
-   - `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderMolitfelnic.java`
-   - `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderApplicationMolitfelnic.java`
-3. Exact inline line in `fbreader/app/src/main/java/org/geometerplus/fbreader/book/BookUtil.java`:
-   - Keep `ZLResourceFile file = ZLResourceFile.createResourceFile("data/SDCard/Books/Molitfelnicul necenzurat - mirem.ro,bibliotecaortodoxa.ro.epub" //getFirstFileBookReplaceTOKEN` intact — the script regex matches the literal string inside `createResourceFile(...)`!
-4. Keep `applicationId` containing `molitfelnic` in `fbreader/app/build.gradle` on the `molitfelnic` branch (sanity check in step 0.4 of `molitfelnic_to_any_app.sh`).
-5. Never hardcode an app-specific package/action string without using the `molitfelnic` / `Molitfelnic` convention (e.g., use `FBReaderIntents.DEFAULT_PACKAGE` and `android.mfbreadermolitfelnic.action.*`).
+### A. Clean OSS Core & Zero-Mutation `-Pbrand=<App>` Invariants (`ADR-0006`, `DONE`)
+Epic 3 (`T14`–`T17`) superseded the legacy `perl` + `git mv` mutation script (`ADR-0001`) with a clean, brand-neutral core + `-Pbrand=<App>` overlay engine:
+1. **Brand Neutrality under `fbreader/` and `third-party/`**: `CleanCoreBrandNeutralityTest` enforces **zero occurrences** of hardcoded white-label identifiers (`molitfelnic`, `nicolae`, `aplicatii.romanesti`, `bibliotecaortodoxa`, `getFirstFileBookReplaceTOKEN`) inside `fbreader/` and `third-party/`. All brand packs live exclusively under `molitfelnic_to_any_app_res/` and root `build.gradle`.
+2. **Centralized Intents & Dynamic Provider Authority**: All internal intents MUST derive from `FBReaderIntents.DEFAULT_PACKAGE` and `FBReaderIntents.ACTION_PREFIX` (`:api` `BuildConfig`). `BookSearchHintProvider` binds its `UriMatcher` dynamically in `attachInfo()` from manifest `${searchAuthority}`.
+3. **Declarative Behavioral Hooks**: All behavioral differences between Clean OSS Core and white-label apps MUST be driven by `BrandConfig` (`:common`, backed by `brand_config.xml` and overridden via `productFlavors.fat` `resValue`s when `-Pbrand=<App>` is set).
+4. **Manifest Merger Launcher Contracts**:
+   - Mode 0 (Clean Core, no `-Pbrand`): `src/directLauncher/AndroidManifest.xml` (`FBReader` direct `MAIN`/`LAUNCHER`, `applicationId = org.fbreader.open`, `ExternalBookLauncherAlias` enabled for SAF `content://` `ACTION_VIEW`).
+   - Mode 1 (`-Pbrand=BibliotecaOrtodoxa_bibliotecaortodoxa`): `src/whitelabel/AndroidManifest.xml` (zero forbidden permissions, `FBReader` direct `MAIN`/`LAUNCHER`, `applicationId = org.geometerplus.zlibrary.ui.android.aplicatii.romanesti`).
+   - Mode 2 (12 standard white-label apps): `src/whitelabelAlias/AndroidManifest.xml` (zero forbidden permissions, `<activity-alias android:name="${launcherAlias}" android:targetActivity="org.geometerplus.android.fbreader.FBReader"/>`).
+5. **Untouched Working Tree Staging**: `:app:prepareBrandAssetsAndRes` stages icons, shared Orthodox `intro-ro.epub`, and `epubs.list` books into `fbreader/app/build/generated/whitelabel/<App>/{res,assets}` without touching tracked `src/main/` files.
 
 ### B. Development vs. Official Release Builds
 - **IDE Development Workspace**: `/home/aplicatii-romanesti/FBReader-Android-2-dev`
-  - Every code change MUST compile cleanly from Android Studio / Gradle (`:app:assembleFatDebug`).
-  - Note: `fbreader/app/src/main/assets/data/SDCard/` is `.gitignore`d (empty in a clean checkout). When running from the IDE without bundled EPUBs copied there, `BookUtil.getFirstFile()` falls back to `BookUtil.getHelpFile()` (`data/intro/intro-ro.epub`).
-- **Official Release Builds Workspace**: `/home/aplicatii-romanesti/FBReader-Android-2` (no `-dev` suffix)
-  - Executed from `/home/aplicatii-romanesti/FBReader-Android-2/scripts` via:
-    `./build_all_molitfelnic_based.sh Liturghier` (or omit the app name to build all apps).
-  - Pipeline: extracts books from `~/ToateCartile_EPUB_latest.zip` + `~/Books_with_HowTO/` -> `git reset --hard HEAD` -> `./molitfelnic_to_any_app.sh <App>` -> `./dockerbuild.sh <App>` (runs inside Docker `mingc/android-build-box:1.29.0` with host `~/Android/Sdk` mounted at `/opt/android-sdk/`, producing both `assembleRelease` APK and `bundleRelease` AAB).
-  - **Build Errors & Reports**: Official script build reports go to `/home/aplicatii-romanesti/FBReader-Android-2/build/reports/`.
-  - **WARNING**: `build_all_molitfelnic_based.sh` runs `git reset --hard HEAD` before each app — never run it on uncommitted dev changes.
+  - Every code change MUST compile cleanly from Android Studio / Gradle (`:app:assembleFatDebug` for Clean OSS Core, and `-Pbrand=Liturghier -PallowEmptyBooks=true :app:assembleFatDebug` for white-label verification).
+  - Clean OSS Core opens external `.epub`/`.fb2`/`.mobi`/`.rtf`/`.txt`/`.html` files via zero-permission SAF (`ACTION_OPEN_DOCUMENT`) and `content://` `ACTION_VIEW` (`ExternalBookImporter` -> `<filesDir>/Books/Imported/`).
+- **Zero-Mutation Release Script (`scripts/whitelabel_build.sh`)**:
+  - `./scripts/whitelabel_build.sh --docker --release Liturghier` (or omit app name for all 13 apps; pass `--host --debug --type apk --allow-empty-books` for fast host verification).
+  - Automatically runs `scripts/verify_release_contracts.sh` after every build with zero working-tree mutation.
 
 ### B.1. `local.properties`, APK/AAB Signing & Secrets Policy (STRICT)
 **NEVER read `local.properties` (or `local.properties.*`) or expose keystore passwords to the LLM.** You may manipulate the file mechanically (copy/modify non-secret paths, etc.) without printing or inspecting secret values.

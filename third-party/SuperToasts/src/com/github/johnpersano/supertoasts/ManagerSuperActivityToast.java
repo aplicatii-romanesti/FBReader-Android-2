@@ -162,7 +162,7 @@ class ManagerSuperActivityToast extends Handler {
         if(viewGroup != null) {
 
             try {
-                // aplicatii.romanesti: Apply bottom/horizontal nav-bar & display-cutout insets on SDK 36+ (T08, F-3RD-03)
+                // FBReader-Android-2: Apply bottom/horizontal nav-bar & display-cutout insets on SDK 36+ (T08, F-3RD-03)
                 final int initL = toastView.getPaddingLeft();
                 final int initT = toastView.getPaddingTop();
                 final int initR = toastView.getPaddingRight();

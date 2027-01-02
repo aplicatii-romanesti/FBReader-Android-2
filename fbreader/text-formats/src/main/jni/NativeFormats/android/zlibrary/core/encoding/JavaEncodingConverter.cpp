@@ -23,7 +23,7 @@
 
 #include <JavaEncodingConverter.h>
 
-// aplicatii.romanesti: promote cached JNI references to GlobalRefs, null-check encoding, and check exceptions (T11 / F-NAT-07)
+// FBReader-Android-2: promote cached JNI references to GlobalRefs, null-check encoding, and check exceptions (T11 / F-NAT-07)
 class JavaEncodingConverter : public ZLEncodingConverter {
 
 private:

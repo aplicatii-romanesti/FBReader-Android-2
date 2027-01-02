@@ -40,7 +40,7 @@ public class LibraryService extends Service {
 	private static SQLiteBooksDatabase ourDatabase;
 	private static final Object ourDatabaseLock = new Object();
 
-	// aplicatii.romanesti: Removed ghost DataService.Connection (DataService disabled in manifest, T06)
+	// FBReader-Android-2: Removed ghost DataService.Connection (DataService disabled in manifest, T06)
 
 	private static final class Observer extends FileObserver {
 		private static final int MASK =
@@ -301,7 +301,7 @@ public class LibraryService extends Service {
 
 		@Override
 		public String getCoverUrl(String path) {
-			// aplicatii.romanesti: DataService is disabled in manifest; avoid binding ghost service (T06)
+			// FBReader-Android-2: DataService is disabled in manifest; avoid binding ghost service (T06)
 			return null;
 		}
 

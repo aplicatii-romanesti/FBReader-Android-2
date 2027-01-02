@@ -11,8 +11,8 @@ import android.net.Uri;
 import android.os.*;
 
 public abstract class PluginApi {
-	public static final String ACTION_REGISTER = "android.mfbreadermolitfelnic.action.plugin.REGISTER";
-	public static final String ACTION_RUN = "android.mfbreadermolitfelnic.action.plugin.RUN";
+	public static final String ACTION_REGISTER = FBReaderIntents.ACTION_PREFIX + ".plugin.REGISTER";
+	public static final String ACTION_RUN = FBReaderIntents.ACTION_PREFIX + ".plugin.RUN";
 
 	public static abstract class PluginInfo extends BroadcastReceiver {
 		public static final String KEY = "actions";

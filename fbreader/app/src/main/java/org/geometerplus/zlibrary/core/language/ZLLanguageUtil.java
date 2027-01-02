@@ -21,6 +21,7 @@ package org.geometerplus.zlibrary.core.language;
 
 import java.util.*;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.zlibrary.core.filesystem.*;
 
 public abstract class ZLLanguageUtil {
@@ -30,14 +31,12 @@ public abstract class ZLLanguageUtil {
 	}
 
 	public static String defaultLanguageCode() {
-		/* before aplicatii.romanesti:
+		final Locale forced = BrandConfig.parseForcedLocale();
+		if (forced != null) {
+			Locale.setDefault(forced);
+			return forced.getLanguage();
+		}
 		return Locale.getDefault().getLanguage();
-		*/
-		//After aplicatii.romanesti:
-		Locale.setDefault(new Locale("ro", "RO")); //aplicatii.romanesti
-		//final String language=Locale.getDefault().getLanguage(); //aplicatii.romanesti
-		//myLanguage = "ro"; //aplicatii.romanesti - yes, previous line is useless, but just for the fun of it. 
-		return "ro";
 	}
 
 	public static List<String> languageCodes() {

@@ -162,7 +162,7 @@ final class SQLiteConfig extends ConfigInterface.Stub {
 	}
 
 	private void sendChangeEvent(String group, String name, String value) {
-		// aplicatii.romanesti: Scope internal config change broadcast to DEFAULT_PACKAGE (ADR-0004, T06)
+		// FBReader-Android-2: Scope internal config change broadcast to DEFAULT_PACKAGE (ADR-0004, T06)
 		myService.sendBroadcast(
 			new Intent(FBReaderIntents.Event.CONFIG_OPTION_CHANGE)
 				.setPackage(FBReaderIntents.DEFAULT_PACKAGE)

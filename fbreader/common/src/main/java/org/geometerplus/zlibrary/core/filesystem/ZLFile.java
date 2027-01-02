@@ -124,7 +124,7 @@ public abstract class ZLFile implements InputStreamHolder {
 			return cached;
 		}
 
-		// aplicatii.romanesti: resolve archive:entry (e.g. data/intro/intro-ro.epub:OEBPS/Images/HowTO.png)
+		// FBReader-Android-2: resolve archive:entry (e.g. data/intro/intro-ro.epub:OEBPS/Images/HowTO.png)
 		// via ZLArchiveEntryFile for both physical and asset-backed archives
 		int index = path.lastIndexOf(':');
 		if (index > 1) {

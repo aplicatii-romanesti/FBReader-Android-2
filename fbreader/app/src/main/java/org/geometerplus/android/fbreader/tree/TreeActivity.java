@@ -35,11 +35,12 @@ import org.geometerplus.android.util.UIUtil;
 
 import org.geometerplus.fbreader.tree.FBTree;
 
+import org.geometerplus.android.fbreader.api.FBReaderIntents;
 import org.geometerplus.android.fbreader.util.AndroidImageSynchronizer;
 import org.geometerplus.android.util.OrientationUtil;
 
 public abstract class TreeActivity<T extends FBTree> extends ListActivity {
-	private static final String OPEN_TREE_ACTION = "android.mfbreadermolitfelnic.action.OPEN_TREE";
+	private static final String OPEN_TREE_ACTION = FBReaderIntents.ACTION_PREFIX + ".OPEN_TREE";
 
 	public static final String TREE_KEY_KEY = "TreeKey";
 	public static final String SELECTED_TREE_KEY_KEY = "SelectedTreeKey";
@@ -54,7 +55,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 	private final List<FBTree.Key> myHistory =
 		Collections.synchronizedList(new ArrayList<FBTree.Key>());
 
-	// aplicatii.romanesti: Dynamic SDK 36+ Predictive Back callback registered only while myHistory is non-empty (T07)
+	// FBReader-Android-2: Dynamic SDK 36+ Predictive Back callback registered only while myHistory is non-empty (T07)
 	private boolean myBackCallbackRegistered = false;
 	private final OnBackInvokedCallback myBackInvokedCallback = new OnBackInvokedCallback() {
 		@Override
@@ -68,8 +69,8 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 	@Override
 	protected void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
-		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.UncaughtExceptionHandler(this));
-		// aplicatii.romanesti: Apply bottom nav-bar/IME and horizontal display-cutout insets on SDK 36+ (T08)
+		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this));
+		// FBReader-Android-2: Apply bottom nav-bar/IME and horizontal display-cutout insets on SDK 36+ (T08)
 		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), false, true);
 		updateBackInvokedCallbackState();
 	}
@@ -169,7 +170,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
-		// aplicatii.romanesti: Support hardware keyboard Escape without double-firing OnBackInvokedCallback on KEYCODE_BACK (T07)
+		// FBReader-Android-2: Support hardware keyboard Escape without double-firing OnBackInvokedCallback on KEYCODE_BACK (T07)
 		if (keyCode == KeyEvent.KEYCODE_ESCAPE && navigateUpInTree()) {
 			return true;
 		}
@@ -194,7 +195,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 	protected void onCurrentTreeChanged() {
 	}
 
-	protected void openTree(final FBTree tree, final FBTree treeToSelect, final boolean storeInHistory) {//aplicatii.romanesti private to protected for OpenBooksFolder Hack
+	protected void openTree(final FBTree tree, final FBTree treeToSelect, final boolean storeInHistory) {//FBReader-Android-2 private to protected for OpenBooksFolder Hack
 		switch (tree.getOpeningStatus()) {
 			case WAIT_FOR_OPEN:
 			case ALWAYS_RELOAD_BEFORE_OPENING:

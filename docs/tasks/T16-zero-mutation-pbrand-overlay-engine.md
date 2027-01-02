@@ -10,7 +10,7 @@ adrs: ["ADR-0006", "ADR-0001", "ADR-0009"]
 blocked_by: ["T04", "T15"]
 unblocks: ["T17", "T18"]
 regime: "clean-core-plus-pbrand"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T16] Implement Zero-Mutation `-Pbrand=<App>` Overlay Engine, `<activity-alias>` & `whitelabel_build.sh`
@@ -80,7 +80,7 @@ Stages into `fbreader/app/build/generated/whitelabel/${brand}/{res,assets}` (wir
    - Install a pre-decoupling `Liturghier` debug APK (`FBReaderLiturghier` direct activity), create a bookmark, then `adb install -r` the new `-Pbrand=Liturghier` APK (`FBReaderLiturghier` `<activity-alias>` -> `FBReader`), launch explicitly via `adb shell am start -n org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_liturghier/org.geometerplus.android.fbreader.FBReaderLiturghier`, and verify the reader opens with the bookmark intact!
 
 ## 5. Definition of Done
-- [ ] Clean Core and all 13 white-label variants pass `verify_release_contracts.sh` against `docs/play_store_contracts.json` with zero tracked files dirtied.
-- [ ] `EpubsListParserAndStagingTest` validates all 13 variants' metadata and staging rules.
-- [ ] [ADR-0001](../adr/0001-single-branch-white-label-template.md) status updated to `Superseded by ADR-0006`, [ADR-0006](../adr/0006-clean-core-decoupling-and-zero-mutation-whitelabel-overlays.md) updated to `Accepted`, and `.agents/skills/white-label-app-build/SKILL.md` + `AGENTS.md` updated.
-- [ ] Task marked `DONE` in `docs/tasks/T16-zero-mutation-pbrand-overlay-engine.md` and `docs/tasks/README.md`.
+- [x] Clean Core and all 13 white-label variants pass `verify_release_contracts.sh` against `docs/play_store_contracts.json` with zero tracked files dirtied.
+- [x] `EpubsListParserAndStagingTest` validates all 13 variants' metadata and staging rules.
+- [x] [ADR-0001](../adr/0001-single-branch-white-label-template.md) status updated to `Superseded by ADR-0006`, [ADR-0006](../adr/0006-clean-core-decoupling-and-zero-mutation-whitelabel-overlays.md) updated to `Accepted`, and `.agents/skills/white-label-app-build/SKILL.md` + `AGENTS.md` updated.
+- [x] Task marked `DONE` in `docs/tasks/T16-zero-mutation-pbrand-overlay-engine.md` and `docs/tasks/README.md`.

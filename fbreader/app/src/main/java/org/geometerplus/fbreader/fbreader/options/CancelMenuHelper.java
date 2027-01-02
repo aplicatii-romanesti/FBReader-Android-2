@@ -26,6 +26,7 @@ import org.geometerplus.zlibrary.core.options.Config;
 import org.geometerplus.zlibrary.core.options.ZLBooleanOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.book.*;
 
 public class CancelMenuHelper {
@@ -87,14 +88,12 @@ public class CancelMenuHelper {
 		if (ShowLibraryItemOption.getValue()) {
 			list.add(new ActionDescription(ActionType.library, null));
 		}
-//		if (ShowNetworkLibraryItemOption.getValue()) {
-//			list.add(new ActionDescription(ActionType.networkLibrary, null));
-//		} // removed by aplicatii.romanesti
-		//aplicatii.romanesti
+		if (BrandConfig.enableNetworkLibrary() && ShowNetworkLibraryItemOption.getValue()) {
+			list.add(new ActionDescription(ActionType.networkLibrary, null));
+		}
 		if (ShowSearchLocalLibraryItemOption.getValue()) {
 			list.add(new ActionDescription(ActionType.searchLocalLibrary, null));
 		}
-		//aplicatii.romanesti
 		if (ShowPreviousBookItemOption.getValue()) {
 			final Book previousBook = collection.getRecentBook(1);
 			if (previousBook != null) {

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-       <string name="app_name">Molitfelnic</string>
-    <string name="search_hint">Molitfelnic</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+	<string name="app_name" tools:ignore="MissingTranslation">FBReader</string>
+	<string name="search_hint" tools:ignore="MissingTranslation">Search library</string>
+	<string name="bundled_books_sync_title" tools:ignore="MissingTranslation">Updating library</string>
+	<string name="bundled_books_sync_progress" tools:ignore="MissingTranslation">Preparing bundled books (%1$d / %2$d)…</string>
+	<string name="import_book" tools:ignore="MissingTranslation">Import book</string>
 </resources>
-

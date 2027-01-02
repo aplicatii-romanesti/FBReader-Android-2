@@ -131,7 +131,7 @@ int ZLXMLReaderInternal::fExternalEntityRefHandler(
 	(void)base;
 	(void)systemId;
 	(void)publicId;
-	// aplicatii.romanesti: NEVER fetch untrusted external entities (systemId/publicId).
+	// FBReader-Android-2: NEVER fetch untrusted external entities (systemId/publicId).
 	// Only preload bundled local DTDs (e.g. formats/xhtml/xhtml-merged.ent) once on top-level
 	// DTD subset / foreign-DTD invocation (context == 0), AFTER Expat has initialized myParser's
 	// SipHash salt so entity lookups in dtd->generalEntities share the exact same hash key (T09).
@@ -178,7 +178,7 @@ void ZLXMLReaderInternal::init(const char *encoding) {
 	myInitialized = true;
 	myEntitiesLoaded = false;
 
-	// aplicatii.romanesti: harden libexpat against Billion Laughs DTD bombs and XXE (T09 / ADR-0008).
+	// FBReader-Android-2: harden libexpat against Billion Laughs DTD bombs and XXE (T09 / ADR-0008).
 	// Foreign DTD callback preloads only bundled local DTDs via setupEntities() while ignoring
 	// untrusted systemId/publicId and all named external entity references.
 	XML_SetParamEntityParsing(myParser, XML_PARAM_ENTITY_PARSING_ALWAYS);

@@ -74,7 +74,7 @@ def run_cmd(cmd):
     return res.stdout
 
 
-# 1. Inspect badging (applicationId, launchable-activity, versionCode)
+# 1. Inspect badging (applicationId, versionCode) and xmltree (MAIN/LAUNCHER activity or activity-alias)
 badging = run_cmd([aapt2, "dump", "badging", str(apk_path)])
 pkg_m = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging)
 if not pkg_m:
@@ -85,11 +85,41 @@ else:
         failures.append(f"applicationId mismatch: expected '{expected['applicationId']}', got '{actual_pkg}'")
     print(f"  package={actual_pkg} versionCode={actual_vc} versionName={actual_vn}")
 
-launchers = re.findall(r"launchable-activity: name='([^']+)'", badging)
-if launchers != [expected["launcherActivity"]]:
-    failures.append(f"launchable-activity mismatch: expected [{expected['launcherActivity']}], got {launchers}")
+xmltree = run_cmd([aapt2, "dump", "xmltree", str(apk_path), "--file", "AndroidManifest.xml"])
+
+# Parse both <activity> and <activity-alias> blocks (aapt2 dump badging omits <activity-alias> when targetActivity is exported=false)
+component_blocks = re.findall(
+    r"(E: (?:activity|activity-alias)\b.*?)(?=\n\s*E: (?:activity|activity-alias|service|receiver|provider|uses-library)\b|\Z)",
+    xmltree,
+    flags=re.S,
+)
+declared_activities = set()
+manifest_launchers = []
+for blk in component_blocks:
+    is_alias = blk.startswith("E: activity-alias")
+    name_m = re.search(r'android:name\([^)]*\)="([^"]+)"', blk)
+    if not name_m:
+        continue
+    comp_name = name_m.group(1)
+    if not is_alias:
+        declared_activities.add(comp_name)
+    if (
+        '"android.intent.action.MAIN"' in blk
+        and '"android.intent.category.LAUNCHER"' in blk
+        and not re.search(r"android:enabled\([^)]*\)=false\b", blk)
+    ):
+        if not re.search(r"android:exported\([^)]*\)=true\b", blk):
+            failures.append(f"Launcher component '{comp_name}' must declare android:exported=\"true\"")
+        if is_alias:
+            target_m = re.search(r'android:targetActivity\([^)]*\)="([^"]+)"', blk)
+            if not target_m or target_m.group(1) not in declared_activities:
+                failures.append(f"Launcher activity-alias '{comp_name}' has missing/undeclared targetActivity")
+        manifest_launchers.append(comp_name)
+
+if manifest_launchers != [expected["launcherActivity"]]:
+    failures.append(f"launchable-activity mismatch: expected [{expected['launcherActivity']}], got {manifest_launchers}")
 else:
-    print(f"  launchable-activity={launchers[0]} (EXACT MATCH)")
+    print(f"  launchable-activity={manifest_launchers[0]} (EXACT MATCH)")
 
 # 2. Inspect permissions
 perms_out = run_cmd([aapt2, "dump", "permissions", str(apk_path)])
@@ -104,12 +134,16 @@ if expected.get("isWhiteLabel", True):
     else:
         print(f"  permissions={sorted(declared_perms)} (zero forbidden permissions)")
 
-# 3. Inspect AndroidManifest.xml XML tree for BookSearchHintProvider authority & exported=false
-xmltree = run_cmd([aapt2, "dump", "xmltree", str(apk_path), "--file", "AndroidManifest.xml"])
+# 3. Inspect AndroidManifest.xml XML tree for BookSearchHintProvider authority, intentActionPrefix, & FileProvider
 if expected["searchAuthority"] not in xmltree:
     failures.append(f"Missing expected BookSearchHintProvider authority '{expected['searchAuthority']}' in AndroidManifest.xml")
 else:
     print(f"  searchAuthority={expected['searchAuthority']} (FOUND)")
+
+if f'{expected["intentActionPrefix"]}.VIEW' not in xmltree:
+    failures.append(f"Missing expected intent action '{expected['intentActionPrefix']}.VIEW' in AndroidManifest.xml")
+else:
+    print(f"  intentActionPrefix={expected['intentActionPrefix']} (FOUND)")
 
 # Verify FileProvider is registered with ${applicationId}.fileprovider and exported="false" (ADR-0004, T05)
 expected_fp = f"{expected['applicationId']}.fileprovider"

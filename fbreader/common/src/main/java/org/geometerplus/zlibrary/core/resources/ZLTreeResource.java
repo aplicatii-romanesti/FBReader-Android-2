@@ -129,10 +129,25 @@ final class ZLTreeResource extends ZLResource {
 		synchronized (ourLock) {
 			if (ourRoot == null) {
 				ourRoot = new ZLTreeResource("", null);
-				ourLanguage = "ro";
-				ourCountry = "RO";
+				final Locale forced = org.geometerplus.fbreader.BrandConfig.parseForcedLocale();
+				if (forced != null) {
+					ourLanguage = forced.getLanguage();
+					ourCountry = forced.getCountry();
+				} else {
+					ourLanguage = "en";
+					ourCountry = "UK";
+				}
 				loadData();
 			}
+		}
+	}
+
+	public static void resetForTesting() {
+		synchronized (ourLock) {
+			ourRoot = null;
+			ourTimeStamp = 0;
+			ourLanguage = null;
+			ourCountry = null;
 		}
 	}
 
@@ -141,8 +156,11 @@ final class ZLTreeResource extends ZLResource {
 		final String language;
 		final String country;
 		if (Language.SYSTEM_CODE.equals(custom)) {
-			Locale.setDefault(new Locale("ro", "RO")); //aplicatii.romanesti
-			final Locale locale = Locale.getDefault();
+			final Locale forced = org.geometerplus.fbreader.BrandConfig.parseForcedLocale();
+			if (forced != null) {
+				Locale.setDefault(forced);
+			}
+			final Locale locale = forced != null ? forced : Locale.getDefault();
 			language = locale.getLanguage();
 			country = locale.getCountry();
 		} else {

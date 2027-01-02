@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Clean OSS Core declarative brand defaults (ADR-0006, T15). Overridden per white-label brand via -Pbrand. -->
+	<string name="first_bundled_book_path" translatable="false" />
+	<string name="forced_locale" translatable="false" />
+	<string name="crash_report_email" translatable="false">contact@fbreader.org</string>
+	<string name="about_website_url" translatable="false">https://fbreader.org/</string>
+	<string name="default_finger_scrolling" translatable="false">byTapAndFlick</string>
+	<string name="default_font_scale" translatable="false">1.0</string>
+	<integer name="default_screen_brightness">0</integer>
+	<bool name="enable_immersive_sticky">false</bool>
+	<bool name="enable_clutter_free_menu">false</bool>
+	<bool name="enable_network_library">false</bool>
+	<bool name="enable_tips">false</bool>
+	<bool name="enable_external_file_intents">true</bool>
+
+	<!-- Local library search metadata (consumed by res/xml/searchable_for_local_library_activity.xml) -->
+	<string name="search_suggest_authority" translatable="false">org.fbreader.open.BookSearchHintProvider</string>
+	<string name="search_suggest_intent_action" translatable="false">android.fbreader.action.LOCAL_SEARCH_VIEW</string>
+	<string name="search_suggest_intent_data" translatable="false">content://org.fbreader.open.BookSearchHintProvider/dictionary</string>
+	<string name="search_settings_description" translatable="false">FBReader Library</string>
+	<string name="search_voice_prompt" translatable="false">Search library</string>
+	<string name="search_voice_language" translatable="false">en</string>
+</resources>

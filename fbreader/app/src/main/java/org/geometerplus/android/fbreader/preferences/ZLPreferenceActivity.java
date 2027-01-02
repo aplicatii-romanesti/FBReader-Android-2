@@ -29,7 +29,7 @@ import android.preference.*;
 import org.geometerplus.zlibrary.core.options.*;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
-import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.network.SQLiteCookieDatabase;
+import org.geometerplus.zlibrary.ui.android.network.SQLiteCookieDatabase;
 
 import org.geometerplus.android.util.OrientationUtil;
 
@@ -136,8 +136,8 @@ abstract class ZLPreferenceActivity extends android.preference.PreferenceActivit
 	protected void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
 
-		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.UncaughtExceptionHandler(this));
-		// aplicatii.romanesti: Apply bottom nav-bar/IME and horizontal display-cutout insets on SDK 36+ (T08)
+		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this));
+		// FBReader-Android-2: Apply bottom nav-bar/IME and horizontal display-cutout insets on SDK 36+ (T08)
 		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), false, true);
 
 		SQLiteCookieDatabase.init(this);

@@ -659,8 +659,8 @@ public class BookCollectionShadow extends AbstractBookCollection<Book> implement
 		}
 
 		if (myContext != null) {
-			myContext.registerReceiver(myReceiver, new IntentFilter(FBReaderIntents.Event.LIBRARY_BOOK), Context.RECEIVER_NOT_EXPORTED); //aplicatii.romanesti added Context.RECEIVER_NOT_EXPORTED pt Andoird 14
-			myContext.registerReceiver(myReceiver, new IntentFilter(FBReaderIntents.Event.LIBRARY_BUILD), Context.RECEIVER_NOT_EXPORTED); //aplicatii.romanesti added Context.RECEIVER_NOT_EXPORTED pt Andoird 14
+			myContext.registerReceiver(myReceiver, new IntentFilter(FBReaderIntents.Event.LIBRARY_BOOK), Context.RECEIVER_NOT_EXPORTED); //FBReader-Android-2 added Context.RECEIVER_NOT_EXPORTED pt Andoird 14
+			myContext.registerReceiver(myReceiver, new IntentFilter(FBReaderIntents.Event.LIBRARY_BUILD), Context.RECEIVER_NOT_EXPORTED); //FBReader-Android-2 added Context.RECEIVER_NOT_EXPORTED pt Andoird 14
 		}
 	}
 

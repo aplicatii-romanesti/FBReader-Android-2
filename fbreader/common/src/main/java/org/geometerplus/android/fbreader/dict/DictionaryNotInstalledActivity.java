@@ -86,7 +86,7 @@ public class DictionaryNotInstalledActivity extends ListActivity {
 					installDictionary();
 					break;
 				case 1: // configure
-					// aplicatii.romanesti: Use internal package-scoped PREFERENCES intent instead of removed fbreader-action:// scheme (T06)
+					// FBReader-Android-2: Use internal package-scoped PREFERENCES intent instead of removed fbreader-action:// scheme (T06)
 					startActivity(
 						org.geometerplus.android.fbreader.api.FBReaderIntents
 							.defaultInternalIntent(org.geometerplus.android.fbreader.api.FBReaderIntents.Action.PREFERENCES)

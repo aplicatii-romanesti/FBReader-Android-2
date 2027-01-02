@@ -67,7 +67,7 @@ bool OleStorage::init(shared_ptr<ZLInputStream> stream, std::size_t streamSize) 
 		clear();
 		return false;
 	}
-	// aplicatii.romanesti: validate MS-CFB sector shifts before shifting to prevent UB & stack overflows (T10 / F-NAT-03)
+	// FBReader-Android-2: validate MS-CFB sector shifts before shifting to prevent UB & stack overflows (T10 / F-NAT-03)
 	const unsigned int sectorShift = OleUtil::getU2Bytes(oleBuf, 0x1e); //offset for value of big sector size
 	const unsigned int miniSectorShift = OleUtil::getU2Bytes(oleBuf, 0x20); //offset for value of small sector size
 	if ((sectorShift != 9 && sectorShift != 12) || miniSectorShift != 6 || miniSectorShift >= sectorShift) {

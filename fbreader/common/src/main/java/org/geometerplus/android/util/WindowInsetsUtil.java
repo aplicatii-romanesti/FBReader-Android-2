@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 aplicatii.romanesti
+ * Copyright (C) 2026 FBReader-Android-2 Contributors
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -29,8 +29,12 @@ public final class WindowInsetsUtil {
 	 * Configures edge-to-edge rendering and transient immersive system bars using platform
 	 * {@link WindowInsetsController} instead of deprecated setSystemUiVisibility/FLAG_FULLSCREEN.
 	 */
-	@SuppressWarnings("deprecation")
 	public static void configureSystemBars(Window window, boolean hideSystemBars) {
+		configureSystemBars(window, hideSystemBars, true);
+	}
+
+	@SuppressWarnings("deprecation")
+	public static void configureSystemBars(Window window, boolean hideSystemBars, boolean immersiveSticky) {
 		if (window == null) {
 			return;
 		}
@@ -47,7 +51,9 @@ public final class WindowInsetsUtil {
 			return;
 		}
 		controller.setSystemBarsBehavior(
-			WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+			immersiveSticky
+				? WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+				: WindowInsetsController.BEHAVIOR_DEFAULT
 		);
 		if (hideSystemBars) {
 			controller.hide(WindowInsets.Type.systemBars());

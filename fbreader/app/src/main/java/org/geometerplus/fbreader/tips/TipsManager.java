@@ -54,8 +54,8 @@ public class TipsManager {
 	}
 
 	private String getUrl() {
-		return "http://127.0.0.1/tips/tips.php";//aplicatii.romanesti to disable data usage.
-		//return "https://data.fbreader.org/tips/tips.php";//aplicatii.romanesti
+		return "http://127.0.0.1/tips/tips.php";//FBReader-Android-2 to disable data usage.
+		//return "https://data.fbreader.org/tips/tips.php";//FBReader-Android-2
 	}
 
 	private String getLocalFilePath() {

@@ -152,7 +152,7 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 			if (book == null) {
 				book = Collection.getRecentBook(0);
 			}
-			if (book == null || !BookUtil.fileByBook(book).exists()) { //aplicatii.romanesti
+			if (book == null || !BookUtil.fileByBook(book).exists()) { //FBReader-Android-2
 				book = Collection.getBookByFile(BookUtil.getFirstFile().getPath());
 			}
 			if (book == null || !BookUtil.fileByBook(book).exists()) {
@@ -287,7 +287,7 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 		}
 	}
 
-	// aplicatii.romanesti: legacy copyBooksToSDCard() moved to BundledBooksSyncManager
+	// FBReader-Android-2: legacy copyBooksToSDCard() moved to BundledBooksSyncManager
 
 	private synchronized void openBookInternal(final Book book, Bookmark bookmark, boolean force) {
 		if (!force && Model != null && Collection.sameBook(book, Model.Book)) {
@@ -395,7 +395,7 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 		return bookmarks;
 	}
 
-	// aplicatii.romanesti: Non-mutating check mirroring jumpBack() for SDK 36+ Predictive Back state (T07)
+	// FBReader-Android-2: Non-mutating check mirroring jumpBack() for SDK 36+ Predictive Back state (T07)
 	public boolean canJumpBack() {
 		if (getTextView() != BookTextView) {
 			return true;

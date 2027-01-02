@@ -14,25 +14,123 @@ buildscript {
         // match with Android Gradle Plugin version:  https://developer.android.com/build/releases/gradle-plugin?buildsystem=ndk-build#updating-gradle
         // for gradle version, see file gradle-wrapper.properties and put compat version from: https://gradle.org/releases/
 
-        //classpath 'com.android.tools.build:gradle:3.6.0'
-        // classpath 'com.android.tools.build:gradle:4.0.0' //working 2023
-        // classpath 'com.android.tools.build:gradle:8.1.0-beta01' // working and in production with sdk 33, cu florin;
         classpath 'com.android.tools.build:gradle:9.5.3'
-        // 8.3.1' //8.4.0-beta02' //8.3.0-beta01' //8.3.0-alpha18
-        //classpath 'com.android.tools.build:gradle:8.4.0-alpha01' //8.3.0-alpha18
-        // req. min graded version 6.1.1// works 8.0.2
-//        classpath 'com.android.tools.build:gradle:8.1.0-alpha08'
-        // classpath 'com.android.tools.build:gradle:3.5.3' // working
     }
 }
 
+// Resolve zero-mutation white-label brand configuration from -Pbrand=<App> (ADR-0006, T16).
+// Default (empty -Pbrand) produces the Clean Open-Source FBReader-Android-2 core (org.fbreader.open).
+def resolveBrandConfig = {
+    def requestedBrand = project.hasProperty('brand') ? project.property('brand').toString().trim() : ''
+    if (requestedBrand.isEmpty() || requestedBrand.equalsIgnoreCase('CleanCore')) {
+        return [
+            brand               : '',
+            isWhiteLabel        : false,
+            appId               : 'org.fbreader.open',
+            actionPrefix        : 'android.fbreader.action',
+            searchAuthority     : 'org.fbreader.open.BookSearchHintProvider',
+            launcherAlias       : '',
+            brandDir            : null,
+            sharedIntroFile     : null,
+            resStrings          : [:],
+            resIntegers         : [:],
+            resBooleans         : [:]
+        ]
+    }
+
+    def brandPacksRoot = new File(rootProject.projectDir, 'molitfelnic_to_any_app_res')
+    def brandDir = new File(brandPacksRoot, requestedBrand)
+    if (!brandDir.isDirectory()) {
+        throw new GradleException("Unknown -Pbrand='${requestedBrand}': directory not found at ${brandDir}")
+    }
+
+    def metaFile = new File(brandDir, 'name.metadata')
+    if (!metaFile.isFile()) {
+        throw new GradleException("Missing name.metadata for -Pbrand='${requestedBrand}' at ${metaFile}")
+    }
+    def meta = [:]
+    metaFile.getText('UTF-8').split(/\r?\n/).each { rawLine ->
+        def line = rawLine.trim()
+        if (!line.isEmpty() && !line.startsWith('#')) {
+            def idx = line.indexOf('=')
+            if (idx > 0) {
+                meta[line.substring(0, idx).trim()] = line.substring(idx + 1).trim()
+            }
+        }
+    }
+
+    def firstBookFile = new File(brandDir, 'epub_first_internal_path.list')
+    def firstBookPath = firstBookFile.isFile() ? firstBookFile.getText('UTF-8').trim() : ''
+    def appCamel = (meta['NEWAPP_CAMEL'] ?: requestedBrand).trim()
+    def appName = (meta['NEWAPP_NAME'] ?: appCamel).trim()
+    def searchHint = (meta['NEWAPP_SEARCH_HINT'] ?: appName).trim()
+    def sharedIntroFile = new File(brandPacksRoot, '_shared/assets/data/intro/intro-ro.epub')
+
+    def appId
+    def actionPrefix
+    def searchAuthority
+    def launcherAlias
+
+    if (requestedBrand == 'BibliotecaOrtodoxa_bibliotecaortodoxa') {
+        // Mode 1: Legacy Flagship — direct FBReader MAIN/LAUNCHER (no activity-alias collision!)
+        appId = 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti'
+        actionPrefix = 'android.fbreader.action'
+        searchAuthority = 'org.nicolae.test.BookSearchHintProvider'
+        launcherAlias = ''
+    } else {
+        // Mode 2: Standard suffixed white-label apps (12 Play Store apps + any future variant)
+        def appSmall = appCamel.toLowerCase(Locale.ROOT)
+        appId = "org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_${appSmall}"
+        actionPrefix = "android.mfbreader${appSmall}.action"
+        searchAuthority = "org.nicolae.search_${appSmall}.BookSearchHintProvider"
+        launcherAlias = "org.geometerplus.android.fbreader.FBReader${appCamel}"
+    }
+
+    return [
+        brand               : requestedBrand,
+        isWhiteLabel        : true,
+        appId               : appId,
+        actionPrefix        : actionPrefix,
+        searchAuthority     : searchAuthority,
+        launcherAlias       : launcherAlias,
+        brandDir            : brandDir,
+        sharedIntroFile     : sharedIntroFile,
+        resStrings          : [
+            app_name                     : appName,
+            search_hint                  : searchHint,
+            first_bundled_book_path      : firstBookPath,
+            forced_locale                : 'ro_RO',
+            crash_report_email           : 'aplicatii.romanesti@gmail.com',
+            about_website_url            : 'https://bibliotecaortodoxa.ro/',
+            default_finger_scrolling     : 'byFlick',
+            default_font_scale           : '1.5',
+            search_suggest_authority     : searchAuthority,
+            search_suggest_intent_action : "${actionPrefix}.LOCAL_SEARCH_VIEW",
+            search_suggest_intent_data   : "content://${searchAuthority}/dictionary",
+            search_settings_description  : 'Biblioteca Ortodoxa',
+            search_voice_prompt          : 'Spuneți numele unui sfânt sau un cuvânt cheie al cărții dorite',
+            search_voice_language        : 'ro'
+        ],
+        resIntegers         : [
+            default_screen_brightness    : '75'
+        ],
+        resBooleans         : [
+            enable_immersive_sticky      : 'true',
+            enable_clutter_free_menu     : 'true',
+            enable_network_library       : 'false',
+            enable_tips                  : 'false',
+            enable_external_file_intents : 'false'
+        ]
+    ]
+}
+
+def resolvedBrandConfig = resolveBrandConfig()
+
 allprojects {
     repositories {
-        // jcenter()
-        mavenCentral() //added as jcenter() was deprecated
+        mavenCentral()
         google()
     }
-    //added to remove compilation warnings:
     gradle.projectsEvaluated {
         tasks.withType(JavaCompile) {
             options.compilerArgs << "-Xlint:unchecked" << "-Xlint:deprecation"
@@ -40,6 +138,7 @@ allprojects {
     }
     def usePreviewSdk = project.hasProperty('previewSdk') && project.property('previewSdk').toString().toBoolean()
     project.ext {
+        brandConfig = resolvedBrandConfig
         globalUsePreviewSdk = usePreviewSdk
         globalBuildToolsVersion = usePreviewSdk ? "38.0.0-rc2" : "36.0.0"
         // Production baseline targets Android 16+ (API 36, 64-bit arm64-v8a/x86_64) per ADR-0005.
@@ -52,7 +151,4 @@ allprojects {
         globalCompileSdkBeta = 2
         globalNdkVersion = "31.0.16996043"
     }
-    //project.android.ndkDirectory="C:\\_me\\android\\sdk\\ndk-bundle"
-
-
 }

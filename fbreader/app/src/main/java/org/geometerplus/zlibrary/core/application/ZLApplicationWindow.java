@@ -34,7 +34,7 @@ public interface ZLApplicationWindow {
 
 	void close();
 
-	// aplicatii.romanesti: Notify activity when internal back-stack state changes for SDK 36+ Predictive Back (T07)
+	// FBReader-Android-2: Notify activity when internal back-stack state changes for SDK 36+ Predictive Back (T07)
 	default void onBackStackChanged() {
 	}
 }

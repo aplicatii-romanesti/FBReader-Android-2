@@ -24,13 +24,13 @@ import org.geometerplus.fbreader.fbreader.FBReaderApp;
 import org.geometerplus.android.util.UIMessageUtil;
 
 class OpenVideoAction extends FBAndroidAction {
-	OpenVideoAction(FBReaderMolitfelnic baseActivity, FBReaderApp fbreader) {
+	OpenVideoAction(FBReader baseActivity, FBReaderApp fbreader) {
 		super(baseActivity, fbreader);
 	}
 
 	@Override
 	protected void run(Object ... params) {
-		// aplicatii.romanesti: DataService is disabled in manifest; report videoServiceNotWorking without binding DataService (T06)
+		// FBReader-Android-2: DataService is disabled in manifest; report videoServiceNotWorking without binding DataService (T06)
 		UIMessageUtil.showErrorMessage(BaseActivity, "videoServiceNotWorking");
 	}
 }

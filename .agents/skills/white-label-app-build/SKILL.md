@@ -7,71 +7,62 @@ description: >-
   updating molitfelnic_to_any_app_res/, or diagnosing official Docker build failures.
 ---
 
-# White-Label Multi-App Build Runbook
+# White-Label Multi-App Build Runbook (Zero-Mutation `-Pbrand=<App>` Engine)
 
-This repository (`molitfelnic` branch) builds **13+ separate Android apps** from one shared codebase using shell-driven source transformation and Dockerized Gradle builds.
+As of **Epic 3 (`T14`–`T17`, [ADR-0006](../../docs/adr/0006-clean-core-decoupling-and-zero-mutation-whitelabel-overlays.md))**, this repository is a **clean, brand-neutral Open-Source `FBReader-Android-2` core** (`org.fbreader.open`) that builds all **13+ Romanian Orthodox Play Store apps** via **zero-mutation Gradle `-Pbrand=<App>` overlays** (`build/generated/whitelabel/<App>/`) with zero `git reset --hard`, zero `perl` regexes, and zero `git mv` working-tree mutations.
 
-## 1. Dev Workspace vs. Official Build Workspace
+## 1. Quick Build Commands (Host IDE or Official Docker)
 
-- **Development Workspace (IDE)**: `/home/aplicatii-romanesti/FBReader-Android-2-dev`
-  - Make and commit all code edits here; verify `:app:assembleFatDebug` passes in Android Studio.
-- **Official Release Workspace (Scripts)**: `/home/aplicatii-romanesti/FBReader-Android-2` (no `-dev` suffix)
-  - Official command (run from `/home/aplicatii-romanesti/FBReader-Android-2/scripts`):
-    ```bash
-    ./build_all_molitfelnic_based.sh Liturghier
-    # Or omit arguments to build every app under ../molitfelnic_to_any_app_res/[A-Z]*
-    ./build_all_molitfelnic_based.sh
-    ```
-  - **Build Errors & Reports Location**: `/home/aplicatii-romanesti/FBReader-Android-2/build/reports/`
-  - **WARNING**: `build_all_molitfelnic_based.sh` runs `git reset --hard HEAD` before each app and pulls/merges on `molitfelnic`. Never run it in a workspace with uncommitted edits.
+- **Clean Open-Source Core (no `-Pbrand`)**:
+  ```bash
+  ./gradlew :app:assembleFatDebug
+  bash scripts/verify_release_contracts.sh CleanCore fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --check-repo-hygiene
+  ```
+- **Single White-Label Variant on Host (Debug / Contract Check)**:
+  ```bash
+  ./gradlew -Pbrand=Liturghier -PallowEmptyBooks=true :app:assembleFatDebug
+  bash scripts/verify_release_contracts.sh Liturghier fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk
+  ```
+  *(Omit `-PallowEmptyBooks=true` and pass `-PbooksDir=~/Books` when bundling real EPUBs from `~/Books/`.)*
+- **Zero-Mutation Batch Release Script (`scripts/whitelabel_build.sh`)**:
+  ```bash
+  # Build & verify one app in Docker (both APK & AAB):
+  ./scripts/whitelabel_build.sh --docker --release Liturghier
 
-## 2. How the Script Pipeline Works
+  # Build & verify all 13 Play Store apps in Docker:
+  ./scripts/whitelabel_build.sh --docker --release
 
-1. `scripts/build_all_molitfelnic_based.sh`:
-   - Extracts `~/ToateCartile_EPUB_latest.zip` into `~/Books/` and overlays `~/Books_with_HowTO/*`.
-   - Loops through target apps, resets git to `HEAD`, then calls `./molitfelnic_to_any_app.sh "$app" && ./dockerbuild.sh "$app"`.
-2. `scripts/molitfelnic_to_any_app.sh` (requires `SHLVL >= 3`, i.e., called by `build_all_molitfelnic_based.sh`):
-   - Sanity checks: current branch must be `molitfelnic`; `fbreader/app/build.gradle` must contain `molitfelnic`.
-   - Copies icons from `molitfelnic_to_any_app_res/<App>/drawable-*dpi/` into `fbreader/app/src/main/res/` (stripping `*.png.kra`).
-   - Clears and populates `fbreader/app/src/main/assets/data/SDCard/Books/` using `<App>/epubs.list` (verifying `cksum` against `~/Books_with_HowTO/` when present).
-   - Reads `NEWAPP_CAMEL`, `NEWAPP_NAME`, `NEWAPP_SEARCH_HINT` from `<App>/name.metadata`.
-   - Runs `perl` in-place substitutions across all `*.java`, `*.xml`, `*.gradle`, `*.properties` (excluding `*/build`, `./.gradle`, `*/.git`):
-     - Standard apps: `molitfelnic` -> lowercase `NEWAPP_CAMEL`; `Molitfelnic` -> `NEWAPP_CAMEL`.
-     - Special legacy app `BibliotecaOrtodoxa_bibliotecaortodoxa`: `search_molitfelnic` -> `test`, `org.nicolae.search.` -> `org.nicolae.test.`, `mfbreadermolitfelnic` -> `fbreader`, removes `_molitfelnic` and `Molitfelnic`.
-   - Patches `BookUtil.java` line containing `"data/SDCard/Books/Molitfelnicul necenzurat - mirem.ro,bibliotecaortodoxa.ro.epub"` using `<App>/epub_first_internal_path.list`.
-   - Overwrites `fbreader/app/src/main/res/values/strings.xml` with `app_name` and `search_hint`.
-   - Executes `git mv` on 5 paths (skipped for `Molitfelnic`):
-     1. `fbreader/app/src/main/java/org/geometerplus/zlibrary/ui/android/aplicatii/romanesti_molitfelnic/`
-     2. `fbreader/common/src/main/java/org/geometerplus/zlibrary/ui/android/aplicatii/romanesti_molitfelnic/`
-     3. `fbreader/app/src/main/java/org/nicolae/search_molitfelnic/`
-     4. `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderApplicationMolitfelnic.java`
-     5. `fbreader/app/src/main/java/org/geometerplus/android/fbreader/FBReaderMolitfelnic.java`
-3. `scripts/dockerbuild.sh` & Android Studio Builds (APK + AAB):
-   - Builds can be run **both from Android Studio and via `scripts/dockerbuild.sh`**, producing both **APK** (`assembleRelease` / `assembleFatDebug`) and **AAB** (`bundleRelease`) bundles.
-   - `local.properties` controls signing keys and passwords:
-     - `~/local.properties.docker` -> release APK signing (`~/777/aplicatii.romanesti-release-key.keystore`)
-     - `~/local.properties.docker.upload.aab` / `~/local.properties.upload` -> Play Store AAB bundle upload signing (`~/777/aplicatii.romanesti-upload-key.jks`)
-     - `~/local.properties.outsidedocker` -> host Android Studio signing (restored after Docker runs)
-   - **Secrets Policy**: NEVER read `local.properties` (or `local.properties.*`) or inspect keystore passwords (`k.keyPassword`, `k.storePassword`) via any tool. Its structure is: `k.keyAlias=aplicatii.romanesti`, `k.keyPassword=<secret>`, `k.storeFile=/p/aplicatii.romanesti-release-key.keystore` (Docker mount path), `k.storePassword=<secret>`, `sdk.dir=/home/aplicatii-romanesti/Android/Sdk`.
-   - Runs `./gradlew --gradle-user-home=/p/.gradle/ assembleRelease` and `bundleRelease` inside Docker image from `scripts/dockerBuilderImage.txt` (`mingc/android-build-box:1.29.0`) with `~/Android/Sdk` mounted to `/opt/android-sdk/`.
-   - Restores `local.properties.outsidedocker` afterward so Android Studio builds keep working.
-   - Copies outputs (`app-fat-release.apk`, `app-fat-release.aab`, `native-debug-symbols.zip`) to `~/` and symlinks `~/<App>.apk` / `~/<App>.aab`.
+  # Host debug smoke build without ~/Books/:
+  ./scripts/whitelabel_build.sh --host --debug --type apk --allow-empty-books Molitfelnic Liturghier
+  ```
+- **Strict Secrets Policy**: NEVER read `local.properties`, `local.properties.*`, `*.keystore`, or `*.jks`. Home-directory signing templates: `~/local.properties.docker` (release APK), `~/local.properties.docker.upload.aab` (Play Store AAB), `~/local.properties.outsidedocker` (host Android Studio).
 
-## 3. Pre-Commit Checklist for Any Code Change
+## 2. How the `-Pbrand=<App>` Engine Works (`ADR-0006`)
 
-Before finishing edits that could affect white-label builds, verify:
-- [ ] No new Java/XML/Gradle/Properties file hardcodes an app name other than `molitfelnic` / `Molitfelnic` where per-app uniqueness is required (applicationId, authorities, intent actions, R/BuildConfig imports).
-- [ ] `BookUtil.getFirstFile()` still preserves the exact `ZLResourceFile.createResourceFile("data/SDCard/Books/Molitfelnicul necenzurat - mirem.ro,bibliotecaortodoxa.ro.epub" //getFirstFileBookReplaceTOKEN` pattern (unless `scripts/molitfelnic_to_any_app.sh` step 1.1 is updated in lockstep).
-- [ ] `fbreader/app/VERSION` is valid (`X.Y.Z`, `X.Y`, `X.Y beta N`, or `X.Y rc N`).
-- [ ] `build.gradle` `globalMinSdkVersion`, `globalTargetSdkVersion`, and `globalCompileSdk*` match the intended release (not left on beta/RC test values for Play Store uploads).
-- [ ] IDE build (`:app:assembleFatDebug`) succeeds without errors.
+1. **Root `build.gradle` (`project.ext.brandConfig`)**:
+   - **Mode 0 (Clean Core, no `-Pbrand`)**: `applicationId = org.fbreader.open`, `actionPrefix = android.fbreader.action`, `searchAuthority = org.fbreader.open.BookSearchHintProvider`, direct `MAIN`/`LAUNCHER` on `FBReader`, `enable_external_file_intents = true`.
+   - **Mode 1 (`-Pbrand=BibliotecaOrtodoxa_bibliotecaortodoxa`)**: `applicationId = org.geometerplus.zlibrary.ui.android.aplicatii.romanesti`, `actionPrefix = android.fbreader.action`, `searchAuthority = org.nicolae.test.BookSearchHintProvider`, direct `MAIN`/`LAUNCHER` on `FBReader` (no `<activity-alias>` collision).
+   - **Mode 2 (12 Standard White-Label Apps: `Molitfelnic`, `Liturghier`, `BibliaOrtodoxa`, etc.)**: reads `molitfelnic_to_any_app_res/<App>/{name.metadata, epub_first_internal_path.list, epubs.list}`, derives `applicationId = org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_<small>`, `actionPrefix = android.mfbreader<small>.action`, `searchAuthority = org.nicolae.search_<small>.BookSearchHintProvider`, and preserves homescreen shortcuts via `<activity-alias android:name="org.geometerplus.android.fbreader.FBReader<Camel>" android:targetActivity="org.geometerplus.android.fbreader.FBReader"/>`.
+2. **Declarative Behavioral Hooks (`BrandConfig` + `brand_config.xml`)**:
+   - `BrandConfig` (`:common`) reads compile-time `R` values (`first_bundled_book_path`, `forced_locale`, `crash_report_email`, `about_website_url`, `default_finger_scrolling`, `default_font_scale`, `default_screen_brightness`, `enable_immersive_sticky`, `enable_clutter_free_menu`, `enable_network_library`, `enable_tips`, `enable_external_file_intents`), overridden via `productFlavors.fat` `resValue`s when `isWhiteLabel == true`.
+   - `BookSearchHintProvider` binds its `UriMatcher` dynamically from `ProviderInfo.authority` inside `attachInfo()`.
+   - `:api` exposes `BuildConfig.FBREADER_DEFAULT_PACKAGE` and `BuildConfig.FBREADER_ACTION_PREFIX` consumed by `FBReaderIntents`.
+3. **Manifest Merger Overlays (`fbreader/app/src/`)**:
+   - `directLauncher/AndroidManifest.xml` (Mode 0)
+   - `whitelabel/AndroidManifest.xml` (Mode 1: zero forbidden permissions + direct `FBReader` launcher)
+   - `whitelabelAlias/AndroidManifest.xml` (Mode 2: zero forbidden permissions + `<activity-alias>` launcher)
+4. **Build-Directory Asset Staging (`:app:prepareBrandAssetsAndRes`)**:
+   - Stages icons (`drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/*.png`), shared Romanian Orthodox `HowTO` `intro-ro.epub` (`molitfelnic_to_any_app_res/_shared/assets/data/intro/intro-ro.epub`), and `epubs.list` books (handling missing EOF newlines, `\ ` space unescaping, CRC32 parity against `~/Books_with_HowTO`, and `.` / `<Subdir>/` / flattened single-file copy modes) into `fbreader/app/build/generated/whitelabel/<App>/{res,assets}` without touching `src/main/`.
+
+## 3. Pre-Commit Checklist
+
+- [ ] `CleanCoreBrandNeutralityTest` passes (zero `molitfelnic` / `nicolae` / `aplicatii.romanesti` / `bibliotecaortodoxa` literals under `fbreader/` or `third-party/`).
+- [ ] `EpubsListParserAndStagingTest` validates all 13 brand packs under `molitfelnic_to_any_app_res/`.
+- [ ] `bash scripts/test_build_scripts.sh` passes.
+- [ ] `verify_release_contracts.sh` passes for `CleanCore`, standard suffixed variants (`Molitfelnic`, `Liturghier`), and legacy flagship (`BibliotecaOrtodoxa_bibliotecaortodoxa`) with clean `git status`.
 
 ## 4. Adding a New White-Label App Variant
 
 1. Copy `molitfelnic_to_any_app_res/_Template/` to `molitfelnic_to_any_app_res/<NewAppCamel>/`.
-2. Populate:
-   - `name.metadata` (`NEWAPP_CAMEL`, `NEWAPP_NAME`, `NEWAPP_SEARCH_HINT`)
-   - `epubs.list` (relative paths under `~/Books/`, one per line)
-   - `epub_first_internal_path.list` (single line: `data/SDCard/Books/<FileName>.epub`)
-   - `drawable-{ldpi,mdpi,hdpi,xhdpi,xxhdpi}/fbreader.png`
-3. Test by committing to `molitfelnic` and running `./build_all_molitfelnic_based.sh <NewAppCamel>` in `/home/aplicatii-romanesti/FBReader-Android-2/scripts`.
+2. Populate `name.metadata`, `epubs.list`, `epub_first_internal_path.list`, and `drawable-{mdpi,hdpi,xhdpi,xxhdpi}/fbreader.png` (keep any `.kra` sources inside `AppIcons/`).
+3. Add its contract entry to `docs/play_store_contracts.json` and run `./scripts/whitelabel_build.sh --host --debug --type apk --allow-empty-books <NewAppCamel>`.

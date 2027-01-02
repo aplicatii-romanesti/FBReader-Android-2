@@ -30,9 +30,12 @@ android {
 	defaultConfig {
 		minSdk = project.ext.globalMinSdkVersion
 		//maxSdkVersion project.ext.globalMaxSdkVersion
+		buildConfigField "String", "FBREADER_DEFAULT_PACKAGE", "\"${project.ext.brandConfig.appId}\""
+		buildConfigField "String", "FBREADER_ACTION_PREFIX", "\"${project.ext.brandConfig.actionPrefix}\""
 	}
     buildFeatures {
         aidl = true
+        buildConfig = true
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
