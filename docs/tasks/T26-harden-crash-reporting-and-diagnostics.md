@@ -9,8 +9,8 @@ findings: ["F-OBS-03", "F-OBS-05"]
 adrs: ["ADR-0004", "ADR-0007", "ADR-0009"]
 blocked_by: ["T01", "T03"]
 unblocks: []
-regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+regime: "Clean Core + -Pbrand"
+status: "DONE"
 ---
 
 # [T26] Harden Crash Reporting Pipeline, Multi-Process Handler & Zero-Permission Diagnostic Context
@@ -86,10 +86,10 @@ status: "TODO"
    - `bash scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --check-repo-hygiene` (confirms **zero** `INTERNET` or other forbidden permissions added!).
 
 ## 5. Definition of Done
-- [ ] `UncaughtExceptionHandler` registered in `ZLAndroidApplication.onCreate()` (skipped inside `:crash`) and logs via `Log.e`.
-- [ ] `STACKTRACE` & metadata passed on all `Action.CRASH` routes including `FixBooksDirectoryActivity` and `MissingNativeLibraryActivity`.
-- [ ] `BugReportActivity` and `BookReadingErrorActivity` use `CrashReportFormatter` and safely handle missing email clients.
-- [ ] Bounded `last_crash_report.txt` + `ApplicationExitInfo` helper implemented with zero new permissions.
-- [ ] `INTERNET` decision (`ADR-0004` preserved) documented and enforced by `verify_release_contracts.sh`.
-- [ ] All unit tests, lint, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T26-harden-crash-reporting-and-diagnostics.md` and `docs/tasks/README.md`.
+- [x] `UncaughtExceptionHandler` registered in `ZLAndroidApplication.onCreate()` (skipped inside `:crash`) and logs via `Log.e`.
+- [x] `STACKTRACE` & metadata passed on all `Action.CRASH` routes including `FixBooksDirectoryActivity` and `MissingNativeLibraryActivity`.
+- [x] `BugReportActivity` and `BookReadingErrorActivity` use `CrashReportFormatter` and safely handle missing email clients.
+- [x] Bounded `last_crash_report.txt` + `ApplicationExitInfo` helper implemented with zero new permissions.
+- [x] `INTERNET` decision (`ADR-0004` preserved) documented and enforced by `verify_release_contracts.sh`.
+- [x] All unit tests, lint, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T26-harden-crash-reporting-and-diagnostics.md` and `docs/tasks/README.md`.

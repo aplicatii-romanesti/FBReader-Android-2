@@ -9,8 +9,8 @@ findings: ["F-OBS-04"]
 adrs: ["ADR-0003", "ADR-0009"]
 blocked_by: ["T01", "T03"]
 unblocks: []
-regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+regime: "Clean Core + -Pbrand"
+status: "DONE"
 ---
 
 # [T27] Fix Silent Exception Swallowing & Unstructured Logging in Core Data Paths
@@ -64,8 +64,8 @@ status: "TODO"
    - `bash scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --check-repo-hygiene`
 
 ## 5. Definition of Done
-- [ ] Silent catches in `SQLiteBooksDatabase` (`executeAsTransaction`, `getHash`, `setHash`), `SQLiteConfig` (unexpected errors), and `BookSearchHintProvider` (null DB) emit structured `Log.w`/`Log.e`.
-- [ ] `LibraryService.Observer`, `BookCollection`, `BookCollectionShadow`, `XMLSerializer`, and `ZLAndroidWidget` no longer dump unstructured `System.err` / `printStackTrace()` output.
-- [ ] `DragSortTracker` external storage write neutralized (or already deleted by `T20`).
-- [ ] All unit tests, lint, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T27-fix-silent-catches-and-unstructured-logs.md` and `docs/tasks/README.md`.
+- [x] Silent catches in `SQLiteBooksDatabase` (`executeAsTransaction`, `getHash`, `setHash`), `SQLiteConfig` (unexpected errors), and `BookSearchHintProvider` (null DB) emit structured `Log.w`/`Log.e`.
+- [x] `LibraryService.Observer`, `BookCollection`, `BookCollectionShadow`, `XMLSerializer`, and `ZLAndroidWidget` no longer dump unstructured `System.err` / `printStackTrace()` output.
+- [x] `DragSortTracker` external storage write neutralized (already deleted by `T20`).
+- [x] All unit tests, lint, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T27-fix-silent-catches-and-unstructured-logs.md` and `docs/tasks/README.md`.

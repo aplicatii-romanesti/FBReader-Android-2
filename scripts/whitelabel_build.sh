@@ -198,10 +198,20 @@ for app in "${APPS[@]}"; do
         run_gradle_host "${app}" ":app:assembleFatRelease"
       fi
       APK_PATH="${REPO_ROOT}/fbreader/app/build/outputs/apk/fat/release/app-fat-release.apk"
-      bash "${SCRIPT_DIR}/verify_release_contracts.sh" "${app}" "${APK_PATH}"
+      SYM_PATH="${REPO_ROOT}/fbreader/app/build/outputs/native-debug-symbols/fatRelease/native-debug-symbols.zip"
+      MAP_PATH="${REPO_ROOT}/fbreader/app/build/outputs/mapping/fatRelease/mapping.txt"
+      if [[ -f "${SYM_PATH}" ]]; then
+        bash "${SCRIPT_DIR}/verify_release_contracts.sh" "${app}" "${APK_PATH}" --symbols "${SYM_PATH}"
+      else
+        bash "${SCRIPT_DIR}/verify_release_contracts.sh" "${app}" "${APK_PATH}"
+      fi
       if [[ "${MODE}" == "docker" ]]; then
         cp -pf "${APK_PATH}" "${HOME}/${NAME}.apk"
         ln -sf "${HOME}/${NAME}.apk" "${HOME}/${app}.apk"
+        if [[ -f "${MAP_PATH}" ]]; then
+          cp -pf "${MAP_PATH}" "${HOME}/${NAME}-mapping.txt"
+          ln -sf "${HOME}/${NAME}-mapping.txt" "${HOME}/${app}-mapping.txt"
+        fi
       fi
     fi
     if [[ "${RELEASE_TYPE}" == "aab" || "${RELEASE_TYPE}" == "both" ]]; then
@@ -212,12 +222,17 @@ for app in "${APPS[@]}"; do
       fi
       AAB_PATH="${REPO_ROOT}/fbreader/app/build/outputs/bundle/fatRelease/app-fat-release.aab"
       SYM_PATH="${REPO_ROOT}/fbreader/app/build/outputs/native-debug-symbols/fatRelease/native-debug-symbols.zip"
+      MAP_PATH="${REPO_ROOT}/fbreader/app/build/outputs/mapping/fatRelease/mapping.txt"
       if [[ "${MODE}" == "docker" ]]; then
         cp -pf "${AAB_PATH}" "${HOME}/${NAME}.aab"
         ln -sf "${HOME}/${NAME}.aab" "${HOME}/${app}.aab"
         if [[ -f "${SYM_PATH}" ]]; then
           cp -pf "${SYM_PATH}" "${HOME}/${NAME}-native-debug-symbols.zip"
           ln -sf "${HOME}/${NAME}-native-debug-symbols.zip" "${HOME}/${app}-native-debug-symbols.zip"
+        fi
+        if [[ -f "${MAP_PATH}" ]]; then
+          cp -pf "${MAP_PATH}" "${HOME}/${NAME}-mapping.txt"
+          ln -sf "${HOME}/${NAME}-mapping.txt" "${HOME}/${app}-mapping.txt"
         fi
       fi
     fi

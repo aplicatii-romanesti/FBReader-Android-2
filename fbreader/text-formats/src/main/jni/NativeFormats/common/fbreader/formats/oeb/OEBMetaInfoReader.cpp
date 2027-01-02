@@ -157,7 +157,7 @@ void OEBMetaInfoReader::endElementHandler(const char *tag) {
 bool OEBMetaInfoReader::readMetainfo(const ZLFile &file) {
 	myReadState = READ_NONE;
 	if (!readDocument(file)) {
-		ZLLogger::Instance().println("epub", "Failure while reading info from " + file.path());
+		ZLLOG("epub", "Failure while reading info from " + file.path());
 		return false;
 	}
 

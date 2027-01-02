@@ -26,8 +26,10 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.IBinder;
 import android.os.FileObserver;
+import android.util.Log;
 
 import org.geometerplus.zlibrary.core.options.Config;
+import org.geometerplus.zlibrary.ui.android.BuildConfig;
 
 import org.geometerplus.zlibrary.text.view.ZLTextPositionWithTimestamp;
 
@@ -37,6 +39,7 @@ import org.geometerplus.fbreader.book.*;
 import org.geometerplus.android.fbreader.api.FBReaderIntents;
 
 public class LibraryService extends Service {
+	private static final String TAG = "LibraryService";
 	private static SQLiteBooksDatabase ourDatabase;
 	private static final Object ourDatabaseLock = new Object();
 
@@ -61,7 +64,9 @@ public class LibraryService extends Service {
 				return;
 			}
 			event = event & ALL_EVENTS;
-			System.err.println("Event " + event + " on " + path);
+			if (BuildConfig.DEBUG) {
+				Log.d(TAG, "Event " + event + " on " + path);
+			}
 			switch (event) {
 				case MOVE_SELF:
 					// TODO: File(path) removed; stop watching (?)
@@ -81,7 +86,9 @@ public class LibraryService extends Service {
 					myCollection.rescan(myPrefix + path);
 					break;
 				default:
-					System.err.println("Unexpected event " + event + " on " + myPrefix + path);
+					if (BuildConfig.DEBUG) {
+						Log.d(TAG, "Unexpected event " + event + " on " + myPrefix + path);
+					}
 					break;
 			}
 		}

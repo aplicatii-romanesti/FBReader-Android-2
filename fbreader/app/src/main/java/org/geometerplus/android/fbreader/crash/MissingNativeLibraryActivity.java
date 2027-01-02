@@ -19,13 +19,17 @@
 
 package org.geometerplus.android.fbreader.crash;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
+import org.geometerplus.zlibrary.ui.android.error.BugReportActivity;
+import org.geometerplus.zlibrary.ui.android.error.ErrorKeys;
 
 import org.geometerplus.android.fbreader.util.SimpleDialogActivity;
 
-public class MissingNativeLibraryActivity extends SimpleDialogActivity {
+public class MissingNativeLibraryActivity extends SimpleDialogActivity implements ErrorKeys {
 	@Override
 	protected void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
@@ -35,6 +39,21 @@ public class MissingNativeLibraryActivity extends SimpleDialogActivity {
 		setTitle(resource.getResource("title").getValue());
 		textView().setText(resource.getResource("text").getValue());
 		okButton().setOnClickListener(finishListener());
-		setButtonTexts("ok", null);
+
+		final String stackTrace = getIntent() != null ? getIntent().getStringExtra(STACKTRACE) : null;
+		if (stackTrace != null && !stackTrace.isEmpty()) {
+			cancelButton().setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					final Intent reportIntent = new Intent(MissingNativeLibraryActivity.this, BugReportActivity.class);
+					reportIntent.putExtras(getIntent());
+					startActivity(reportIntent);
+					finish();
+				}
+			});
+			setButtonTexts("ok", "sendReport");
+		} else {
+			setButtonTexts("ok", null);
+		}
 	}
 }

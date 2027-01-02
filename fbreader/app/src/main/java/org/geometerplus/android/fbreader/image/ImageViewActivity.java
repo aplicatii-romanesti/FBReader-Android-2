@@ -52,9 +52,6 @@ public class ImageViewActivity extends Activity {
 		myShowStatusBar = library != null && library.ShowStatusBarOption.getValue();
 		// FBReader-Android-2: Modern SDK 36+ WindowInsetsController instead of deprecated setSystemUiVisibility/FLAG_FULLSCREEN (T08)
 		WindowInsetsUtil.configureSystemBars(getWindow(), !myShowStatusBar);
-		Thread.setDefaultUncaughtExceptionHandler(
-			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
-		);
 
 		setContentView(new ImageView());
 

@@ -33,7 +33,7 @@
 
 StyleSheetParser::StyleSheetParser(const std::string &pathPrefix) : myPathPrefix(pathPrefix) {
 	//ZLLogger::Instance().registerClass("CSS-IMPORT");
-	ZLLogger::Instance().registerClass("CSS-SELECTOR");
+	//ZLLogger::Instance().registerClass("CSS-SELECTOR");
 	reset();
 }
 
@@ -156,9 +156,7 @@ void StyleSheetParser::processControl(const char control) {
 			if (control == ';') {
 				if (!myImportVector.empty()) {
 					if (myFirstRuleProcessed) {
-						ZLLogger::Instance().println(
-							"CSS-IMPORT", "Ignore import after style rule " + myImportVector[0]
-						);
+						ZLLOG("CSS-IMPORT", "Ignore import after style rule " + myImportVector[0]);
 					} else {
 						importCSS(url2FullPath(myImportVector[0]));
 					}
@@ -284,7 +282,7 @@ void StyleSheetMultiStyleParser::processAtRule(const std::string &name, const St
 	if (name == "@font-face") {
 		std::string family = value(attributes, "font-family");
 		if (family.empty()) {
-			ZLLogger::Instance().println("FONT", "Font family not specified in @font-face entry");
+			ZLLOG("FONT", "Font family not specified in @font-face entry");
 			return;
 		}
 		family = StyleSheetUtil::strip(family);
@@ -303,7 +301,7 @@ void StyleSheetMultiStyleParser::processAtRule(const std::string &name, const St
 			}
 		}
 		if (path.empty()) {
-			ZLLogger::Instance().println("FONT", "Source not specified for " + family);
+			ZLLOG("FONT", "Source not specified for " + family);
 			return;
 		}
 
@@ -339,12 +337,10 @@ void StyleSheetParserWithCache::store(shared_ptr<CSSSelector> selector, const St
 void StyleSheetParserWithCache::importCSS(const std::string &path) {
 	const ZLFile fileToImport(path);
 	if (myProcessedFiles.find(fileToImport.path()) != myProcessedFiles.end()) {
-		ZLLogger::Instance().println(
-			"CSS-IMPORT", "File " + fileToImport.path() + " is already processed, do skip"
-		);
+		ZLLOG("CSS-IMPORT", "File " + fileToImport.path() + " is already processed, do skip");
 		return;
 	}
-	ZLLogger::Instance().println("CSS-IMPORT", "Go to process imported file " + fileToImport.path());
+	ZLLOG("CSS-IMPORT", "Go to process imported file " + fileToImport.path());
 	shared_ptr<ZLInputStream> stream = fileToImport.inputStream(myEncryptionMap);
 	if (!stream.isNull()) {
 		StyleSheetParserWithCache importParser(fileToImport, myPathPrefix, myFontMap, myEncryptionMap);

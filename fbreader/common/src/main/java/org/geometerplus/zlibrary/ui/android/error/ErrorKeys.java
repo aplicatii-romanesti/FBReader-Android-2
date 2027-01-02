@@ -23,4 +23,7 @@ public interface ErrorKeys {
 	static final String STACKTRACE = "fbreader.stacktrace";
 	static final String MESSAGE = "fbreader.message";
 	static final String FILE_PATH = "fbreader.filePath";
+	static final String THREAD_NAME = "fbreader.threadName";
+	static final String PROCESS_NAME = "fbreader.processName";
+	static final String TIMESTAMP_UTC = "fbreader.timestampUtc";
 }

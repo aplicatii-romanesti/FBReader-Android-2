@@ -36,6 +36,13 @@ public abstract class ZLAndroidApplication extends Application { //MultiDexAppli
 	public void onCreate() {
 		super.onCreate();
 
+		// FBReader-Android-2: Install single application-scoped UncaughtExceptionHandler before services/activities start;
+		// skip inside the isolated :crash process to avoid recursive crash loops (T26 / F-OBS-03).
+		final String processName = Application.getProcessName();
+		if (processName == null || !processName.endsWith(":crash")) {
+			Thread.setDefaultUncaughtExceptionHandler(new UncaughtExceptionHandler(this));
+		}
+
 		// Initialize declarative brand configuration and app-private Books directory before any service or Path access
 		BrandConfig.init(this);
 		Paths.init(this);

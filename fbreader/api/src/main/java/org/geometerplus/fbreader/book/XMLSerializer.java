@@ -25,6 +25,7 @@ import java.text.DateFormat;
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
+import android.util.Log;
 import android.util.Xml;
 
 import org.geometerplus.zlibrary.core.constants.XMLNamespaces;
@@ -34,6 +35,7 @@ import org.geometerplus.zlibrary.core.util.ZLColor;
 import org.geometerplus.zlibrary.text.view.ZLTextPosition;
 
 class XMLSerializer extends AbstractSerializer {
+	private static final String TAG = "XMLSerializer";
 	private StringBuilder builder() {
 		return new StringBuilder("<?xml version='1.1' encoding='UTF-8'?>");
 	}
@@ -131,8 +133,7 @@ class XMLSerializer extends AbstractSerializer {
 			Xml.parse(xml, deserializer);
 			return deserializer.getQuery();
 		} catch (SAXException e) {
-			System.err.println(xml);
-			e.printStackTrace();
+			Log.w(TAG, "Failed to deserialize BookQuery XML", e);
 			return null;
 		}
 	}
@@ -159,8 +160,7 @@ class XMLSerializer extends AbstractSerializer {
 			Xml.parse(xml, deserializer);
 			return deserializer.getQuery();
 		} catch (SAXException e) {
-			System.err.println(xml);
-			e.printStackTrace();
+			Log.w(TAG, "Failed to deserialize BookmarkQuery XML", e);
 			return null;
 		}
 	}
@@ -264,8 +264,7 @@ class XMLSerializer extends AbstractSerializer {
 			Xml.parse(xml, deserializer);
 			return deserializer.getBook();
 		} catch (SAXException e) {
-			System.err.println(xml);
-			e.printStackTrace();
+			Log.w(TAG, "Failed to deserialize Book XML", e);
 			return null;
 		}
 	}
@@ -333,8 +332,7 @@ class XMLSerializer extends AbstractSerializer {
 			Xml.parse(xml, deserializer);
 			return deserializer.getBookmark();
 		} catch (SAXException e) {
-			System.err.println(xml);
-			e.printStackTrace();
+			Log.w(TAG, "Failed to deserialize Bookmark XML", e);
 			return null;
 		}
 	}
@@ -361,8 +359,7 @@ class XMLSerializer extends AbstractSerializer {
 			Xml.parse(xml, deserializer);
 			return deserializer.getStyle();
 		} catch (SAXException e) {
-			System.err.println(xml);
-			e.printStackTrace();
+			Log.w(TAG, "Failed to deserialize HighlightingStyle XML", e);
 			return null;
 		}
 	}

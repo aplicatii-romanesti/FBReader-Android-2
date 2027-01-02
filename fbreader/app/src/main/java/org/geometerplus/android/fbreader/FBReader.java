@@ -1180,7 +1180,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 
 	@Override
 	public void processException(Exception exception) {
-		exception.printStackTrace();
+		Log.e("FBReader", "Unhandled book/reader exception", exception);
 
 		final Intent intent = new Intent(
 			FBReaderIntents.Action.ERROR,
@@ -1192,19 +1192,13 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		final StringWriter stackTrace = new StringWriter();
 		exception.printStackTrace(new PrintWriter(stackTrace));
 		intent.putExtra(ErrorKeys.STACKTRACE, stackTrace.toString());
-		/*
-		if (exception instanceof BookReadingException) {
-			final ZLFile file = ((BookReadingException)exception).File;
-			if (file != null) {
-				intent.putExtra("file", file.getPath());
-			}
-		}
-		*/
+		intent.putExtra(ErrorKeys.PROCESS_NAME, org.geometerplus.zlibrary.ui.android.error.CrashReportFormatter.resolveProcessName());
+		intent.putExtra(ErrorKeys.THREAD_NAME, Thread.currentThread().getName());
+		intent.putExtra(ErrorKeys.TIMESTAMP_UTC, org.geometerplus.zlibrary.ui.android.error.CrashReportFormatter.currentUtcIsoTimestamp());
 		try {
 			startActivity(intent);
 		} catch (ActivityNotFoundException e) {
-			// ignore
-			e.printStackTrace();
+			Log.w("FBReader", "No error activity registered for exception " + exception.getClass().getSimpleName(), e);
 		}
 	}
 

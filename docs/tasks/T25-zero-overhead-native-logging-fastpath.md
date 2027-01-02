@@ -9,8 +9,8 @@ findings: ["F-OBS-02"]
 adrs: ["ADR-0008", "ADR-0009"]
 blocked_by: ["T02", "T03"]
 unblocks: []
-regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+regime: "Clean Core + -Pbrand"
+status: "DONE"
 ---
 
 # [T25] Eliminate Zero-Output `ZLLogger` & `JniEnvelope` Allocation Overhead in Native Parsing
@@ -54,8 +54,8 @@ status: "TODO"
    - Confirm `ZLLogger.cpp` no longer contains the redundant `%` -> `%%` replacement loop or pre-check `std::string` copy.
 
 ## 5. Definition of Done
-- [ ] `ZLLogger::println` returns immediately when unregistered (with fast `empty()` check) and drops the redundant `%` escaping copy.
-- [ ] `JniEnvelope.cpp` incurs zero `std::string` allocations per JNI call when disabled.
-- [ ] Dead `registerClass("CSS-SELECTOR")` removed from `StyleSheetParser.cpp`.
-- [ ] All native builds, unit tests, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T25-zero-overhead-native-logging-fastpath.md` and `docs/tasks/README.md`.
+- [x] `ZLLogger::println` returns immediately when unregistered (with fast `empty()` check) and drops the redundant `%` escaping copy.
+- [x] `JniEnvelope.cpp` incurs zero `std::string` allocations per JNI call when disabled.
+- [x] Dead `registerClass("CSS-SELECTOR")` removed from `StyleSheetParser.cpp`.
+- [x] All native builds, unit tests, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T25-zero-overhead-native-logging-fastpath.md` and `docs/tasks/README.md`.

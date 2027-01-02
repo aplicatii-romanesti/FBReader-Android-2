@@ -62,7 +62,21 @@ assert m_aab and m_aab.group(1) == "aab", f"dockerbuild.sh aab branch broken: {m
 
 # Verify git pull is guarded by git status --porcelain
 assert "git status --porcelain" in src, "dockerbuild.sh must guard git pull on clean working tree"
-print("  OK dockerbuild.sh: apk->apk, aab->aab, dirty-tree git pull guarded, artifact copies gated")
+# Verify R8 mapping.txt archival (T24)
+assert "mapping/fatRelease/mapping.txt" in src, "dockerbuild.sh must archive R8 mapping.txt"
+assert "-mapping.txt" in src, "dockerbuild.sh must symlink archived mapping.txt"
+print("  OK dockerbuild.sh: apk->apk, aab->aab, dirty-tree git pull guarded, artifact & mapping copies gated")
+PYEOF
+
+echo "4. Verifying whitelabel_build.sh mapping.txt archival & verify_release_contracts.sh --symbols support..."
+python3 - "${SCRIPT_DIR}/whitelabel_build.sh" "${SCRIPT_DIR}/verify_release_contracts.sh" << 'PYEOF'
+import sys
+wl = open(sys.argv[1], encoding="utf-8").read()
+vc = open(sys.argv[2], encoding="utf-8").read()
+assert "mapping/fatRelease/mapping.txt" in wl, "whitelabel_build.sh must archive R8 mapping.txt"
+assert "--symbols" in wl, "whitelabel_build.sh must pass --symbols when native-debug-symbols.zip exists"
+assert "--symbols" in vc and ".debug_line" in vc and "Build ID" in vc, "verify_release_contracts.sh must validate --symbols FULL DWARF and Build ID parity"
+print("  OK whitelabel_build.sh & verify_release_contracts.sh: FULL symbols & mapping.txt checks verified")
 PYEOF
 
 echo "PASS: All release script regression tests succeeded!"

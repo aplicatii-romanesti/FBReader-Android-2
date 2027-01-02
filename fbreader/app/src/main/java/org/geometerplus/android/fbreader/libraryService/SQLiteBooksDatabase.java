@@ -114,6 +114,7 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 			myDatabase.beginTransaction();
 			transactionStarted = true;
 		} catch (Throwable t) {
+			Log.w(TAG, "Failed to begin DB transaction", t);
 		}
 		try {
 			actions.run();
@@ -1376,6 +1377,7 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 				}
 			}
 		} catch (Throwable t) {
+			Log.w(TAG, "BookHash read failed for bookId=" + bookId, t);
 			throw new NotAvailable();
 		}
 	}
@@ -1393,6 +1395,7 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 				statement.execute();
 			}
 		} catch (Throwable t) {
+			Log.w(TAG, "BookHash write failed for bookId=" + bookId, t);
 			throw new NotAvailable();
 		}
 	}
@@ -1854,8 +1857,10 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 			insert.bindLong(2, count);
 			try {
 				insert.executeInsert();
+			} catch (SQLiteConstraintException ignored) {
+				// Expected when duplicate book_id rows exist during legacy v29 migration
 			} catch (Throwable t) {
-				// ignore
+				Log.w(TAG, "Unexpected error migrating RecentBooks entry in updateTables29", t);
 			}
 			--count;
 		}
@@ -1873,18 +1878,12 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 			insert.bindLong(2, count);
 			try {
 				insert.executeInsert();
+			} catch (SQLiteConstraintException ignored) {
+				// Expected when duplicate book_id rows exist during legacy v29 migration
 			} catch (Throwable t) {
-				// ignore
+				Log.w(TAG, "Unexpected error migrating Books entry in updateTables29", t);
 			}
 			--count;
-		}
-		cursor.close();
-
-		cursor = myDatabase.rawQuery(
-			"SELECT book_id,timestamp,event FROM BookHistory", null
-		);
-		while (cursor.moveToNext()) {
-			System.err.println("HISTORY RECORD: " + cursor.getLong(0) + " : " + cursor.getLong(1) + " : " + cursor.getLong(2));
 		}
 		cursor.close();
 	}

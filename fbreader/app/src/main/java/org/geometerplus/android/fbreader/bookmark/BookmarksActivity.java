@@ -121,9 +121,6 @@ public class BookmarksActivity extends AppCompatActivity implements IBookCollect
 	public void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
 
-		Thread.setDefaultUncaughtExceptionHandler(
-			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
-		);
 		setContentView(R.layout.bookmarks);
 		setDefaultKeyMode(DEFAULT_KEYS_SEARCH_LOCAL);
 

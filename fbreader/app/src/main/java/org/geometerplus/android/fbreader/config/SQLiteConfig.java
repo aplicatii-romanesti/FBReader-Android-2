@@ -27,13 +27,16 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteDoneException;
 import android.database.sqlite.SQLiteStatement;
+import android.util.Log;
 
 import org.geometerplus.zlibrary.core.options.Config;
 
 import org.geometerplus.android.fbreader.api.FBReaderIntents;
 
 public final class SQLiteConfig extends ConfigInterface.Stub {
+	private static final String TAG = "SQLiteConfig";
 	private static final Object ourInstanceLock = new Object();
 	@SuppressLint("StaticFieldLeak")
 	private static SQLiteConfig ourInstance;
@@ -129,6 +132,7 @@ public final class SQLiteConfig extends ConfigInterface.Stub {
 		try {
 			myDeleteGroupStatement.execute();
 		} catch (SQLException e) {
+			Log.w(TAG, "Failed to remove config group: " + name, e);
 		}
 	}
 
@@ -147,6 +151,7 @@ public final class SQLiteConfig extends ConfigInterface.Stub {
 				cursor.close();
 			}
 		} catch (SQLException e) {
+			Log.w(TAG, "Failed to read config values for group: " + group, e);
 		}
 		return values;
 	}
@@ -159,12 +164,16 @@ public final class SQLiteConfig extends ConfigInterface.Stub {
 				"SELECT name,value FROM config WHERE groupName = ?",
 				new String[] { group }
 			);
-			while (cursor.moveToNext()) {
-				pairs.add(cursor.getString(0) + "\000" + cursor.getString(1));
+			try {
+				while (cursor.moveToNext()) {
+					pairs.add(cursor.getString(0) + "\000" + cursor.getString(1));
+				}
+			} finally {
+				cursor.close();
 			}
-			cursor.close();
 			return pairs;
 		} catch (SQLException e) {
+			Log.w(TAG, "Failed to list config values for group: " + group, e);
 			return Collections.emptyList();
 		}
 	}
@@ -175,7 +184,10 @@ public final class SQLiteConfig extends ConfigInterface.Stub {
 		myGetValueStatement.bindString(2, name);
 		try {
 			return myGetValueStatement.simpleQueryForString();
+		} catch (SQLiteDoneException e) {
+			return null;
 		} catch (SQLException e) {
+			Log.w(TAG, "Failed to read config value " + group + "/" + name, e);
 			return null;
 		}
 	}
@@ -199,6 +211,7 @@ public final class SQLiteConfig extends ConfigInterface.Stub {
 				sendChangeEvent(group, name, value);
 			}
 		} catch (SQLException e) {
+			Log.w(TAG, "Failed to write config value " + group + "/" + name, e);
 		}
 	}
 
@@ -220,6 +233,7 @@ public final class SQLiteConfig extends ConfigInterface.Stub {
 				sendChangeEvent(group, name, null);
 			}
 		} catch (SQLException e) {
+			Log.w(TAG, "Failed to unset config value " + group + "/" + name, e);
 		}
 	}
 

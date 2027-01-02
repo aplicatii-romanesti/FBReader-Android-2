@@ -32,7 +32,7 @@ public class ErrorUtil {
 	public String getVersionName() {
 		try {
 			final PackageInfo info = myContext.getPackageManager().getPackageInfo(myContext.getPackageName(), 0);
-			return info.versionName + " (" + info.versionCode + ")";
+			return info.versionName + " (" + info.getLongVersionCode() + ")";
 		} catch (Exception e) {
 			return "";
 		}

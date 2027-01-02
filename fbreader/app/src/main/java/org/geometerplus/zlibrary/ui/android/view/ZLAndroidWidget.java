@@ -25,6 +25,7 @@ import java.util.concurrent.ExecutorService;
 import android.content.Context;
 import android.graphics.*;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.*;
 
 import org.geometerplus.android.fbreader.FBReader;
@@ -41,6 +42,7 @@ import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.util.AutoTextSnippet;
 
 public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLongClickListener {
+	private static final String TAG = "ZLAndroidWidget";
 	public final ExecutorService PrepareService = Executors.newSingleThreadExecutor();
 
 	private final Paint myPaint = new Paint();
@@ -50,6 +52,7 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 	private final SystemInfo mySystemInfo;
 	// FBReader-Android-2: Safe area insets (display cutouts + visible system bars) for edge-to-edge reader rendering (T08)
 	private Insets mySafeAreaInsets = Insets.NONE;
+	private boolean myLoggedNonReaderContext;
 
 	public ZLAndroidWidget(Context context, AttributeSet attrs, int defStyle) {
 		super(context, attrs, defStyle);
@@ -134,8 +137,9 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 		final Context context = getContext();
 		if (context instanceof FBReader) {
 			((FBReader)context).createWakeLock();
-		} else {
-			System.err.println("A surprise: view's context is not an FBReader");
+		} else if (!myLoggedNonReaderContext) {
+			myLoggedNonReaderContext = true;
+			Log.w(TAG, "Unexpected view context (not FBReader): " + context);
 		}
 		super.onDraw(canvas);
 

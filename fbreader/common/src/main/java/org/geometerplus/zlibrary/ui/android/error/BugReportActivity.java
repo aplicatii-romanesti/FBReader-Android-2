@@ -20,50 +20,33 @@
 package org.geometerplus.zlibrary.ui.android.error;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
+import android.text.method.ScrollingMovementMethod;
 import android.view.View;
 import android.widget.TextView;
-import android.text.method.ScrollingMovementMethod;
 
 import org.fbreader.common.R;
-import org.geometerplus.fbreader.BrandConfig;
 
 public class BugReportActivity extends Activity implements ErrorKeys {
 	public void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
 		setContentView(R.layout.bug_report_view);
-		final StringBuilder reportText = new StringBuilder();
 
-		reportText.append("Package:").append(getPackageName()).append("\n");
-		reportText.append("Model:").append(Build.MODEL).append("\n");
-		reportText.append("Device:").append(Build.DEVICE).append("\n");
-		reportText.append("Product:").append(Build.PRODUCT).append("\n");
-		reportText.append("Manufacturer:").append(Build.MANUFACTURER).append("\n");
-		reportText.append("Version:").append(Build.VERSION.RELEASE).append("\n");
-		reportText.append(getIntent().getStringExtra(STACKTRACE));
+		final String reportText = CrashReportFormatter.formatReportFromIntent(this, getIntent());
+		final String headline = CrashReportFormatter.formatCrashHeadline(this);
+		final String subject = CrashReportFormatter.formatSubject(this, "exception report");
 
 		final TextView reportTextView = (TextView)findViewById(R.id.report_text);
 		reportTextView.setMovementMethod(ScrollingMovementMethod.getInstance());
 		reportTextView.setClickable(false);
 		reportTextView.setLongClickable(false);
 
-		final String versionName = new ErrorUtil(this).getVersionName();
-		reportTextView.append("FBReader " + versionName + " has been crached. You can send the report to developers.\n\n");
+		reportTextView.append(headline + "\n\n");
 		reportTextView.append(reportText);
 
 		findViewById(R.id.send_report).setOnClickListener(new View.OnClickListener() {
 			public void onClick(View view) {
-				final String email = BrandConfig.crashReportEmail();
-				Intent sendIntent = new Intent(Intent.ACTION_SEND);
-				if (!email.isEmpty()) {
-					sendIntent.putExtra(Intent.EXTRA_EMAIL, new String[] { email });
-				}
-				sendIntent.putExtra(Intent.EXTRA_TEXT, reportText.toString());
-				sendIntent.putExtra(Intent.EXTRA_SUBJECT, "FBReader " + versionName + " exception report");
-				sendIntent.setType("message/rfc822");
-				startActivity(sendIntent);
+				CrashReportFormatter.sendOrCopyReport(BugReportActivity.this, subject, reportText);
 				finish();
 			}
 		});

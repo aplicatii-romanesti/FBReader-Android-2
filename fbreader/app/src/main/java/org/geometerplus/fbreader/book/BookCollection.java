@@ -22,6 +22,8 @@ package org.geometerplus.fbreader.book;
 import java.io.File;
 import java.util.*;
 
+import android.util.Log;
+
 import org.geometerplus.zlibrary.core.filesystem.*;
 import org.geometerplus.zlibrary.core.image.ZLImage;
 import org.geometerplus.zlibrary.core.util.MiscUtil;
@@ -502,7 +504,7 @@ public class BookCollection extends AbstractBookCollection<DbBook> {
 					setStatus(Status.Succeeded);
 				} catch (Throwable t) {
 					setStatus(Status.Failed);
-					t.printStackTrace();
+					Log.e("BookCollection", "Library build failed", t);
 				} finally {
 					synchronized (myFilesToRescan) {
 						processFilesQueue();

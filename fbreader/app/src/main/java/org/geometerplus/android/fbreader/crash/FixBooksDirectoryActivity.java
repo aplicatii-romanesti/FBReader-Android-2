@@ -32,6 +32,8 @@ import android.widget.TextView;
 import org.geometerplus.zlibrary.core.options.Config;
 import org.geometerplus.zlibrary.core.options.ZLStringOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
+import org.geometerplus.zlibrary.ui.android.error.BugReportActivity;
+import org.geometerplus.zlibrary.ui.android.error.ErrorKeys;
 
 import org.geometerplus.fbreader.Paths;
 import org.geometerplus.zlibrary.ui.android.R;
@@ -42,7 +44,7 @@ import org.geometerplus.android.fbreader.FBReader;
  * Resets book and temp directories to app-private storage (ADR-0002 / T20),
  * replacing the legacy {@code :android-filechooser} {@code /sdcard} directory picker.
  */
-public class FixBooksDirectoryActivity extends Activity {
+public class FixBooksDirectoryActivity extends Activity implements ErrorKeys {
 	private TextView myDirectoryView;
 
 	@Override
@@ -94,5 +96,21 @@ public class FixBooksDirectoryActivity extends Activity {
 				finish();
 			}
 		});
+
+		final Button reportButton = (Button)findViewById(R.id.books_directory_fix_send_report);
+		final String stackTrace = getIntent() != null ? getIntent().getStringExtra(STACKTRACE) : null;
+		if (reportButton != null && stackTrace != null && !stackTrace.isEmpty()) {
+			reportButton.setText(buttonResource.getResource("sendReport").getValue());
+			reportButton.setVisibility(View.VISIBLE);
+			reportButton.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					final Intent reportIntent = new Intent(FixBooksDirectoryActivity.this, BugReportActivity.class);
+					reportIntent.putExtras(getIntent());
+					startActivity(reportIntent);
+					finish();
+				}
+			});
+		}
 	}
 }

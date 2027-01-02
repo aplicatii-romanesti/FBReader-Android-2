@@ -4,7 +4,7 @@
 # zero forbidden permissions, 64-bit-only ABIs, and 16 KB ELF + ZIP alignment against docs/play_store_contracts.json.
 #
 # Usage:
-#   bash scripts/verify_release_contracts.sh <VariantName> <PathToApk> [--allow-32bit] [--allow-legacy-post-notifications] [--check-repo-hygiene]
+#   bash scripts/verify_release_contracts.sh <VariantName> <PathToApk> [--allow-32bit] [--allow-legacy-post-notifications] [--check-repo-hygiene] [--symbols <native-debug-symbols.zip>]
 
 set -euo pipefail
 
@@ -16,22 +16,53 @@ import glob
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
 repo_root = Path(sys.argv[1])
 args = sys.argv[2:]
 
-allow_32bit = "--allow-32bit" in args
-allow_legacy_post_notif = "--allow-legacy-post-notifications" in args
-check_repo_hygiene = "--check-repo-hygiene" in args
-positional = [a for a in args if not a.startswith("--")]
+allow_32bit = False
+allow_legacy_post_notif = False
+check_repo_hygiene = False
+symbols_zip_str = None
+positional = []
+
+i = 0
+while i < len(args):
+    a = args[i]
+    if a == "--allow-32bit":
+        allow_32bit = True
+        i += 1
+    elif a == "--allow-legacy-post-notifications":
+        allow_legacy_post_notif = True
+        i += 1
+    elif a == "--check-repo-hygiene":
+        check_repo_hygiene = True
+        i += 1
+    elif a == "--symbols":
+        if i + 1 >= len(args):
+            print("FAIL: --symbols requires a path argument", file=sys.stderr)
+            sys.exit(2)
+        symbols_zip_str = args[i + 1]
+        i += 2
+    elif a.startswith("--symbols="):
+        symbols_zip_str = a.split("=", 1)[1]
+        i += 1
+    elif a.startswith("--"):
+        print(f"FAIL: Unknown option '{a}'", file=sys.stderr)
+        sys.exit(2)
+    else:
+        positional.append(a)
+        i += 1
 
 if len(positional) < 2:
-    print("Usage: bash scripts/verify_release_contracts.sh <VariantName> <PathToApk> [--allow-32bit] [--allow-legacy-post-notifications] [--check-repo-hygiene]", file=sys.stderr)
+    print("Usage: bash scripts/verify_release_contracts.sh <VariantName> <PathToApk> [--allow-32bit] [--allow-legacy-post-notifications] [--check-repo-hygiene] [--symbols <zip>]", file=sys.stderr)
     sys.exit(2)
 
 variant_name, apk_path_str = positional[0], positional[1]
@@ -226,8 +257,8 @@ with zipfile.ZipFile(apk_path, "r") as zf:
             failures.append(f"Forbidden 32-bit ABIs present in APK: {leaked_32}")
     expected_so_names = {"libLineBreak-v2.so", "libNativeFormats-v4.so"}
     retired_so_names = {"libDeflatingDecompressor-v3.so"}
-    import shutil, tempfile
     readelf_bin = shutil.which("readelf")
+    apk_build_ids = {}
     for abi in sorted(required_64 & found_abis):
         abi_sos = {zi.filename.split("/")[-1] for zi in so_entries if zi.filename.startswith(f"lib/{abi}/")}
         leaked_retired = sorted(abi_sos & retired_so_names)
@@ -255,6 +286,10 @@ with zipfile.ZipFile(apk_path, "r") as zf:
                     tmp_so.write(zf.read(f"lib/{abi}/{so_name}"))
                     tmp_so.flush()
                     dynsym = run_cmd([readelf_bin, "-Ws", "--dyn-syms", tmp_so.name])
+                    notes = run_cmd([readelf_bin, "-n", tmp_so.name])
+                    bid_m = re.search(r"Build ID:\s*([0-9a-fA-F]+)", notes)
+                    if bid_m:
+                        apk_build_ids[(abi, so_name)] = bid_m.group(1).lower()
                 exported = set()
                 for line in dynsym.splitlines():
                     cols = line.split()
@@ -267,6 +302,61 @@ with zipfile.ZipFile(apk_path, "r") as zf:
                     if sym in exported:
                         failures.append(f"{abi}/{so_name}: internal symbol '{sym}' leaked into .dynsym (check -fvisibility=hidden)")
     print(f"  native ABIs={sorted(found_abis)} (64-bit ELF, 16KB alignment & .dynsym visibility checked on {sum(1 for z in so_entries if z.filename.split('/')[1] in required_64)} libs)")
+
+# 4b. Optional FULL native debug symbols verification (T24 / F-OBS-01)
+if symbols_zip_str is not None:
+    symbols_zip_path = Path(symbols_zip_str)
+    if not symbols_zip_path.is_file():
+        failures.append(f"Native debug symbols archive not found: {symbols_zip_path}")
+    else:
+        with zipfile.ZipFile(symbols_zip_path, "r") as szf:
+            sym_entries = [zi for zi in szf.infolist() if not zi.is_dir()]
+            sym_abis = set()
+            sym_by_abi_so = {}
+            for zi in sym_entries:
+                parts = zi.filename.split("/")
+                if len(parts) < 2:
+                    continue
+                abi = parts[0]
+                fname = parts[-1]
+                sym_abis.add(abi)
+                base_so = fname
+                for suffix in (".dbg", ".sym"):
+                    if base_so.endswith(suffix):
+                        base_so = base_so[:-len(suffix)]
+                        break
+                sym_by_abi_so[(abi, base_so)] = zi.filename
+            leaked_sym_32 = sorted(sym_abis & forbidden_32)
+            if leaked_sym_32:
+                failures.append(f"Forbidden 32-bit ABIs present in native-debug-symbols.zip: {leaked_sym_32}")
+            missing_sym_64 = sorted(required_64 - sym_abis)
+            if missing_sym_64:
+                failures.append(f"Missing required 64-bit ABIs in native-debug-symbols.zip: {missing_sym_64}")
+            for abi in sorted(required_64):
+                for retired in sorted(retired_so_names):
+                    if (abi, retired) in sym_by_abi_so:
+                        failures.append(f"Retired native library symbol still in symbols zip: {sym_by_abi_so[(abi, retired)]}")
+                for so_name in sorted(expected_so_names):
+                    sym_entry_name = sym_by_abi_so.get((abi, so_name))
+                    if not sym_entry_name:
+                        failures.append(f"Missing debug symbol file for {abi}/{so_name} in {symbols_zip_path.name}")
+                        continue
+                    if readelf_bin:
+                        with tempfile.NamedTemporaryFile(suffix=".dbg") as tmp_sym:
+                            tmp_sym.write(szf.read(sym_entry_name))
+                            tmp_sym.flush()
+                            sec_hdrs = run_cmd([readelf_bin, "-SW", tmp_sym.name])
+                            for req_sec in (".symtab", ".debug_line", ".debug_info"):
+                                if req_sec not in sec_hdrs:
+                                    failures.append(f"{sym_entry_name}: missing DWARF/symbol section '{req_sec}' (verify debugSymbolLevel = 'FULL')")
+                            sym_notes = run_cmd([readelf_bin, "-n", tmp_sym.name])
+                            sym_bid_m = re.search(r"Build ID:\s*([0-9a-fA-F]+)", sym_notes)
+                            apk_bid = apk_build_ids.get((abi, so_name))
+                            if apk_bid and sym_bid_m and sym_bid_m.group(1).lower() != apk_bid:
+                                failures.append(f"{sym_entry_name}: BuildID mismatch vs APK ({sym_bid_m.group(1).lower()} != {apk_bid})")
+                            elif apk_bid and not sym_bid_m:
+                                failures.append(f"{sym_entry_name}: missing Build ID note to match APK ({apk_bid})")
+            print(f"  native-debug-symbols={symbols_zip_path.name} (ABIs={sorted(sym_abis)}, {len(sym_entries)} symbol files verified for FULL DWARF + BuildID parity)")
 
 # 5. Optional repo hygiene checks (used by T02+)
 if check_repo_hygiene:

@@ -142,18 +142,27 @@ if [[ $RELEASE_TYPE == "apk" || -z $RELEASE_TYPE ]]; then
   rm -f ~/${APP}.apk 2>/dev/null || true
   ln -sf ~/${NAME}.apk ~/${APP}.apk
   ls -la ~/${NAME}.apk || true
+  if [[ -f ${BUILD_FOLDER}/fbreader/app/build/outputs/mapping/fatRelease/mapping.txt ]]; then
+    cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/mapping/fatRelease/mapping.txt ~/${NAME}-mapping.txt || true
+    rm -f ~/${APP}-mapping.txt 2>/dev/null || true
+    ln -sf ~/${NAME}-mapping.txt ~/${APP}-mapping.txt || true
+  fi
 fi
 
 if [[ $RELEASE_TYPE == "aab" || -z $RELEASE_TYPE ]]; then
   ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/bundle/fatRelease/app-fat-release.aab | tee -a $NAME.log
   ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/native-debug-symbols/fatRelease/native-debug-symbols.zip | tee -a $NAME.log || true
+  ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/mapping/fatRelease/mapping.txt | tee -a $NAME.log || true
   cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/bundle/fatRelease/app-fat-release.aab ~/${NAME}.aab
   cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/native-debug-symbols/fatRelease/native-debug-symbols.zip ~/${NAME}-native-debug-symbols.zip || true
+  cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/mapping/fatRelease/mapping.txt ~/${NAME}-mapping.txt || true
   cp -rp ~/${NAME}.aab /2way/ || true
   rm -f ~/${APP}.aab 2>/dev/null || true
   rm -f ~/${APP}-native-debug-symbols.zip 2>/dev/null || true
+  rm -f ~/${APP}-mapping.txt 2>/dev/null || true
   ln -sf ~/${NAME}.aab ~/${APP}.aab
   ln -sf ~/${NAME}-native-debug-symbols.zip ~/${APP}-native-debug-symbols.zip || true
+  ln -sf ~/${NAME}-mapping.txt ~/${APP}-mapping.txt || true
   ls -la ~/${NAME}.aab || true
 fi
 

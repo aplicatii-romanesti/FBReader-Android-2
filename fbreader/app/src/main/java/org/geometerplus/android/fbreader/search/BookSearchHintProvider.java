@@ -16,8 +16,10 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteQueryBuilder;
 import android.net.Uri;
 import android.provider.BaseColumns;
+import android.util.Log;
 
 public class BookSearchHintProvider extends ContentProvider {
+	private static final String TAG = "BookSearchHints";
 
 	// MIME types used for searching words or looking up a single definition
 	public static final String WORDS_MIME_TYPE = ContentResolver.CURSOR_DIR_BASE_TYPE
@@ -134,6 +136,7 @@ public class BookSearchHintProvider extends ContentProvider {
 			String[] columns) {
 		final SQLiteDatabase db = getSharedDatabase();
 		if (db == null) {
+			Log.w(TAG, "Shared SQLiteDatabase unavailable for query");
 			return null;
 		}
 

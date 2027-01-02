@@ -24,7 +24,13 @@
 #include "JniEnvelope.h"
 #include "AndroidUtil.h"
 
+#ifdef ENABLE_FBREADER_JNI_LOGGING
 static const std::string JNI_LOGGER_CLASS = "JniLog";
+#define JNI_TRACE_LOG(msgExpr) ZLLOG(JNI_LOGGER_CLASS, msgExpr)
+#else
+// FBReader-Android-2: zero-overhead in release/default builds; opt in via -DENABLE_FBREADER_JNI_LOGGING (T25 / F-OBS-02)
+#define JNI_TRACE_LOG(msgExpr) ((void)0)
+#endif
 static const char *JNI_LOG_TAG = "FBReaderJNI";
 
 // FBReader-Android-2: guard JNI calls against pending JVM exceptions to prevent ART CheckJNI aborts (T11 / F-NAT-07)
@@ -190,7 +196,7 @@ jobject ObjectField::value(jobject obj) const {
 	if (obj == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "getting value of ObjectField " + myName);
+	JNI_TRACE_LOG("getting value of ObjectField " + myName);
 	jobject val = env->GetObjectField(obj, myId);
 	if (logIfExceptionPending(env, myName.c_str())) {
 		if (val != nullptr) {
@@ -198,7 +204,7 @@ jobject ObjectField::value(jobject obj) const {
 		}
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "got value of ObjectField " + myName);
+	JNI_TRACE_LOG("got value of ObjectField " + myName);
 	return val;
 }
 
@@ -210,13 +216,13 @@ void VoidMethod::call(jobject base, ...) {
 	if (base == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling VoidMethod " + myName);
+	JNI_TRACE_LOG("calling VoidMethod " + myName);
 	va_list lst;
 	va_start(lst, base);
 	env->CallVoidMethodV(base, myId, lst);
 	va_end(lst);
 	logIfExceptionPending(env, myName.c_str());
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished VoidMethod " + myName);
+	JNI_TRACE_LOG("finished VoidMethod " + myName);
 }
 
 IntMethod::IntMethod(const JavaClass &cls, const std::string &name, const std::string &parameters) : Method(cls, name, JavaPrimitiveType::Int, parameters) {
@@ -227,7 +233,7 @@ jint IntMethod::call(jobject base, ...) {
 	if (base == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return 0;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling IntMethod " + myName);
+	JNI_TRACE_LOG("calling IntMethod " + myName);
 	va_list lst;
 	va_start(lst, base);
 	jint result = env->CallIntMethodV(base, myId, lst);
@@ -235,7 +241,7 @@ jint IntMethod::call(jobject base, ...) {
 	if (logIfExceptionPending(env, myName.c_str())) {
 		return 0;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished IntMethod " + myName);
+	JNI_TRACE_LOG("finished IntMethod " + myName);
 	return result;
 }
 
@@ -247,7 +253,7 @@ jlong LongMethod::call(jobject base, ...) {
 	if (base == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return 0;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling LongMethod " + myName);
+	JNI_TRACE_LOG("calling LongMethod " + myName);
 	va_list lst;
 	va_start(lst, base);
 	jlong result = env->CallLongMethodV(base, myId, lst);
@@ -255,7 +261,7 @@ jlong LongMethod::call(jobject base, ...) {
 	if (logIfExceptionPending(env, myName.c_str())) {
 		return 0;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished LongMethod " + myName);
+	JNI_TRACE_LOG("finished LongMethod " + myName);
 	return result;
 }
 
@@ -267,7 +273,7 @@ jboolean BooleanMethod::call(jobject base, ...) {
 	if (base == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return JNI_FALSE;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling BooleanMethod " + myName);
+	JNI_TRACE_LOG("calling BooleanMethod " + myName);
 	va_list lst;
 	va_start(lst, base);
 	jboolean result = env->CallBooleanMethodV(base, myId, lst);
@@ -275,7 +281,7 @@ jboolean BooleanMethod::call(jobject base, ...) {
 	if (logIfExceptionPending(env, myName.c_str())) {
 		return JNI_FALSE;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished BooleanMethod " + myName);
+	JNI_TRACE_LOG("finished BooleanMethod " + myName);
 	return result;
 }
 
@@ -289,7 +295,7 @@ jstring StringMethod::callForJavaString(jobject base, ...) {
 	if (base == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling StringMethod " + myName);
+	JNI_TRACE_LOG("calling StringMethod " + myName);
 	va_list lst;
 	va_start(lst, base);
 	jstring result = (jstring)env->CallObjectMethodV(base, myId, lst);
@@ -300,7 +306,7 @@ jstring StringMethod::callForJavaString(jobject base, ...) {
 		}
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished StringMethod " + myName);
+	JNI_TRACE_LOG("finished StringMethod " + myName);
 	return result;
 }
 
@@ -309,7 +315,7 @@ std::string StringMethod::callForCppString(jobject base, ...) {
 	if (base == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return std::string();
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling StringMethod " + myName);
+	JNI_TRACE_LOG("calling StringMethod " + myName);
 	va_list lst;
 	va_start(lst, base);
 	jstring j = (jstring)env->CallObjectMethodV(base, myId, lst);
@@ -324,7 +330,7 @@ std::string StringMethod::callForCppString(jobject base, ...) {
 	if (j != 0) {
 		env->DeleteLocalRef(j);
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished StringMethod " + myName);
+	JNI_TRACE_LOG("finished StringMethod " + myName);
 	return str;
 }
 
@@ -336,7 +342,7 @@ jobject ObjectMethod::call(jobject base, ...) {
 	if (base == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling ObjectMethod " + myName);
+	JNI_TRACE_LOG("calling ObjectMethod " + myName);
 	va_list lst;
 	va_start(lst, base);
 	jobject result = env->CallObjectMethodV(base, myId, lst);
@@ -347,7 +353,7 @@ jobject ObjectMethod::call(jobject base, ...) {
 		}
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished ObjectMethod " + myName);
+	JNI_TRACE_LOG("finished ObjectMethod " + myName);
 	return result;
 }
 
@@ -359,7 +365,7 @@ jobjectArray ObjectArrayMethod::call(jobject base, ...) {
 	if (base == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling ObjectArrayMethod " + myName);
+	JNI_TRACE_LOG("calling ObjectArrayMethod " + myName);
 	va_list lst;
 	va_start(lst, base);
 	jobjectArray result = (jobjectArray)env->CallObjectMethodV(base, myId, lst);
@@ -370,7 +376,7 @@ jobjectArray ObjectArrayMethod::call(jobject base, ...) {
 		}
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished ObjectArrayMethod " + myName);
+	JNI_TRACE_LOG("finished ObjectArrayMethod " + myName);
 	return result;
 }
 
@@ -383,7 +389,7 @@ jobject StaticObjectMethod::call(...) {
 	if (clazz == nullptr || myId == nullptr || checkPendingBeforeCall(env, myName.c_str())) {
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "calling StaticObjectMethod " + myName);
+	JNI_TRACE_LOG("calling StaticObjectMethod " + myName);
 	va_list lst;
 	va_start(lst, this);
 	jobject result = env->CallStaticObjectMethodV(clazz, myId, lst);
@@ -394,6 +400,6 @@ jobject StaticObjectMethod::call(...) {
 		}
 		return nullptr;
 	}
-	ZLLogger::Instance().println(JNI_LOGGER_CLASS, "finished StaticObjectMethod " + myName);
+	JNI_TRACE_LOG("finished StaticObjectMethod " + myName);
 	return result;
 }

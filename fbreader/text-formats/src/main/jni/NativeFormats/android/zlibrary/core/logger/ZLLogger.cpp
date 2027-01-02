@@ -22,13 +22,10 @@
 #include <ZLLogger.h>
 
 void ZLLogger::println(const std::string &className, const std::string &message) const {
-	std::string m = message;
-	for (std::size_t index = m.find('%'); index != std::string::npos; index = m.find('%', index + 2)) {
-		m.replace(index, 1, "%%");
-	}
+	// FBReader-Android-2: check registration first (empty-set fast path) and pass message directly to "%s" without copying or escaping '%' (T25 / F-OBS-02)
 	if (className == DEFAULT_CLASS) {
-		__android_log_print(ANDROID_LOG_WARN, "ZLLogger", "%s", m.c_str());
-	} else if (myRegisteredClasses.find(className) != myRegisteredClasses.end()) {
-		__android_log_print(ANDROID_LOG_WARN, className.c_str(), "%s", m.c_str());
+		__android_log_print(ANDROID_LOG_WARN, "ZLLogger", "%s", message.c_str());
+	} else if (!myRegisteredClasses.empty() && myRegisteredClasses.find(className) != myRegisteredClasses.end()) {
+		__android_log_print(ANDROID_LOG_WARN, className.c_str(), "%s", message.c_str());
 	}
 }

@@ -32,5 +32,12 @@
 			/>
 		</LinearLayout>
 		<include layout="@layout/ok_cancel_buttons" android:id="@+id/books_directory_fix_buttons" />
+		<Button
+			android:id="@+id/books_directory_fix_send_report"
+			android:layout_width="fill_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="4dp"
+			android:visibility="gone"
+		/>
 	</LinearLayout>
 </ScrollView>

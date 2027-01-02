@@ -55,10 +55,6 @@ public class TOCActivity extends AppCompatActivity {
 	protected void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
 
-		Thread.setDefaultUncaughtExceptionHandler(
-			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
-		);
-
 		supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
 
 		final RecyclerView recyclerView = new RecyclerView(this);

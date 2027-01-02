@@ -165,6 +165,11 @@ android {
 			minifyEnabled true
 			shrinkResources true
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), rootProject.file('proguard.cfg')
+			// T24 / F-OBS-01: Emit FULL DWARF debug symbols into native-debug-symbols.zip / AAB metadata
+			// (0 bytes added to user APK downloads; Play Console strips metadata before delivery).
+			ndk {
+				debugSymbolLevel = 'FULL'
+			}
 			def allowDebugSignForLocalR8Test = project.hasProperty('allowDebugSignForLocalR8Test') &&
 				project.property('allowDebugSignForLocalR8Test').toString().toBoolean()
 			signingConfig = (hasReleaseKeystore || !allowDebugSignForLocalR8Test) ? signingConfigs.release : signingConfigs.debug

@@ -19,15 +19,13 @@
 
 package org.geometerplus.android.fbreader.error;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 
-import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
+import org.geometerplus.zlibrary.ui.android.error.CrashReportFormatter;
 import org.geometerplus.zlibrary.ui.android.error.ErrorKeys;
-import org.geometerplus.zlibrary.ui.android.error.ErrorUtil;
 import org.geometerplus.android.fbreader.util.SimpleDialogActivity;
 
 public class BookReadingErrorActivity extends SimpleDialogActivity implements ErrorKeys {
@@ -42,15 +40,13 @@ public class BookReadingErrorActivity extends SimpleDialogActivity implements Er
 
 		okButton().setOnClickListener(new View.OnClickListener() {
 			public void onClick(View v) {
-				final String email = BrandConfig.crashReportEmail();
-				final Intent sendIntent = new Intent(Intent.ACTION_SEND);
-				if (!email.isEmpty()) {
-					sendIntent.putExtra(Intent.EXTRA_EMAIL, new String[] { email });
-				}
-				sendIntent.putExtra(Intent.EXTRA_TEXT, getIntent().getStringExtra(STACKTRACE));
-				sendIntent.putExtra(Intent.EXTRA_SUBJECT, "FBReader " + new ErrorUtil(BookReadingErrorActivity.this).getVersionName() + " book reading issue report");
-				sendIntent.setType("message/rfc822");
-				startActivity(sendIntent);
+				final String subject = CrashReportFormatter.formatSubject(
+					BookReadingErrorActivity.this, "book reading issue report"
+				);
+				final String body = CrashReportFormatter.formatReportFromIntent(
+					BookReadingErrorActivity.this, getIntent()
+				);
+				CrashReportFormatter.sendOrCopyReport(BookReadingErrorActivity.this, subject, body);
 				finish();
 			}
 		});

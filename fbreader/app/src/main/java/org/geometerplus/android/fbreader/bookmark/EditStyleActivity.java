@@ -74,9 +74,6 @@ public class EditStyleActivity extends AppCompatActivity {
 		supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
 
 		super.onCreate(bundle);
-		Thread.setDefaultUncaughtExceptionHandler(
-			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
-		);
 
 		if (bundle == null) {
 			getSupportFragmentManager()

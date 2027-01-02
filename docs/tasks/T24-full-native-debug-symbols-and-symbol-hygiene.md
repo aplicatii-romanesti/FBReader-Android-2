@@ -9,8 +9,8 @@ findings: ["F-OBS-01"]
 adrs: ["ADR-0005", "ADR-0008", "ADR-0009"]
 blocked_by: ["T01", "T03"]
 unblocks: []
-regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+regime: "Clean Core + -Pbrand"
+status: "DONE"
 ---
 
 # [T24] Enable `FULL` Native Debug Symbols, Prune Stale 32-Bit `.sym` Intermediates & Preserve Release Mapping
@@ -66,8 +66,8 @@ status: "TODO"
    - `bash scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --check-repo-hygiene`
 
 ## 5. Definition of Done
-- [ ] `debugSymbolLevel = 'FULL'` configured on `release` with verified `.debug_line` sections and unchanged stripped APK `.so` sizes.
-- [ ] `native-debug-symbols.zip` contains only `arm64-v8a` and `x86_64` (zero stale 32-bit `.sym` files).
-- [ ] `scripts/dockerbuild.sh` archives `mapping.txt` when present (ready for `T13`).
-- [ ] `scripts/test_build_scripts.sh`, unit tests, and contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T24-full-native-debug-symbols-and-symbol-hygiene.md` and `docs/tasks/README.md`.
+- [x] `debugSymbolLevel = 'FULL'` configured on `release` with verified `.debug_line` sections and unchanged stripped APK `.so` sizes.
+- [x] `native-debug-symbols.zip` contains only `arm64-v8a` and `x86_64` (zero stale 32-bit `.sym` files).
+- [x] `scripts/dockerbuild.sh` archives `mapping.txt` when present (ready for `T13`).
+- [x] `scripts/test_build_scripts.sh`, unit tests, and contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T24-full-native-debug-symbols-and-symbol-hygiene.md` and `docs/tasks/README.md`.

@@ -112,10 +112,10 @@ flowchart TD
 | 21 | [`T21-modernize-deprecated-ui-components.md`](T21-modernize-deprecated-ui-components.md) | **P2** | Epic 5 | Clean Core + `-Pbrand` | `F-UI-01..05`, `F-3RD-02`, `F-3RD-03` | `T20` | `DONE` | [#26](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/26) |
 | 22 | [`T22-reader-and-library-ux-enhancements.md`](T22-reader-and-library-ux-enhancements.md) | **P3** | Epic 5 | Clean Core + `-Pbrand` | `F-UX-01`, `F-UX-02`, `F-UX-03`, `F-UX-04` | `T21` | `DONE` | [#27](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/27) |
 | 23 | [`T23-remove-legacy-hardware-and-ant-remnants.md`](T23-remove-legacy-hardware-and-ant-remnants.md) | **P2** | Epic 5 | Clean Core + `-Pbrand` | `F-HW-01..06` | `T20` | `DONE` | [#34](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/34) |
-| 24 | [`T24-full-native-debug-symbols-and-symbol-hygiene.md`](T24-full-native-debug-symbols-and-symbol-hygiene.md) | **P1** | Epic 6 | `molitfelnic` | `F-OBS-01` | `T01`, `T03` | `TODO` | [#35](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/35) |
-| 25 | [`T25-zero-overhead-native-logging-fastpath.md`](T25-zero-overhead-native-logging-fastpath.md) | **P1** | Epic 6 | `molitfelnic` | `F-OBS-02` | `T02`, `T03` | `TODO` | [#36](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/36) |
-| 26 | [`T26-harden-crash-reporting-and-diagnostics.md`](T26-harden-crash-reporting-and-diagnostics.md) | **P1** | Epic 6 | `molitfelnic` | `F-OBS-03`, `F-OBS-05` | `T01`, `T03` | `TODO` | [#37](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/37) |
-| 27 | [`T27-fix-silent-catches-and-unstructured-logs.md`](T27-fix-silent-catches-and-unstructured-logs.md) | **P2** | Epic 6 | `molitfelnic` | `F-OBS-04` | `T01`, `T03` | `TODO` | [#38](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/38) |
+| 24 | [`T24-full-native-debug-symbols-and-symbol-hygiene.md`](T24-full-native-debug-symbols-and-symbol-hygiene.md) | **P1** | Epic 6 | Clean Core + `-Pbrand` | `F-OBS-01` | `T01`, `T03` | `DONE` | [#35](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/35) |
+| 25 | [`T25-zero-overhead-native-logging-fastpath.md`](T25-zero-overhead-native-logging-fastpath.md) | **P1** | Epic 6 | Clean Core + `-Pbrand` | `F-OBS-02` | `T02`, `T03` | `DONE` | [#36](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/36) |
+| 26 | [`T26-harden-crash-reporting-and-diagnostics.md`](T26-harden-crash-reporting-and-diagnostics.md) | **P1** | Epic 6 | Clean Core + `-Pbrand` | `F-OBS-03`, `F-OBS-05` | `T01`, `T03` | `DONE` | [#37](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/37) |
+| 27 | [`T27-fix-silent-catches-and-unstructured-logs.md`](T27-fix-silent-catches-and-unstructured-logs.md) | **P2** | Epic 6 | Clean Core + `-Pbrand` | `F-OBS-04` | `T01`, `T03` | `DONE` | [#38](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/38) |
 
 ---
 

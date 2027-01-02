@@ -139,25 +139,25 @@
   },
   "T24": {
     "number": 35,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T24] Enable FULL Native Debug Symbols, Prune Stale 32-Bit .sym Intermediates & Preserve Release Mapping",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/35"
   },
   "T25": {
     "number": 36,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T25] Eliminate Zero-Output ZLLogger & JniEnvelope Allocation Overhead in Native Parsing",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/36"
   },
   "T26": {
     "number": 37,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T26] Harden Crash Reporting Pipeline, Multi-Process Handler & Zero-Permission Diagnostic Context",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/37"
   },
   "T27": {
     "number": 38,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T27] Fix Silent Exception Swallowing & Unstructured Logging in Core Data Paths",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/38"
   },
@@ -199,7 +199,7 @@
   },
   "EPIC-6": {
     "number": 39,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[EPIC-6] Zero-Bloat Debugging Symbols, Native Logging Fast-Path & Crash Diagnostics",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/39"
   }

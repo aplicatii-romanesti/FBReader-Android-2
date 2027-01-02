@@ -262,7 +262,7 @@ void XHTMLTagStyleAction::doAtStart(XHTMLReader &reader, const char **xmlattribu
 	if (reader.myReadState == XHTML_READ_NOTHING) {
 		reader.myReadState = XHTML_READ_STYLE;
 		reader.myTableParser = new StyleSheetTableParser(reader.myPathPrefix, reader.myStyleSheetTable, reader.myFontMap, reader.myEncryptionMap);
-		ZLLogger::Instance().println("CSS", "parsing style tag content");
+		ZLLOG("CSS", "parsing style tag content");
 	}
 }
 
@@ -293,7 +293,7 @@ void XHTMLTagLinkAction::doAtStart(XHTMLReader &reader, const char **xmlattribut
 
 	std::string cssFilePath = reader.myPathPrefix + MiscUtil::decodeHtmlURL(href);
 	//ZLLogger::Instance().registerClass("CSS");
-	ZLLogger::Instance().println("CSS", "style file: " + cssFilePath);
+	ZLLOG("CSS", "style file: " + cssFilePath);
 	const ZLFile cssFile(cssFilePath);
 	cssFilePath = cssFile.path();
 	shared_ptr<StyleSheetParserWithCache> parser = reader.myFileParsers[cssFilePath];
@@ -305,10 +305,10 @@ void XHTMLTagLinkAction::doAtStart(XHTMLReader &reader, const char **xmlattribut
 			reader.myEncryptionMap
 		);
 		reader.myFileParsers[cssFilePath] = parser;
-		ZLLogger::Instance().println("CSS", "creating stream");
+		ZLLOG("CSS", "creating stream");
 		shared_ptr<ZLInputStream> cssStream = cssFile.inputStream(reader.myEncryptionMap);
 		if (!cssStream.isNull()) {
-			ZLLogger::Instance().println("CSS", "parsing file");
+			ZLLOG("CSS", "parsing file");
 			parser->parseStream(cssStream);
 		}
 	}
@@ -820,12 +820,12 @@ void XHTMLReader::addTextStyleEntry(const ZLTextStyleEntry &entry, unsigned char
 
 	const std::vector<std::string> &families = entry.fontFamilies();
 	for (std::vector<std::string>::const_iterator it = families.begin(); it != families.end(); ++it) {
-		ZLLogger::Instance().println("FONT", "Requested font family: " + *it);
+		ZLLOG("FONT", "Requested font family: " + *it);
 		shared_ptr<FontEntry> fontEntry = myFontMap->get(*it);
 		if (!fontEntry.isNull()) {
 			const std::string realFamily = myModelReader.putFontEntry(*it, fontEntry);
 			if (realFamily != *it) {
-				ZLLogger::Instance().println("FONT", "Entry for " + *it + " stored as " + realFamily);
+				ZLLOG("FONT", "Entry for " + *it + " stored as " + realFamily);
 				doFixFamiliesList = true;
 				break;
 			}
