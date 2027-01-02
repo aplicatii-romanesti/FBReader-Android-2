@@ -43,6 +43,7 @@ public class ServiceNetworkContext extends AndroidNetworkContext {
 	}
 
 	@Override
+	@android.annotation.SuppressLint("NotificationPermission")
 	protected Map<String,String> authenticateWeb(String realm, Uri uri) {
 		final NotificationManager notificationManager =
 			(NotificationManager)myService.getSystemService(Context.NOTIFICATION_SERVICE);

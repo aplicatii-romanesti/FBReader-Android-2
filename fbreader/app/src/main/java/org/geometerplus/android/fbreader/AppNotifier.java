@@ -112,6 +112,18 @@ class AppNotifier implements FBReaderApp.Notifier {
 		} else {
 			builder.setContentIntent(PendingIntent.getActivity(myActivity, 0, new Intent(), PendingIntent.FLAG_IMMUTABLE));
 		}
-		notificationManager.notify(notificationId, builder.build());
+		// aplicatii.romanesti: Zero-permission offline posture drops POST_NOTIFICATIONS (ADR-0004, T06)
+		if (notificationManager != null && notificationManager.areNotificationsEnabled()) {
+			notifyIfPermitted(notificationManager, notificationId, builder.build());
+		}
+	}
+
+	@android.annotation.SuppressLint("NotificationPermission")
+	private static void notifyIfPermitted(
+		NotificationManager notificationManager,
+		int notificationId,
+		android.app.Notification notification
+	) {
+		notificationManager.notify(notificationId, notification);
 	}
 }

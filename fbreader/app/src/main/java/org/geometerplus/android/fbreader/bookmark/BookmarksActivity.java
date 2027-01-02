@@ -88,6 +88,49 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
         myTabHost = (TabHost)findViewById(R.id.bookmarks_tabhost);
 		myTabHost.setup();
 
+		// aplicatii.romanesti: Apply SDK 36+ status-bar/cutout top+horizontal insets to TabHost and nav-bar bottom insets to ListViews (T08)
+		final ListView thisBookList = (ListView)findViewById(R.id.bookmarks_this_book);
+		final ListView allBooksList = (ListView)findViewById(R.id.bookmarks_all_books);
+		final ListView searchResultsList = (ListView)findViewById(R.id.bookmarks_search_results);
+		thisBookList.setClipToPadding(false);
+		allBooksList.setClipToPadding(false);
+		searchResultsList.setClipToPadding(false);
+		final int tabInitL = myTabHost.getPaddingLeft();
+		final int tabInitT = myTabHost.getPaddingTop();
+		final int tabInitR = myTabHost.getPaddingRight();
+		final int tabInitB = myTabHost.getPaddingBottom();
+		final int thisInitB = thisBookList.getPaddingBottom();
+		final int allInitB = allBooksList.getPaddingBottom();
+		final int searchInitB = searchResultsList.getPaddingBottom();
+		myTabHost.setOnApplyWindowInsetsListener((v, insets) -> {
+			final android.graphics.Insets topAndSides = insets.getInsets(
+				WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()
+			);
+			final android.graphics.Insets bottom = insets.getInsets(
+				WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()
+			);
+			v.setPadding(
+				tabInitL + topAndSides.left,
+				tabInitT + topAndSides.top,
+				tabInitR + topAndSides.right,
+				tabInitB
+			);
+			thisBookList.setPadding(
+				thisBookList.getPaddingLeft(), thisBookList.getPaddingTop(),
+				thisBookList.getPaddingRight(), thisInitB + bottom.bottom
+			);
+			allBooksList.setPadding(
+				allBooksList.getPaddingLeft(), allBooksList.getPaddingTop(),
+				allBooksList.getPaddingRight(), allInitB + bottom.bottom
+			);
+			searchResultsList.setPadding(
+				searchResultsList.getPaddingLeft(), searchResultsList.getPaddingTop(),
+				searchResultsList.getPaddingRight(), searchInitB + bottom.bottom
+			);
+			return insets;
+		});
+		org.geometerplus.android.util.WindowInsetsUtil.requestApplyInsetsWhenAttached(myTabHost);
+
 		createTab("thisBook", R.id.bookmarks_this_book);
 		createTab("allBooks", R.id.bookmarks_all_books);
 		createTab("search", R.id.bookmarks_search);

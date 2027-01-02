@@ -50,6 +50,7 @@ public class CancelActivity extends ListActivity {
 	protected void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
 		requestWindowFeature(Window.FEATURE_NO_TITLE);
+		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), false, false);
 
 		myActions.clear();
 		final Intent intent = getIntent();

@@ -10,7 +10,7 @@ adrs: ["ADR-0005"]
 blocked_by: ["T06"]
 unblocks: ["T08", "T14"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T07] Implement Android 16+ Predictive Back Across Reader & Library Subtrees
@@ -71,7 +71,7 @@ Because `minSdk = 36` (locked in `T03`), platform `Activity.getOnBackInvokedDisp
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] Swiping Back in `LibraryActivity` subfolders pops to parent folder and exits cleanly with predictive back animation at root.
-- [ ] Swiping Back in `FBReaderMolitfelnic` dismisses open popups first, jumps back from internal footnote/TOC links second, shows `CancelActivity` when multiple cancel options exist, and exits natively otherwise.
-- [ ] All unit tests, lint, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T07-sdk36-predictive-back-navigation.md` and `docs/tasks/README.md`.
+- [x] Swiping Back in `LibraryActivity` subfolders pops to parent folder and exits cleanly with predictive back animation at root.
+- [x] Swiping Back in `FBReaderMolitfelnic` dismisses open popups first, jumps back from internal footnote/TOC links second, shows `CancelActivity` when multiple cancel options exist, and exits natively otherwise.
+- [x] All unit tests, lint, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T07-sdk36-predictive-back-navigation.md` and `docs/tasks/README.md`.

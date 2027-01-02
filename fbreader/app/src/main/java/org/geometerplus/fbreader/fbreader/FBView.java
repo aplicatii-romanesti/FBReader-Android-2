@@ -354,24 +354,38 @@ public final class FBView extends ZLTextView {
 		return myReader.ImageOptions.FitToScreen.getValue();
 	}
 
+	// aplicatii.romanesti: Dynamic display-cutout / system-bar safe insets added on top of user margins (ADR-0005, T08)
+	private int mySafeInsetLeft;
+	private int mySafeInsetTop;
+	private int mySafeInsetRight;
+	private int mySafeInsetBottom;
+
+	public void setSafeAreaInsets(int left, int top, int right, int bottom) {
+		mySafeInsetLeft = Math.max(0, left);
+		mySafeInsetTop = Math.max(0, top);
+		mySafeInsetRight = Math.max(0, right);
+		mySafeInsetBottom = Math.max(0, bottom);
+	}
+
 	@Override
 	public int getLeftMargin() {
-		return myViewOptions.LeftMargin.getValue();
+		return myViewOptions.LeftMargin.getValue() + mySafeInsetLeft;
 	}
 
 	@Override
 	public int getRightMargin() {
-		return myViewOptions.RightMargin.getValue();
+		return myViewOptions.RightMargin.getValue() + mySafeInsetRight;
 	}
 
 	@Override
 	public int getTopMargin() {
-		return myViewOptions.TopMargin.getValue();
+		return myViewOptions.TopMargin.getValue() + mySafeInsetTop;
 	}
 
 	@Override
 	public int getBottomMargin() {
-		return myViewOptions.BottomMargin.getValue();
+		final int base = myViewOptions.BottomMargin.getValue();
+		return getFooterArea() == null ? base + mySafeInsetBottom : base;
 	}
 
 	@Override

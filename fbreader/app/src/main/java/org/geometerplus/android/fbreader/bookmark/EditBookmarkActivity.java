@@ -94,6 +94,7 @@ public class EditBookmarkActivity extends Activity implements IBookCollection.Li
 		tabHost.setLayoutParams(new FrameLayout.LayoutParams(
 			new ViewGroup.LayoutParams(width, height)
 		));
+		org.geometerplus.android.util.WindowInsetsUtil.applyBottomOverlayPadding(tabHost);
 		tabHost.setup();
 
 		addTab(tabHost, "text", R.id.edit_bookmark_content_text);

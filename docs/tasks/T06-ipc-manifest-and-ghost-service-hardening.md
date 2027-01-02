@@ -10,7 +10,7 @@ adrs: ["ADR-0004"]
 blocked_by: ["T01", "T03"]
 unblocks: ["T07", "T08"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T06] Harden Manifest Permissions, Exported Intent Filters, Ghost Services & Broadcast Scoping
@@ -58,7 +58,7 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk` *(strict zero-forbidden-permissions check — NO `--allow-legacy-post-notifications`!)*
 
 ## 5. Definition of Done
-- [ ] Merged APK requests **zero** forbidden permissions (`POST_NOTIFICATIONS` absent) and exposes no `fbreader-action://` intent filter.
-- [ ] All internal broadcasts set `.setPackage(FBReaderIntents.DEFAULT_PACKAGE)`, all dynamic receivers use `RECEIVER_NOT_EXPORTED`, and ghost `DataService`/`SyncService` calls are gone.
-- [ ] All unit tests, lint, and strict binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T06-ipc-manifest-and-ghost-service-hardening.md` and `docs/tasks/README.md`.
+- [x] Merged APK requests **zero** forbidden permissions (`POST_NOTIFICATIONS` absent) and exposes no `fbreader-action://` intent filter.
+- [x] All internal broadcasts set `.setPackage(FBReaderIntents.DEFAULT_PACKAGE)`, all dynamic receivers use `RECEIVER_NOT_EXPORTED`, and ghost `DataService`/`SyncService` calls are gone.
+- [x] All unit tests, lint, and strict binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T06-ipc-manifest-and-ghost-service-hardening.md` and `docs/tasks/README.md`.

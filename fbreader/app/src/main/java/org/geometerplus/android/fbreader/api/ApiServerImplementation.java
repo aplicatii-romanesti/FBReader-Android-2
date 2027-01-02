@@ -41,8 +41,10 @@ import org.geometerplus.android.fbreader.*;
 
 public class ApiServerImplementation extends ApiInterface.Stub implements Api, ApiMethods {
 	public static void sendEvent(ContextWrapper context, String eventType) {
+		// aplicatii.romanesti: Scope internal API callback broadcast to DEFAULT_PACKAGE (ADR-0004, T06)
 		context.sendBroadcast(
 			new Intent(FBReaderIntents.Action.API_CALLBACK)
+				.setPackage(FBReaderIntents.DEFAULT_PACKAGE)
 				.putExtra(ApiClientImplementation.EVENT_TYPE, eventType)
 		);
 	}

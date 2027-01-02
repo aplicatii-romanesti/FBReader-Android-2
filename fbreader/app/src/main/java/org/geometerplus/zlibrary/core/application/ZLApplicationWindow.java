@@ -33,4 +33,8 @@ public interface ZLApplicationWindow {
 	ZLViewWidget getViewWidget();
 
 	void close();
+
+	// aplicatii.romanesti: Notify activity when internal back-stack state changes for SDK 36+ Predictive Back (T07)
+	default void onBackStackChanged() {
+	}
 }

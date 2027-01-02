@@ -57,6 +57,7 @@ public abstract class ZLApplication {
 				widget.repaint();
 			}
 			hideActivePopup();
+			notifyBackStackChanged();
 		}
 	}
 
@@ -123,6 +124,12 @@ public abstract class ZLApplication {
 		return myWindow != null ? myWindow.getViewWidget() : null;
 	}
 
+	protected final void notifyBackStackChanged() {
+		if (myWindow != null) {
+			myWindow.onBackStackChanged();
+		}
+	}
+
 	public final void onRepaintFinished() {
 		if (myWindow != null) {
 			myWindow.refresh();
@@ -130,12 +137,14 @@ public abstract class ZLApplication {
 		for (PopupPanel popup : popupPanels()) {
 			popup.update();
 		}
+		notifyBackStackChanged();
 	}
 
 	public final void hideActivePopup() {
 		if (myActivePopup != null) {
 			myActivePopup.hide_();
 			myActivePopup = null;
+			notifyBackStackChanged();
 		}
 	}
 
@@ -145,6 +154,7 @@ public abstract class ZLApplication {
 		if (myActivePopup != null) {
 			myActivePopup.show_();
 		}
+		notifyBackStackChanged();
 	}
 
 	public final void addAction(String actionId, ZLAction action) {

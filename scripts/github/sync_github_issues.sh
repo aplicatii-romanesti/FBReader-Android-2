@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Synchronizes docs/tasks/T01..T22.md and Epics 0..5 to GitHub Labels, Milestones,
+# Synchronizes docs/tasks/T01..T27.md and Epics 0..6 to GitHub Labels, Milestones,
 # Task Issues, and Epic Umbrella Tracking Issues (with native GitHub #issue tasklists).
 #
 # Usage:
@@ -40,6 +40,7 @@ LABELS = [
     ("epic:3-clean-core-whitelabel", "5319E7", "Epic 3: Clean OSS Core Decoupling & Zero-Mutation -Pbrand Overlays"),
     ("epic:4-process-adaptive", "5319E7", "Epic 4: Multi-Process Consolidation & Adaptive Large-Screen Modernization"),
     ("epic:5-cleanup-ux", "5319E7", "Epic 5: Dead-Code Pruning, UI Framework Refresh & UX Backlog"),
+    ("epic:6-observability", "5319E7", "Epic 6: Zero-Bloat Observability, Symbols & Crash Diagnostics"),
     ("epic-umbrella", "1D76DB", "Umbrella tracking issue for an Epic milestone"),
     ("area:testing", "006B75", "Automated JUnit, Robolectric, AndroidTest & APK contract verification"),
     ("area:build", "006B75", "Gradle, AGP 9, ProGuard/R8, .gitignore & build scripts"),
@@ -47,6 +48,7 @@ LABELS = [
     ("area:ipc-manifest", "006B75", "AndroidManifest, permissions, FileProvider, SAF, services & broadcasts"),
     ("area:native-jni", "006B75", "NDK C/C++, libexpat, format parsers & JNI boundaries"),
     ("area:whitelabel", "006B75", "Clean OSS Core decoupling & 13-app white-label overlay engine"),
+    ("area:observability", "006B75", "Debug symbols, native logging overhead, crash reporting & exit diagnostics"),
 ]
 
 EPICS = [
@@ -103,6 +105,15 @@ EPICS = [
         "title": "[EPIC-5] Dead-Code & JAR Pruning, AndroidX UI Refresh & Reader/Library UX Backlog",
         "summary": "Prunes ~40% dead code (`httpd/`, legacy `network/`/`sync/`, `:drag-sort-listview`, `:android-filechooser`, all 6 legacy JARs -> `ACTION_PROCESS_TEXT`) (`T20`), migrates `PreferenceActivity`/`ListActivity`/`TabHost`/:SuperToasts and obsolete resource qualifiers to modern AndroidX (`T21`), delivers `RootTree` top folder tree, direct tap-to-open, and system Dark Mode sync (`T22`), and removes legacy OEM hardware & Ant remnants (`DeviceType`, Nook, YotaPhone, trackball, button lights, `TelephonyManager`, `build.xml`) (`T23`).",
         "tasks": ["T20", "T21", "T22", "T23"],
+    },
+    {
+        "key": "EPIC-6",
+        "milestone": "Epic 6: Observability, Symbols & Crash Diagnostics",
+        "label": "epic:6-observability",
+        "priority_label": "priority:P1-high",
+        "title": "[EPIC-6] Zero-Bloat Debugging Symbols, Native Logging Fast-Path & Crash Diagnostics",
+        "summary": "Maximizes troubleshooting capability with zero user APK bloat and zero new permissions (`ADR-0004`): enables `debugSymbolLevel = 'FULL'` DWARF symbols, prunes stale 32-bit `.sym` files, and archives R8 `mapping.txt` (`T24`); eliminates zero-output `ZLLogger`/`JniEnvelope` string allocation overhead (`T25`); hardens multi-process crash reporting, enriches `BugReportActivity`/`BookReadingErrorActivity` metadata, guards missing email clients, adds `ApplicationExitInfo` history, and documents the `INTERNET` permission decision (`T26`); and fixes silent catches & unstructured logging in live core paths (`T27`).",
+        "tasks": ["T24", "T25", "T26", "T27"],
     },
 ]
 

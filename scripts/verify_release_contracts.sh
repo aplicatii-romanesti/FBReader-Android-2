@@ -111,11 +111,25 @@ if expected["searchAuthority"] not in xmltree:
 else:
     print(f"  searchAuthority={expected['searchAuthority']} (FOUND)")
 
-# Verify FileProvider authority if FileProvider is registered
-if "androidx.core.content.FileProvider" in xmltree:
-    expected_fp = f"{expected['applicationId']}.fileprovider"
-    if expected_fp not in xmltree:
+# Verify FileProvider is registered with ${applicationId}.fileprovider and exported="false" (ADR-0004, T05)
+expected_fp = f"{expected['applicationId']}.fileprovider"
+provider_blocks = re.findall(r"(E: provider\b.*?)(?=\n\s*E: (?:activity|activity-alias|service|receiver|provider|uses-library)\b|\Z)", xmltree, flags=re.S)
+fp_block = next((b for b in provider_blocks if "androidx.core.content.FileProvider" in b), None)
+if fp_block is None:
+    failures.append("Missing required androidx.core.content.FileProvider declaration in AndroidManifest.xml")
+else:
+    if expected_fp not in fp_block:
         failures.append(f"FileProvider registered without expected authority '{expected_fp}'")
+    if not re.search(r"android:exported\([^)]*\)=false\b", fp_block):
+        failures.append("FileProvider must declare android:exported=\"false\"")
+    else:
+        print(f"  fileProvider={expected_fp} (exported=false)")
+
+# Verify exported fbreader-action:// scheme has been removed (ADR-0004, T06)
+if "fbreader-action" in xmltree:
+    failures.append("Forbidden exported 'fbreader-action' scheme found in AndroidManifest.xml")
+else:
+    print("  fbreader-action scheme=ABSENT (hardened)")
 
 # 4. Inspect native .so ABIs, 16 KB ELF PT_LOAD alignment, and 16 KB ZIP offset alignment
 required_align = contracts["requiredElfPageAlignmentBytes"]

@@ -162,8 +162,34 @@ class ManagerSuperActivityToast extends Handler {
         if(viewGroup != null) {
 
             try {
+                // aplicatii.romanesti: Apply bottom/horizontal nav-bar & display-cutout insets on SDK 36+ (T08, F-3RD-03)
+                final int initL = toastView.getPaddingLeft();
+                final int initT = toastView.getPaddingTop();
+                final int initR = toastView.getPaddingRight();
+                final int initB = toastView.getPaddingBottom();
+                toastView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                    @Override
+                    public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets insets) {
+                        final android.graphics.Insets nav = insets.getInsetsIgnoringVisibility(
+                                android.view.WindowInsets.Type.navigationBars()
+                                        | android.view.WindowInsets.Type.displayCutout()
+                        );
+                        final android.graphics.Insets ime = insets.getInsets(
+                                android.view.WindowInsets.Type.ime()
+                        );
+                        final android.graphics.Insets safe = android.graphics.Insets.max(nav, ime);
+                        v.setPadding(
+                                initL + safe.left,
+                                initT,
+                                initR + safe.right,
+                                initB + safe.bottom
+                        );
+                        return insets;
+                    }
+                });
 
                 viewGroup.addView(toastView);
+                toastView.requestApplyInsets();
 
                 if(!superActivityToast.getShowImmediate()) {
 

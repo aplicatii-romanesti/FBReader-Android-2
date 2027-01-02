@@ -10,7 +10,7 @@ adrs: ["ADR-0005"]
 blocked_by: ["T06", "T07"]
 unblocks: ["T14", "T19"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T08] Implement Mandatory Edge-to-Edge & Display Cutout Safe Insets Across Reader & All Activities
@@ -68,7 +68,7 @@ On `minSdk = 36`, Android framework `android.view.WindowInsets`, `android.view.W
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] Zero deprecated `setSystemUiVisibility` / `FLAG_FULLSCREEN` / looper-less `new Handler()` calls remain in `FBReaderMolitfelnic` or `ImageViewActivity`.
-- [ ] Reader canvas, footer, popups, `BookInfo` buttons, `Bookmarks` tabs, `TOC`, `Library`, and `Preferences` respect `DisplayCutout` and `systemBars` insets across portrait and landscape.
-- [ ] All unit tests, lint, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T08-sdk36-edge-to-edge-and-cutout-insets.md` and `docs/tasks/README.md`.
+- [x] Zero deprecated `setSystemUiVisibility` / `FLAG_FULLSCREEN` / looper-less `new Handler()` calls remain in `FBReaderMolitfelnic` or `ImageViewActivity`.
+- [x] Reader canvas, footer, popups, `BookInfo` buttons, `Bookmarks` tabs, `TOC`, `Library`, and `Preferences` respect `DisplayCutout` and `systemBars` insets across portrait and landscape.
+- [x] All unit tests, lint, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T08-sdk36-edge-to-edge-and-cutout-insets.md` and `docs/tasks/README.md`.

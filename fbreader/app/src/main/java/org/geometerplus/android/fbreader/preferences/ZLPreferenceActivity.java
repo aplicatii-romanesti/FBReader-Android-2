@@ -137,6 +137,8 @@ abstract class ZLPreferenceActivity extends android.preference.PreferenceActivit
 		super.onCreate(bundle);
 
 		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.UncaughtExceptionHandler(this));
+		// aplicatii.romanesti: Apply bottom nav-bar/IME and horizontal display-cutout insets on SDK 36+ (T08)
+		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), false, true);
 
 		SQLiteCookieDatabase.init(this);
 

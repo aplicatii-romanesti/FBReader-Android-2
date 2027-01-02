@@ -19,15 +19,21 @@
 
 package org.geometerplus.zlibrary.core.util;
 
+import java.io.InputStream;
+import javax.xml.parsers.SAXParserFactory;
+
 import org.xml.sax.helpers.DefaultHandler;
-import android.util.Xml;
 
 import org.geometerplus.zlibrary.core.filesystem.ZLFile;
 
 public abstract class XmlUtil {
 	public static boolean parseQuietly(ZLFile file, DefaultHandler handler) {
-		try {
-			Xml.parse(file.getInputStream(), Xml.Encoding.UTF_8, handler);
+		try (InputStream stream = file.getInputStream()) {
+			// aplicatii.romanesti: Use standard SAXParserFactory instead of android.util.Xml.parse (ExpatParser)
+			// so XML resource parsing works cleanly on both Android ART and JVM/Robolectric unit tests.
+			final SAXParserFactory factory = SAXParserFactory.newInstance();
+			factory.setNamespaceAware(true);
+			factory.newSAXParser().parse(stream, handler);
 			return true;
 		} catch (Exception e) {
 			return false;

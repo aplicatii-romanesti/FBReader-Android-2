@@ -10,7 +10,7 @@ adrs: ["ADR-0004", "ADR-0002"]
 blocked_by: ["T01", "T03"]
 unblocks: ["T17"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T05] Fix `FBUtil.shareBook()` `FileUriExposedException` Crash via Scoped `FileProvider`
@@ -75,6 +75,6 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --allow-legacy-post-notifications`
 
 ## 5. Definition of Done
-- [ ] Sharing a book from `<filesDir>/Books/` produces a valid `content://<applicationId>.fileprovider/books/...` URI with read grant and passes under `StrictMode.detectFileUriExposure()`.
-- [ ] All unit tests, lint, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T05-share-book-fileprovider-fix.md` and `docs/tasks/README.md`.
+- [x] Sharing a book from `<filesDir>/Books/` produces a valid `content://<applicationId>.fileprovider/books/...` URI with read grant and passes under `StrictMode.detectFileUriExposure()`.
+- [x] All unit tests, lint, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T05-share-book-fileprovider-fix.md` and `docs/tasks/README.md`.

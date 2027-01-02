@@ -253,6 +253,7 @@ public class BookDownloaderService extends Service {
 		);
 	}
 
+	@android.annotation.SuppressLint("NotificationPermission")
 	private void startFileDownload(final String urlString, final File file, final String title) {
 		myDownloadingURLs.add(urlString);
 		sendDownloaderCallback();

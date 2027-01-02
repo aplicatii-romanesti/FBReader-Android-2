@@ -25,25 +25,25 @@
   },
   "T05": {
     "number": 10,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T05] Fix FBUtil.shareBook() FileUriExposedException Crash via Scoped FileProvider",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/10"
   },
   "T06": {
     "number": 11,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T06] Harden Manifest Permissions, Exported Intent Filters, Ghost Services & Broadcast Scoping",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/11"
   },
   "T07": {
     "number": 12,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T07] Implement Android 16+ Predictive Back Across Reader & Library Subtrees",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/12"
   },
   "T08": {
     "number": 13,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T08] Implement Mandatory Edge-to-Edge & Display Cutout Safe Insets Across Reader & All Activities",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/13"
   },
@@ -133,9 +133,33 @@
   },
   "T23": {
     "number": 34,
+    "state": "OPEN",
     "title": "[T23] Remove Legacy Hardware Support (DeviceType, Nook, YotaPhone, Trackball, Button Lights, Telephony & Ant Remnants)",
-    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/34",
-    "state": "OPEN"
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/34"
+  },
+  "T24": {
+    "number": 35,
+    "state": "OPEN",
+    "title": "[T24] Enable FULL Native Debug Symbols, Prune Stale 32-Bit .sym Intermediates & Preserve Release Mapping",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/35"
+  },
+  "T25": {
+    "number": 36,
+    "state": "OPEN",
+    "title": "[T25] Eliminate Zero-Output ZLLogger & JniEnvelope Allocation Overhead in Native Parsing",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/36"
+  },
+  "T26": {
+    "number": 37,
+    "state": "OPEN",
+    "title": "[T26] Harden Crash Reporting Pipeline, Multi-Process Handler & Zero-Permission Diagnostic Context",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/37"
+  },
+  "T27": {
+    "number": 38,
+    "state": "OPEN",
+    "title": "[T27] Fix Silent Exception Swallowing & Unstructured Logging in Core Data Paths",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/38"
   },
   "EPIC-0": {
     "number": 28,
@@ -145,7 +169,7 @@
   },
   "EPIC-1": {
     "number": 29,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[EPIC-1] Android 16+ (SDK 36+) P0 Runtime, UI & Security Fixes",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/29"
   },
@@ -172,5 +196,11 @@
     "state": "OPEN",
     "title": "[EPIC-5] Dead-Code & JAR Pruning, AndroidX UI Refresh & Reader/Library UX Backlog",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/33"
+  },
+  "EPIC-6": {
+    "number": 39,
+    "state": "OPEN",
+    "title": "[EPIC-6] Zero-Bloat Debugging Symbols, Native Logging Fast-Path & Crash Diagnostics",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/39"
   }
 }

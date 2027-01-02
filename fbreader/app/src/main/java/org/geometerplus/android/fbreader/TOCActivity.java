@@ -49,6 +49,8 @@ public class TOCActivity extends ListActivity {
 		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.UncaughtExceptionHandler(this));
 
 		requestWindowFeature(Window.FEATURE_NO_TITLE);
+		// aplicatii.romanesti: Apply SDK 36+ system-bar & display-cutout insets to TOC ListView (T08)
+		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), true, false);
 
 		final FBReaderApp fbreader = (FBReaderApp)ZLApplication.Instance();
 		final TOCTree root = fbreader.Model.TOCTree;

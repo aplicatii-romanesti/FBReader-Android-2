@@ -50,11 +50,13 @@
 		/>
 	</LinearLayout>
 	<ScrollView
+		android:id="@+id/book_info_scrollview"
 		android:layout_width="fill_parent"
 		android:layout_height="fill_parent"
 		android:layout_alignParentTop="true"
 		android:layout_above="@id/book_info_button_panel"
 		android:layout_marginBottom="4dip"
+		android:clipToPadding="false"
 	>
 		<LinearLayout
 			android:layout_width="fill_parent"

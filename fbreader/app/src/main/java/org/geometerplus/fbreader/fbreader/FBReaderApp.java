@@ -230,6 +230,7 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 				}
 				getViewWidget().repaint();
 				storePosition();
+				notifyBackStackChanged();
 			}
 		}
 	}
@@ -394,6 +395,29 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 		return bookmarks;
 	}
 
+	// aplicatii.romanesti: Non-mutating check mirroring jumpBack() for SDK 36+ Predictive Back state (T07)
+	public boolean canJumpBack() {
+		if (getTextView() != BookTextView) {
+			return true;
+		}
+
+		if (myJumpEndPosition == null || myJumpTimeStamp == null) {
+			return false;
+		}
+		// more than 2 minutes ago
+		if (myJumpTimeStamp.getTime() + 2 * 60 * 1000 < new Date().getTime()) {
+			return false;
+		}
+		if (!myJumpEndPosition.equals(BookTextView.getStartCursor())) {
+			return false;
+		}
+		if (Model == null || Model.Book == null) {
+			return false;
+		}
+
+		return !invisibleBookmarks().isEmpty();
+	}
+
 	public boolean jumpBack() {
 		try {
 			if (getTextView() != BookTextView) {
@@ -423,6 +447,7 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 		} finally {
 			myJumpEndPosition = null;
 			myJumpTimeStamp = null;
+			notifyBackStackChanged();
 		}
 	}
 

@@ -107,12 +107,17 @@ public abstract class AndroidNetworkContext extends ZLNetworkContext {
 		}
 	}
 
+	@android.annotation.SuppressLint("MissingPermission")
 	protected final NetworkInfo getActiveNetworkInfo() {
 		if (myConnectivityManager == null) {
 			myConnectivityManager =
 				(ConnectivityManager)getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
 		}
-		return myConnectivityManager != null ? myConnectivityManager.getActiveNetworkInfo() : null;
+		try {
+			return myConnectivityManager != null ? myConnectivityManager.getActiveNetworkInfo() : null;
+		} catch (SecurityException e) {
+			return null;
+		}
 	}
 
 	@Override

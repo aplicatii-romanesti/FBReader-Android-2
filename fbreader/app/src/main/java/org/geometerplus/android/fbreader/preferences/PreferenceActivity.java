@@ -743,12 +743,7 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 			this, cancelMenuScreen.Resource.getResource("backKeyAction"),
 			keyBindings.getOption(KeyEvent.KEYCODE_BACK, false), backKeyActions
 		));
-		final String[] backKeyLongPressActions =
-			{ ActionCode.EXIT, ActionCode.SHOW_CANCEL_MENU, FBReaderApp.NoAction };
-		cancelMenuScreen.addPreference(new ZLStringChoicePreference(
-			this, cancelMenuScreen.Resource.getResource("backKeyLongPressAction"),
-			keyBindings.getOption(KeyEvent.KEYCODE_BACK, true), backKeyLongPressActions
-		));
+		// aplicatii.romanesti: Removed obsolete backKeyLongPressAction; Android 16 gesture navigation has no long-press Back (T07)
 
 		//showTips -> disabled by aplicatii.romanesti
 //		final Screen tipsScreen = createPreferenceScreen("tips");

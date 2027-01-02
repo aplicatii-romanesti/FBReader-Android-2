@@ -20,8 +20,6 @@
 package org.geometerplus.android.fbreader.dict;
 
 import android.app.ListActivity;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
@@ -88,9 +86,12 @@ public class DictionaryNotInstalledActivity extends ListActivity {
 					installDictionary();
 					break;
 				case 1: // configure
-					startActivity(new Intent(
-						Intent.ACTION_VIEW, Uri.parse("fbreader-action:preferences#dictionary")
-					));
+					// aplicatii.romanesti: Use internal package-scoped PREFERENCES intent instead of removed fbreader-action:// scheme (T06)
+					startActivity(
+						org.geometerplus.android.fbreader.api.FBReaderIntents
+							.defaultInternalIntent(org.geometerplus.android.fbreader.api.FBReaderIntents.Action.PREFERENCES)
+							.putExtra("screen", "dictionary")
+					);
 					break;
 				case 2: // skip
 					break;

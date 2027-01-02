@@ -1,6 +1,6 @@
-# Master Task Execution Board & Agent Orchestration Guide (`T01`–`T23`)
+# Master Task Execution Board & Agent Orchestration Guide (`T01`–`T27`)
 
-This directory contains **23 self-contained, priority-ordered, agent-executable Task Specifications** covering **100% of the 68 granular findings** cataloged in [`docs/AUDIT_FINDINGS.md`](../AUDIT_FINDINGS.md) across **Epics 0 through 5** ([`docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`](../MODERNIZATION_AND_DECOUPLING_ROADMAP.md)).
+This directory contains **27 self-contained, priority-ordered, agent-executable Task Specifications** covering **100% of the 73 granular findings** cataloged in [`docs/AUDIT_FINDINGS.md`](../AUDIT_FINDINGS.md) across **Epics 0 through 6** ([`docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`](../MODERNIZATION_AND_DECOUPLING_ROADMAP.md)).
 
 Every task:
 1. Explains its **exact role in its Epic and the overarching project** (Android 16+ / `minSdk = 36` modernization + Clean Open-Source `FBReader-Android-2` core + zero-mutation white-label engine for 13 Google Play apps).
@@ -67,8 +67,16 @@ flowchart TD
         T20 --> T23
     end
 
+    subgraph Wave7["Wave 7 (Parallelizable Now): P1/P2 Zero-Bloat Observability, Symbols & Crash Diagnostics (Epic 6)"]
+        T24["T24 [P1]: FULL Native Debug Symbols, Prune 32-bit .sym & Archive mapping.txt"]
+        T25["T25 [P1]: Zero-Overhead ZLLogger & JniEnvelope Fast-Path"]
+        T26["T26 [P1]: Harden Crash Reporting, App Handler & ApplicationExitInfo"]
+        T27["T27 [P2]: Fix Silent Catches & Unstructured Core Logging"]
+    end
+
     T02 --> T09
-    T03 --> T05 & T06 & T07 & T08
+    T02 --> T25
+    T03 --> T05 & T06 & T07 & T08 & T24 & T25 & T26 & T27
     T06 --> T07 & T08
     T07 & T08 & T13 --> T14
     T16 --> T18
@@ -77,7 +85,7 @@ flowchart TD
 
 ---
 
-## 2. Priority-Ordered Master Task Backlog (`T01`–`T23`)
+## 2. Priority-Ordered Master Task Backlog (`T01`–`T27`)
 
 | Order | Task | Priority | Epic | Regime | Findings Resolved | Blocked By | Status | GitHub Issue |
 | :---: | :--- | :---: | :---: | :---: | :--- | :--- | :---: | :---: |
@@ -85,10 +93,10 @@ flowchart TD
 | 2 | [`T02-gitignore-manifest-and-build-hygiene.md`](T02-gitignore-manifest-and-build-hygiene.md) | **P0** | Epic 0 | `molitfelnic` | `F-BLD-01`, `F-BLD-04`, `F-BLD-05`, `F-MAN-02`, `F-MAN-03`, `F-3RD-02` | `T01` | `DONE` | [#7](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/7) |
 | 3 | [`T03-sdk36-baseline-and-64bit-abis.md`](T03-sdk36-baseline-and-64bit-abis.md) | **P0** | Epic 0 | `molitfelnic` | `F-BLD-02`, `F-NAT-01` | `T01` | `DONE` | [#8](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/8) |
 | 4 | [`T04-fix-release-orchestration-scripts.md`](T04-fix-release-orchestration-scripts.md) | **P0** | Epic 0 | `molitfelnic` | `F-SCR-01`, `F-SCR-02`, `F-SCR-03` | `T01` | `DONE` | [#9](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/9) |
-| 5 | [`T05-share-book-fileprovider-fix.md`](T05-share-book-fileprovider-fix.md) | **P0** | Epic 1 | `molitfelnic` | `F-SDK-03` | `T01`, `T03` | `TODO` | [#10](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/10) |
-| 6 | [`T06-ipc-manifest-and-ghost-service-hardening.md`](T06-ipc-manifest-and-ghost-service-hardening.md) | **P0** | Epic 1 | `molitfelnic` | `F-MAN-01`, `F-MAN-04`, `F-IPC-01`, `F-IPC-02`, `F-IPC-03` | `T01`, `T03` | `TODO` | [#11](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/11) |
-| 7 | [`T07-sdk36-predictive-back-navigation.md`](T07-sdk36-predictive-back-navigation.md) | **P0** | Epic 1 | `molitfelnic` | `F-SDK-01` | `T06` | `TODO` | [#12](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/12) |
-| 8 | [`T08-sdk36-edge-to-edge-and-cutout-insets.md`](T08-sdk36-edge-to-edge-and-cutout-insets.md) | **P0** | Epic 1 | `molitfelnic` | `F-SDK-02`, `F-SDK-06`, `F-3RD-03` | `T06`, `T07` | `TODO` | [#13](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/13) |
+| 5 | [`T05-share-book-fileprovider-fix.md`](T05-share-book-fileprovider-fix.md) | **P0** | Epic 1 | `molitfelnic` | `F-SDK-03` | `T01`, `T03` | `DONE` | [#10](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/10) |
+| 6 | [`T06-ipc-manifest-and-ghost-service-hardening.md`](T06-ipc-manifest-and-ghost-service-hardening.md) | **P0** | Epic 1 | `molitfelnic` | `F-MAN-01`, `F-MAN-04`, `F-IPC-01`, `F-IPC-02`, `F-IPC-03` | `T01`, `T03` | `DONE` | [#11](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/11) |
+| 7 | [`T07-sdk36-predictive-back-navigation.md`](T07-sdk36-predictive-back-navigation.md) | **P0** | Epic 1 | `molitfelnic` | `F-SDK-01` | `T06` | `DONE` | [#12](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/12) |
+| 8 | [`T08-sdk36-edge-to-edge-and-cutout-insets.md`](T08-sdk36-edge-to-edge-and-cutout-insets.md) | **P0** | Epic 1 | `molitfelnic` | `F-SDK-02`, `F-SDK-06`, `F-3RD-03` | `T06`, `T07` | `DONE` | [#13](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/13) |
 | 9 | [`T09-upgrade-libexpat-and-xml-security.md`](T09-upgrade-libexpat-and-xml-security.md) | **P1** | Epic 2 | `molitfelnic` | `F-NAT-02` | `T02`, `T03` | `TODO` | [#14](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/14) |
 | 10 | [`T10-harden-cpp-parsers-and-compiler-flags.md`](T10-harden-cpp-parsers-and-compiler-flags.md) | **P1** | Epic 2 | `molitfelnic` | `F-NAT-03`, `F-NAT-04`, `F-NAT-05`, `F-NAT-08` | `T02`, `T03` | `TODO` | [#15](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/15) |
 | 11 | [`T11-jni-utf16-strings-and-ref-lifecycle.md`](T11-jni-utf16-strings-and-ref-lifecycle.md) | **P1** | Epic 2 | `molitfelnic` | `F-NAT-07` | `T02`, `T03` | `TODO` | [#16](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/16) |
@@ -104,6 +112,10 @@ flowchart TD
 | 21 | [`T21-modernize-deprecated-ui-components.md`](T21-modernize-deprecated-ui-components.md) | **P2** | Epic 5 | Clean Core + `-Pbrand` | `F-UI-01..05`, `F-3RD-02`, `F-3RD-03` | `T20` | `TODO` | [#26](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/26) |
 | 22 | [`T22-reader-and-library-ux-enhancements.md`](T22-reader-and-library-ux-enhancements.md) | **P3** | Epic 5 | Clean Core + `-Pbrand` | `F-UX-01`, `F-UX-02`, `F-UX-03`, `F-UX-04` | `T21` | `TODO` | [#27](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/27) |
 | 23 | [`T23-remove-legacy-hardware-and-ant-remnants.md`](T23-remove-legacy-hardware-and-ant-remnants.md) | **P2** | Epic 5 | Clean Core + `-Pbrand` | `F-HW-01..06` | `T20` | `TODO` | [#34](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/34) |
+| 24 | [`T24-full-native-debug-symbols-and-symbol-hygiene.md`](T24-full-native-debug-symbols-and-symbol-hygiene.md) | **P1** | Epic 6 | `molitfelnic` | `F-OBS-01` | `T01`, `T03` | `TODO` | [#35](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/35) |
+| 25 | [`T25-zero-overhead-native-logging-fastpath.md`](T25-zero-overhead-native-logging-fastpath.md) | **P1** | Epic 6 | `molitfelnic` | `F-OBS-02` | `T02`, `T03` | `TODO` | [#36](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/36) |
+| 26 | [`T26-harden-crash-reporting-and-diagnostics.md`](T26-harden-crash-reporting-and-diagnostics.md) | **P1** | Epic 6 | `molitfelnic` | `F-OBS-03`, `F-OBS-05` | `T01`, `T03` | `TODO` | [#37](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/37) |
+| 27 | [`T27-fix-silent-catches-and-unstructured-logs.md`](T27-fix-silent-catches-and-unstructured-logs.md) | **P2** | Epic 6 | `molitfelnic` | `F-OBS-04` | `T01`, `T03` | `TODO` | [#38](https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/38) |
 
 ---
 
@@ -112,7 +124,7 @@ flowchart TD
 Once authenticated with GitHub CLI (`gh auth login`), run:
 
 ```bash
-# Preview labels, 6 Epic Milestones, 6 Epic Tracking Issues, and 23 Task Issues without network writes:
+# Preview labels, 7 Epic Milestones, 7 Epic Tracking Issues, and 27 Task Issues without network writes:
 bash scripts/github/sync_github_issues.sh --dry-run
 
 # Create/sync all labels, milestones, and issues on aplicatii-romanesti/FBReader-Android-2 (idempotent):

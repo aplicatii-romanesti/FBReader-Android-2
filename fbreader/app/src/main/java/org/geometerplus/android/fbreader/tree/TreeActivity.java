@@ -27,6 +27,8 @@ import android.app.ListActivity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.*;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.geometerplus.android.util.UIMessageUtil;
 import org.geometerplus.android.util.UIUtil;
@@ -52,11 +54,24 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 	private final List<FBTree.Key> myHistory =
 		Collections.synchronizedList(new ArrayList<FBTree.Key>());
 
+	// aplicatii.romanesti: Dynamic SDK 36+ Predictive Back callback registered only while myHistory is non-empty (T07)
+	private boolean myBackCallbackRegistered = false;
+	private final OnBackInvokedCallback myBackInvokedCallback = new OnBackInvokedCallback() {
+		@Override
+		public void onBackInvoked() {
+			if (!navigateUpInTree()) {
+				finish();
+			}
+		}
+	};
+
 	@Override
 	protected void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
 		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.library.UncaughtExceptionHandler(this));
-		requestWindowFeature(Window.FEATURE_INDETERMINATE_PROGRESS);
+		// aplicatii.romanesti: Apply bottom nav-bar/IME and horizontal display-cutout insets on SDK 36+ (T08)
+		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), false, true);
+		updateBackInvokedCallbackState();
 	}
 
 	@Override
@@ -67,6 +82,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 
 	@Override
 	protected void onDestroy() {
+		unregisterBackInvokedCallback();
 		ImageSynchronizer.clear();
 
 		super.onDestroy();
@@ -101,22 +117,61 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 		return false;
 	}
 
+	protected boolean navigateUpInTree() {
+		FBTree parent = null;
+		synchronized (myHistory) {
+			while (parent == null && !myHistory.isEmpty()) {
+				parent = getTreeByKey(myHistory.remove(myHistory.size() - 1));
+			}
+		}
+		if (parent == null && myCurrentTree != null) {
+			parent = myCurrentTree.Parent;
+		}
+		if (parent != null && !isTreeInvisible(parent)) {
+			openTree(parent, myCurrentTree, false);
+			updateBackInvokedCallbackState();
+			return true;
+		}
+		updateBackInvokedCallbackState();
+		return false;
+	}
+
+	protected void updateBackInvokedCallbackState() {
+		if (isDestroyed()) {
+			unregisterBackInvokedCallback();
+			return;
+		}
+		final boolean shouldIntercept;
+		synchronized (myHistory) {
+			shouldIntercept = !myHistory.isEmpty();
+		}
+		if (shouldIntercept && !myBackCallbackRegistered) {
+			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+				OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+				myBackInvokedCallback
+			);
+			myBackCallbackRegistered = true;
+		} else if (!shouldIntercept && myBackCallbackRegistered) {
+			unregisterBackInvokedCallback();
+		}
+	}
+
+	private void unregisterBackInvokedCallback() {
+		if (myBackCallbackRegistered) {
+			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(myBackInvokedCallback);
+			myBackCallbackRegistered = false;
+		}
+	}
+
+	boolean isBackCallbackRegistered() {
+		return myBackCallbackRegistered;
+	}
+
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
-		if (keyCode == KeyEvent.KEYCODE_BACK) {
-			FBTree parent = null;
-			synchronized (myHistory) {
-				while (parent == null && !myHistory.isEmpty()) {
-					parent = getTreeByKey(myHistory.remove(myHistory.size() - 1));
-				}
-			}
-			if (parent == null && myCurrentTree != null) {
-				parent = myCurrentTree.Parent;
-			}
-			if (parent != null && !isTreeInvisible(parent)) {
-				openTree(parent, myCurrentTree, false);
-				return true;
-			}
+		// aplicatii.romanesti: Support hardware keyboard Escape without double-firing OnBackInvokedCallback on KEYCODE_BACK (T07)
+		if (keyCode == KeyEvent.KEYCODE_ESCAPE && navigateUpInTree()) {
+			return true;
 		}
 
 		return super.onKeyDown(keyCode, event);
@@ -131,6 +186,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 		runOnUiThread(new Runnable() {
 			public void run() {
 				myHistory.clear();
+				updateBackInvokedCallbackState();
 			}
 		});
 	}
@@ -203,6 +259,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 		if (history != null) {
 			myHistory.addAll(history);
 		}
+		updateBackInvokedCallbackState();
 		onCurrentTreeChanged();
 	}
 
@@ -213,6 +270,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 				if (storeInHistory && !myCurrentKey.equals(tree.getUniqueKey())) {
 					myHistory.add(myCurrentKey);
 				}
+				updateBackInvokedCallbackState();
 				onNewIntent(new Intent(this, getClass())
 					.setAction(OPEN_TREE_ACTION)
 					.putExtra(TREE_KEY_KEY, tree.getUniqueKey())

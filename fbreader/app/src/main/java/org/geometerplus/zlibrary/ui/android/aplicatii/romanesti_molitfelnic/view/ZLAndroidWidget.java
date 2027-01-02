@@ -48,6 +48,8 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 	private final BitmapManagerImpl myBitmapManager = new BitmapManagerImpl(this);
 	private Bitmap myFooterBitmap;
 	private final SystemInfo mySystemInfo;
+	// aplicatii.romanesti: Safe area insets (display cutouts + visible system bars) for edge-to-edge reader rendering (T08)
+	private Insets mySafeAreaInsets = Insets.NONE;
 
 	public ZLAndroidWidget(Context context, AttributeSet attrs, int defStyle) {
 		super(context, attrs, defStyle);
@@ -73,6 +75,33 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 		setFocusableInTouchMode(true);
 		setDrawingCacheEnabled(false);
 		setOnLongClickListener(this);
+	}
+
+	public Insets getSafeAreaInsets() {
+		return mySafeAreaInsets;
+	}
+
+	public void setSafeAreaInsets(Insets insets) {
+		final Insets normalized = insets != null ? insets : Insets.NONE;
+		if (normalized.equals(mySafeAreaInsets)) {
+			return;
+		}
+		mySafeAreaInsets = normalized;
+		final ZLApplication app = ZLApplication.Instance();
+		if (app instanceof org.geometerplus.fbreader.fbreader.FBReaderApp) {
+			final org.geometerplus.fbreader.fbreader.FBReaderApp reader =
+				(org.geometerplus.fbreader.fbreader.FBReaderApp)app;
+			reader.BookTextView.setSafeAreaInsets(
+				normalized.left, normalized.top, normalized.right, normalized.bottom
+			);
+			reader.FootnoteView.setSafeAreaInsets(
+				normalized.left, normalized.top, normalized.right, normalized.bottom
+			);
+			reader.clearTextCaches();
+		}
+		myFooterBitmap = null;
+		reset();
+		repaint();
 	}
 
 	@Override
@@ -263,13 +292,18 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 			return;
 		}
 
+		final int footerBitmapHeight = footer.getHeight() + mySafeAreaInsets.bottom;
+		if (getWidth() <= 0 || footerBitmapHeight <= 0) {
+			return;
+		}
+
 		if (myFooterBitmap != null &&
 			(myFooterBitmap.getWidth() != getWidth() ||
-			 myFooterBitmap.getHeight() != footer.getHeight())) {
+			 myFooterBitmap.getHeight() != footerBitmapHeight)) {
 			myFooterBitmap = null;
 		}
 		if (myFooterBitmap == null) {
-			myFooterBitmap = Bitmap.createBitmap(getWidth(), footer.getHeight(), Bitmap.Config.RGB_565);
+			myFooterBitmap = Bitmap.createBitmap(getWidth(), footerBitmapHeight, Bitmap.Config.RGB_565);
 		}
 		final ZLAndroidPaintContext context = new ZLAndroidPaintContext(
 			mySystemInfo,
@@ -278,14 +312,14 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 				getWidth(),
 				getHeight(),
 				getWidth(),
-				footer.getHeight(),
+				footerBitmapHeight,
 				0,
 				getMainAreaHeight()
 			),
 			view.isScrollbarShown() ? getVerticalScrollbarWidth() : 0
 		);
 		footer.paint(context);
-		final int voffset = getHeight() - footer.getHeight();
+		final int voffset = getHeight() - footerBitmapHeight;
 		if (animator != null) {
 			animator.drawFooterBitmap(canvas, myFooterBitmap, voffset);
 		} else {
@@ -474,6 +508,10 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
+		// aplicatii.romanesti: KEYCODE_BACK is handled via SDK 36+ OnBackInvokedDispatcher in FBReaderMolitfelnic (T07)
+		if (keyCode == KeyEvent.KEYCODE_BACK) {
+			return false;
+		}
 		final ZLApplication application = ZLApplication.Instance();
 		final ZLKeyBindings bindings = application.keyBindings();
 
@@ -500,6 +538,9 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 
 	@Override
 	public boolean onKeyUp(int keyCode, KeyEvent event) {
+		if (keyCode == KeyEvent.KEYCODE_BACK) {
+			return false;
+		}
 		if (myKeyUnderTracking != -1) {
 			if (myKeyUnderTracking == keyCode) {
 				final boolean longPress = System.currentTimeMillis() >
@@ -561,7 +602,9 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 
 	private int getMainAreaHeight() {
 		final ZLView.FooterArea footer = ZLApplication.Instance().getCurrentView().getFooterArea();
-		return footer != null ? getHeight() - footer.getHeight() : getHeight();
+		return footer != null
+			? Math.max(1, getHeight() - footer.getHeight() - mySafeAreaInsets.bottom)
+			: getHeight();
 	}
 
 	@Override
@@ -570,6 +613,7 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 	}
 
 	@Override
+	@android.annotation.SuppressLint("GetContentDescriptionOverride")
 	public String getContentDescription() {
 		return AutoTextSnippet.textFromView(
 			(ZLTextView)ZLApplication.Instance().getCurrentView(), 150

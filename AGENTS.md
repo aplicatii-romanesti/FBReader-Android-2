@@ -89,11 +89,11 @@ Defined centrally in root `build.gradle` (`allprojects.project.ext`) and `gradle
 
 ### D. Android 13–16+ (`SDK 36+`) Platform & Play Store Contract Rules
 When touching Intents, Receivers, UI Windows, or Manifest components:
-- Internal intents & broadcasts MUST set `.setPackage(FBReaderIntents.DEFAULT_PACKAGE)` (note: `SQLiteConfig` and `ApiServerImplementation` are queued for fix in Epic 1.4).
+- Internal intents & broadcasts MUST set `.setPackage(FBReaderIntents.DEFAULT_PACKAGE)` (enforced in `SQLiteConfig`, `ApiServerImplementation`, `LibraryService`, and `FBReaderIntents.internalIntent(...)`).
 - Dynamic `Context.registerReceiver(...)` calls MUST specify `Context.RECEIVER_NOT_EXPORTED` (or `RECEIVER_EXPORTED` only if truly required).
 - Every `<activity>`, `<service>`, `<receiver>`, `<provider>` in `AndroidManifest.xml` with an `<intent-filter>` MUST declare `android:exported`.
-- `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE`, `INTERNET`, and `WAKE_LOCK` permissions are intentionally disabled (zero-permission privacy posture, `ADR-0004`) — use `FileProvider` for outbound sharing and SAF (`ACTION_OPEN_DOCUMENT`) for user book/image import.
-- **SDK 36+ Mandatory Compliance (`Epic 1`)**: `targetSdk >= 36` enforces Predictive Back (`OnBackInvokedCallback` / `OnBackPressedDispatcher`), mandatory Edge-to-Edge + `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` (`WindowInsets`), and ignores `screenOrientation` locks on screens `>= 600dp`.
+- `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE`, `INTERNET`, `WAKE_LOCK`, and `POST_NOTIFICATIONS` permissions are intentionally disabled (strict zero-permission privacy posture, `ADR-0004`) — use scoped `FileProvider` (`${applicationId}.fileprovider`) for outbound sharing and SAF (`ACTION_OPEN_DOCUMENT`) for user book/image import.
+- **SDK 36+ Mandatory Compliance (`Epic 1`, `DONE`)**: `targetSdk >= 36` enforces Predictive Back (`OnBackInvokedCallback` in `TreeActivity` & `FBReaderMolitfelnic`), mandatory Edge-to-Edge + `LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` (`WindowInsetsUtil` + `ZLAndroidWidget`/`FBView` safe insets), and ignores `screenOrientation` locks on screens `>= 600dp`.
 - **13-App Play Store Contracts (`ADR-0006`)**: When decoupling Clean OSS Core from `aplicatii.romanesti` white-label variants, preserve exact `applicationId`, exported `MAIN`/`LAUNCHER` component FQN (`<activity-alias>` for the 12 `FBReader<Camel>` apps; direct `FBReader` for `BibliotecaOrtodoxa_bibliotecaortodoxa`), and `<provider>` authorities (`docs/HISTORY_AND_DIVERGENCE.md` §4).
 
 ---
@@ -145,6 +145,6 @@ See `docs/ARCHITECTURE.md` for the full Mermaid module graph, multi-process arch
 - **Automated Tests & Verification Gates (`ADR-0009`)**: Validate every change by:
   1. Checking IDE inspections (`analyze_file`) on modified files.
   2. Running JVM/Robolectric unit tests (`:util:testDebugUnitTest :common:testDebugUnitTest :app:testFatDebugUnitTest`).
-  3. Building `:app:assembleFatDebug` and verifying binary Play Store contracts (`bash scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --check-repo-hygiene` — omit `--allow-legacy-post-notifications` after `T06`).
+  3. Building `:app:assembleFatDebug` and verifying binary Play Store contracts (`bash scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --check-repo-hygiene`).
   4. Running `bash scripts/test_build_scripts.sh` when touching `scripts/` or `molitfelnic_to_any_app_res/`.
 - **Minimal, Scoped Diffs**: This is a large legacy codebase with multi-process state and C++ JNI hooks. Avoid broad unsolicited refactors; keep changes surgical and verified.

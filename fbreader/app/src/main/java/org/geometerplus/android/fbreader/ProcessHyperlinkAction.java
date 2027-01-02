@@ -170,6 +170,16 @@ class ProcessHyperlinkAction extends FBAndroidAction {
 	}
 
 	private void openInBrowser(final String url) {
+		// aplicatii.romanesti: Dispatch internal fbreader-action: links in-process instead of via exported manifest filter (ADR-0004, T06)
+		if (url != null && url.startsWith("fbreader-action:")) {
+			final Uri data = Uri.parse(url);
+			BaseActivity.runOnUiThread(new Runnable() {
+				public void run() {
+					Reader.runAction(data.getEncodedSchemeSpecificPart(), data.getFragment());
+				}
+			});
+			return;
+		}
 		final Intent intent = new Intent(Intent.ACTION_VIEW);
 		final boolean externalUrl;
 		if (BookDownloader.acceptsUri(Uri.parse(url), null)) {
@@ -182,14 +192,12 @@ class ProcessHyperlinkAction extends FBAndroidAction {
 		final NetworkLibrary nLibrary = NetworkLibrary.Instance(Paths.systemInfo(BaseActivity));
 		new Thread(new Runnable() {
 			public void run() {
-				if (!url.startsWith("fbreader-action:")) {
-					try {
-						nLibrary.initialize(new ActivityNetworkContext(BaseActivity));
-					} catch (ZLNetworkException e) {
-						e.printStackTrace();
-						UIMessageUtil.showMessageText(BaseActivity, e.getMessage());
-						return;
-					}
+				try {
+					nLibrary.initialize(new ActivityNetworkContext(BaseActivity));
+				} catch (ZLNetworkException e) {
+					e.printStackTrace();
+					UIMessageUtil.showMessageText(BaseActivity, e.getMessage());
+					return;
 				}
 				intent.setData(Util.rewriteUri(Uri.parse(nLibrary.rewriteUrl(url, externalUrl))));
 				BaseActivity.runOnUiThread(new Runnable() {

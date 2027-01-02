@@ -47,7 +47,11 @@ abstract class PopupPanel extends ZLApplication.PopupPanel {
 	@Override
 	protected void show_() {
 		if (myActivity != null) {
+			final boolean created = (myWindow == null);
 			createControlPanel(myActivity, myRoot);
+			if (created && myWindow != null) {
+				org.geometerplus.android.util.WindowInsetsUtil.applyBottomOverlayPadding(myWindow);
+			}
 		}
 		if (myWindow != null) {
 			myWindow.show();

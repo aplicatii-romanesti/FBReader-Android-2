@@ -31,6 +31,8 @@ import android.os.*;
 import android.util.Log;
 import android.view.*;
 import android.widget.RelativeLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.geometerplus.zlibrary.core.application.ZLApplicationWindow;
 import org.geometerplus.zlibrary.core.filesystem.ZLFile;
@@ -61,15 +63,13 @@ import org.geometerplus.fbreader.tips.TipsManager;
 import org.geometerplus.android.fbreader.api.*;
 import org.geometerplus.android.fbreader.dict.DictionaryUtil;
 import org.geometerplus.android.fbreader.formatPlugin.PluginUtil;
-import org.geometerplus.android.fbreader.httpd.DataService;
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
-import org.geometerplus.android.fbreader.sync.SyncOperations;
 import org.geometerplus.android.fbreader.tips.TipsActivity;
 
 import org.geometerplus.android.util.*;
+import org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic.view.ZLAndroidWidget;
 import org.nicolae.search_molitfelnic.LocalLibrarySearchActivity;
 
-import static android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
 public final class FBReaderMolitfelnic extends FBReaderMainActivity implements ZLApplicationWindow {
 	public static final int RESULT_DO_NOTHING = RESULT_FIRST_USER;
 	public static final int RESULT_REPAINT = RESULT_FIRST_USER + 1;
@@ -96,15 +96,24 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 	private volatile boolean myShowStatusBarFlag;
 	private String myMenuLanguage;
 
-	final DataService.Connection DataConnection = new DataService.Connection();
-	//aplicatii.romanesti - TODO - try to remove above network connection requirement
+	// aplicatii.romanesti: Removed ghost DataService.Connection (DataService disabled in manifest, T06)
 
 	volatile boolean IsPaused = false;
-	private volatile long myResumeTimestamp;
 	volatile Runnable OnResumeAction = null;
 
 	private Intent myCancelIntent = null;
 	private Intent myOpenBookIntent = null;
+
+	// aplicatii.romanesti: Dynamic SDK 36+ Predictive Back callback for reader popups, jumpBack, and cancel menu (T07)
+	private boolean myBackCallbackRegistered = false;
+	private final OnBackInvokedCallback myBackInvokedCallback = new OnBackInvokedCallback() {
+		@Override
+		public void onBackInvoked() {
+			if (!handleReaderBackInvoked()) {
+				finish();
+			}
+		}
+	};
 
 	private final FBReaderApp.Notifier myNotifier = new AppNotifier(this);
 
@@ -207,11 +216,7 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 	protected void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
 
-		bindService(
-			new Intent(this, DataService.class),
-			DataConnection,
-			DataService.BIND_AUTO_CREATE
-		);
+		// aplicatii.romanesti: Removed ghost DataService bindService() call (T06)
 
 		final Config config = Config.Instance();
 		config.runOnConnect(new Runnable() {
@@ -256,29 +261,20 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 		myFBReaderApp.initWindow();
 
 		myFBReaderApp.setExternalFileOpener(new ExternalFileOpener(this));
-		getWindow().setFlags(
-			WindowManager.LayoutParams.FLAG_FULLSCREEN,
-			myShowStatusBarFlag ? 0 : WindowManager.LayoutParams.FLAG_FULLSCREEN
-		);
-        //aplicatii.romanesti
-        if (Build.VERSION.SDK_INT >= 19) {  // (SDK 19 - 4.4 kitkat)
-            getWindow().getDecorView().setSystemUiVisibility(
-                //int uiOptions = myShowStatusBarFlag ? 0 : View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
-                myShowStatusBarFlag ? 0 :
-                // Enables regular immersive mode.
-                // For "lean back" mode, remove SYSTEM_UI_FLAG_IMMERSIVE.
-                // Or for "sticky immersive," replace it with SYSTEM_UI_FLAG_IMMERSIVE_STICKY (SDK 19 - 4.4 kitkat)
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-                // Set the content to appear under the system bars so that the
-                // content doesn't resize when the system bars hide and show.
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                // Hide the nav bar and status bar
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_FULLSCREEN);
-        }
-        //end aplicatii.romanesti
+		// aplicatii.romanesti: Modern SDK 36+ edge-to-edge, WindowInsetsController & DisplayCutout safe insets (ADR-0005, T08)
+		WindowInsetsUtil.configureSystemBars(getWindow(), !myShowStatusBarFlag);
+		myRootView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+			@Override
+			public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+				if (myMainView instanceof ZLAndroidWidget) {
+					((ZLAndroidWidget)myMainView).setSafeAreaInsets(
+						WindowInsetsUtil.computeReaderSafeInsets(insets, !myShowStatusBarFlag)
+					);
+				}
+				return insets;
+			}
+		});
+		WindowInsetsUtil.requestApplyInsetsWhenAttached(myRootView);
 		if (myFBReaderApp.getPopupById(TextSearchPopup.ID) == null) {
 			new TextSearchPopup(myFBReaderApp);
 		}
@@ -327,6 +323,8 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 			myFBReaderApp.addAction(ActionCode.SET_SCREEN_ORIENTATION_REVERSE_PORTRAIT, new SetScreenOrientationAction(this, myFBReaderApp, ZLibrary.SCREEN_ORIENTATION_REVERSE_PORTRAIT));
 			myFBReaderApp.addAction(ActionCode.SET_SCREEN_ORIENTATION_REVERSE_LANDSCAPE, new SetScreenOrientationAction(this, myFBReaderApp, ZLibrary.SCREEN_ORIENTATION_REVERSE_LANDSCAPE));
 		}
+
+		updateBackInvokedCallbackState();
 		myFBReaderApp.addAction(ActionCode.OPEN_WEB_HELP, new OpenWebHelpAction(this, myFBReaderApp));
 		myFBReaderApp.addAction(ActionCode.INSTALL_PLUGINS, new InstallPluginsAction(this, myFBReaderApp));
 
@@ -384,9 +382,6 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 
 		if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
 			super.onNewIntent(intent);
-		} else if (Intent.ACTION_VIEW.equals(action)
-				   && data != null && "fbreader-action".equals(data.getScheme())) {
-			myFBReaderApp.runAction(data.getEncodedSchemeSpecificPart(), data.getFragment());
 		} else if (Intent.ACTION_VIEW.equals(action) || FBReaderIntents.Action.VIEW.equals(action)) {
 			myOpenBookIntent = intent;
 			if (myFBReaderApp.Model == null && myFBReaderApp.ExternalBook != null) {
@@ -503,36 +498,10 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 			getZLibrary().BatteryLevelToTurnScreenOffOption.getValue() <
 			myMainView.getBatteryLevel()
 		);
-		//aplicatii.romanesti //navigation
-        if (hasFocus) {
-            if (Build.VERSION.SDK_INT >= 19) {  // (SDK 19 - 4.4 kitkat)
-                // https://stackoverflow.com/questions/1520887/how-to-pause-sleep-thread-or-process-in-android
-                // TODO: verify memory leak as per this link
-                Handler handler = new Handler();
-                handler.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        getWindow().getDecorView().setSystemUiVisibility(
-                            //int uiOptions = myShowStatusBarFlag ? 0 : View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
-                            myShowStatusBarFlag ? 0 :
-                            // Enables regular immersive mode.
-                            // For "lean back" mode, remove SYSTEM_UI_FLAG_IMMERSIVE.
-                            // Or for "sticky immersive," replace it with SYSTEM_UI_FLAG_IMMERSIVE_STICKY (SDK 19 - 4.4 kitkat)
-                            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-                            // Set the content to appear under the system bars so that the
-                            // content doesn't resize when the system bars hide and show.
-                            View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-                            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-                            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                            // Hide the nav bar and status bar
-                            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                            View.SYSTEM_UI_FLAG_FULLSCREEN);
-                    }
-                    //end aplicatii.romanesti
-                }, 2500);
-            }
-        }
-        //aplicatii.romanesti end nav
+		// aplicatii.romanesti: Re-apply WindowInsetsController bars cleanly on focus gain without leaking Handler callbacks (T08)
+		if (hasFocus) {
+			WindowInsetsUtil.configureSystemBars(getWindow(), !myShowStatusBarFlag);
+		}
 	}
 
 	private void initPluginActions() {
@@ -589,8 +558,6 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 		myStartTimer = true;
 		Config.Instance().runOnConnect(new Runnable() {
 			public void run() {
-				SyncOperations.enableSync(FBReaderMolitfelnic.this, myFBReaderApp.SyncOptions);
-
 				final int brightnessLevel =
 					getZLibrary().ScreenBrightnessLevelOption.getValue();
 				if (brightnessLevel != 0) {
@@ -605,25 +572,24 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 				getCollection().bindToService(FBReaderMolitfelnic.this, new Runnable() {
 					public void run() {
 						final BookModel model = myFBReaderApp.Model;
-						if (model == null || model.Book == null) {
-							return;
+						if (model != null && model.Book != null) {
+							onPreferencesUpdate(myFBReaderApp.Collection.getBookById(model.Book.getId()));
 						}
-						onPreferencesUpdate(myFBReaderApp.Collection.getBookById(model.Book.getId()));
+						onBackStackChanged();
 					}
 				});
+				onBackStackChanged();
 			}
 		});
 
-		registerReceiver(myBatteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED), RECEIVER_EXPORTED);
+		// aplicatii.romanesti: Use RECEIVER_NOT_EXPORTED for system sticky ACTION_BATTERY_CHANGED and drop dead sync receiver (T06)
+		registerReceiver(myBatteryInfoReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED), RECEIVER_NOT_EXPORTED);
 		IsPaused = false;
-		myResumeTimestamp = System.currentTimeMillis();
 		if (OnResumeAction != null) {
 			final Runnable action = OnResumeAction;
 			OnResumeAction = null;
 			action.run();
 		}
-
-		registerReceiver(mySyncUpdateReceiver, new IntentFilter(FBReaderIntents.Event.SYNC_UPDATED), RECEIVER_EXPORTED);
 
 		SetScreenOrientationAction.setOrientation(this, getZLibrary().getOrientationOption().getValue());
 		if (myCancelIntent != null) {
@@ -676,18 +642,13 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 		}
 
 		PopupPanel.restoreVisibilities(myFBReaderApp);
+		updateBackInvokedCallbackState();
 		ApiServerImplementation.sendEvent(this, ApiListener.EVENT_READ_MODE_OPENED);
 	}
 
 	@Override
 	protected void onPause() {
-		SyncOperations.quickSync(this, myFBReaderApp.SyncOptions);
-
 		IsPaused = true;
-		try {
-			unregisterReceiver(mySyncUpdateReceiver);
-		} catch (IllegalArgumentException e) {
-		}
 
 		try {
 			unregisterReceiver(myBatteryInfoReceiver);
@@ -714,9 +675,9 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 
 	@Override
 	protected void onDestroy() {
+		unregisterBackInvokedCallback();
 		BundledBooksSyncManager.onActivityDestroyed(this);
 		getCollection().unbind();
-		unbindService(DataConnection);
 		super.onDestroy();
 	}
 
@@ -919,18 +880,110 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 	}
 
 	private void setStatusBarVisible(boolean visible) {
-		final ZLAndroidLibrary zlibrary = getZLibrary();
 		if (DeviceType.Instance() != DeviceType.KINDLE_FIRE_1ST_GENERATION && !myShowStatusBarFlag) {
-			if (visible) {
-				getWindow().addFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
-			} else {
-				getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
-			}
+			WindowInsetsUtil.configureSystemBars(getWindow(), !visible);
 		}
 	}
 
 	@Override
+	public void onBackStackChanged() {
+		if (Looper.myLooper() == Looper.getMainLooper()) {
+			updateBackInvokedCallbackState();
+		} else {
+			runOnUiThread(new Runnable() {
+				@Override
+				public void run() {
+					updateBackInvokedCallbackState();
+				}
+			});
+		}
+	}
+
+	boolean shouldInterceptBack() {
+		if (myFBReaderApp == null) {
+			return false;
+		}
+		if (myFBReaderApp.getActivePopup() != null) {
+			return true;
+		}
+		if (myFBReaderApp.canJumpBack()) {
+			return true;
+		}
+		final String backAction = myFBReaderApp.keyBindings().getBinding(KeyEvent.KEYCODE_BACK, false);
+		if (backAction == null || ActionCode.EXIT.equals(backAction) || FBReaderApp.NoAction.equals(backAction)) {
+			return false;
+		}
+		if (ActionCode.SHOW_CANCEL_MENU.equals(backAction)) {
+			return myFBReaderApp.hasCancelActions();
+		}
+		return true;
+	}
+
+	boolean handleReaderBackInvoked() {
+		if (myFBReaderApp == null) {
+			return false;
+		}
+		if (myFBReaderApp.getActivePopup() != null) {
+			myFBReaderApp.hideActivePopup();
+			updateBackInvokedCallbackState();
+			return true;
+		}
+		if (myFBReaderApp.canJumpBack() && myFBReaderApp.jumpBack()) {
+			updateBackInvokedCallbackState();
+			return true;
+		}
+		final String backAction = myFBReaderApp.keyBindings().getBinding(KeyEvent.KEYCODE_BACK, false);
+		if (backAction == null || ActionCode.EXIT.equals(backAction) || FBReaderApp.NoAction.equals(backAction)) {
+			updateBackInvokedCallbackState();
+			return false;
+		}
+		if (ActionCode.SHOW_CANCEL_MENU.equals(backAction)) {
+			if (myFBReaderApp.hasCancelActions()) {
+				myFBReaderApp.runAction(ActionCode.SHOW_CANCEL_MENU);
+				return true;
+			}
+			updateBackInvokedCallbackState();
+			return false;
+		}
+		myFBReaderApp.runAction(backAction);
+		updateBackInvokedCallbackState();
+		return true;
+	}
+
+	void updateBackInvokedCallbackState() {
+		if (isDestroyed()) {
+			unregisterBackInvokedCallback();
+			return;
+		}
+		final boolean shouldIntercept = shouldInterceptBack();
+		if (shouldIntercept && !myBackCallbackRegistered) {
+			getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+				OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+				myBackInvokedCallback
+			);
+			myBackCallbackRegistered = true;
+		} else if (!shouldIntercept && myBackCallbackRegistered) {
+			unregisterBackInvokedCallback();
+		}
+	}
+
+	private void unregisterBackInvokedCallback() {
+		if (myBackCallbackRegistered) {
+			getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(myBackInvokedCallback);
+			myBackCallbackRegistered = false;
+		}
+	}
+
+	boolean isBackCallbackRegistered() {
+		return myBackCallbackRegistered;
+	}
+
+	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
+		// aplicatii.romanesti: Support hardware keyboard Escape without double-firing OnBackInvokedCallback (T07)
+		if (keyCode == KeyEvent.KEYCODE_ESCAPE && shouldInterceptBack() && handleReaderBackInvoked()) {
+			return true;
+		}
 		return (myMainView != null && myMainView.onKeyDown(keyCode, event)) || super.onKeyDown(keyCode, event);
 	}
 
@@ -1094,18 +1147,6 @@ public final class FBReaderMolitfelnic extends FBReaderMainActivity implements Z
 			}
 		});
 	}
-
-	private BroadcastReceiver mySyncUpdateReceiver = new BroadcastReceiver() {
-		public void onReceive(Context context, Intent intent) {
-			getCollection().bindToService(FBReaderMolitfelnic.this, new Runnable() {
-				public void run() {
-					myFBReaderApp.useSyncInfo(
-						myResumeTimestamp + 10 * 1000 > System.currentTimeMillis(), myNotifier
-					);
-				}
-			});
-		}
-	};
 
 	public void outlineRegion(ZLTextRegion.Soul soul) {
 		myFBReaderApp.getTextView().outlineRegion(soul);

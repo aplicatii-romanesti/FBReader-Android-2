@@ -102,6 +102,7 @@ final class NavigationPopup extends ZLApplication.PopupPanel {
 
 		activity.getLayoutInflater().inflate(R.layout.navigation_panel, root);
 		myWindow = (NavigationWindow)root.findViewById(R.id.navigation_panel);
+		org.geometerplus.android.util.WindowInsetsUtil.applyBottomOverlayPadding(myWindow);
 
 		final SeekBar slider = (SeekBar)myWindow.findViewById(R.id.navigation_slider);
 		final TextView text = (TextView)myWindow.findViewById(R.id.navigation_text);

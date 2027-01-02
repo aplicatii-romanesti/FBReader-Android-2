@@ -36,3 +36,4 @@ fbreader/app/src/main/assets/data/SDCard/
 .externalNativeBuild
 *.log
 .cxx
+fbreader/app/fat/
