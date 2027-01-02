@@ -23,6 +23,7 @@
 
 #include <JavaEncodingConverter.h>
 
+// aplicatii.romanesti: promote cached JNI references to GlobalRefs, null-check encoding, and check exceptions (T11 / F-NAT-07)
 class JavaEncodingConverter : public ZLEncodingConverter {
 
 private:
@@ -50,10 +51,18 @@ bool JavaEncodingConverterProvider::providesConverter(const std::string &encodin
 		return false;
 	}
 	JNIEnv *env = AndroidUtil::getEnv();
+	if (env == nullptr) {
+		return false;
+	}
 	jobject collection = AndroidUtil::StaticMethod_JavaEncodingCollection_Instance->call();
+	if (collection == nullptr) {
+		return false;
+	}
 	jstring encodingName = AndroidUtil::createJavaString(env, encoding);
 	jboolean result = AndroidUtil::Method_JavaEncodingCollection_providesConverterFor->call(collection, encodingName);
-	env->DeleteLocalRef(encodingName);
+	if (encodingName != nullptr) {
+		env->DeleteLocalRef(encodingName);
+	}
 	env->DeleteLocalRef(collection);
 	return result != 0;
 }
@@ -62,57 +71,146 @@ shared_ptr<ZLEncodingConverter> JavaEncodingConverterProvider::createConverter(c
 	return new JavaEncodingConverter(encoding);
 }
 
-JavaEncodingConverter::JavaEncodingConverter(const std::string &encoding) {
+JavaEncodingConverter::JavaEncodingConverter(const std::string &encoding) :
+	myJavaConverter(nullptr),
+	myBufferLength(0),
+	myInBuffer(nullptr),
+	myOutBuffer(nullptr),
+	myCppOutBuffer(nullptr) {
 	JNIEnv *env = AndroidUtil::getEnv();
+	if (env == nullptr) {
+		return;
+	}
 	jobject collection = AndroidUtil::StaticMethod_JavaEncodingCollection_Instance->call();
+	if (collection == nullptr) {
+		return;
+	}
 	jstring encodingName = AndroidUtil::createJavaString(env, encoding);
 	jobject javaEncoding = AndroidUtil::Method_JavaEncodingCollection_getEncoding->call(collection, encodingName);
-	myJavaConverter = AndroidUtil::Method_Encoding_createConverter->call(javaEncoding);
-	env->DeleteLocalRef(javaEncoding);
-	env->DeleteLocalRef(encodingName);
+	if (javaEncoding != nullptr) {
+		jobject localConverter = AndroidUtil::Method_Encoding_createConverter->call(javaEncoding);
+		if (localConverter != nullptr) {
+			myJavaConverter = env->NewGlobalRef(localConverter);
+			env->DeleteLocalRef(localConverter);
+		}
+		env->DeleteLocalRef(javaEncoding);
+	}
+	if (encodingName != nullptr) {
+		env->DeleteLocalRef(encodingName);
+	}
 	env->DeleteLocalRef(collection);
 
+	if (myJavaConverter == nullptr) {
+		return;
+	}
+
 	myBufferLength = 32768;
-	myInBuffer = env->NewByteArray(myBufferLength);
-	myOutBuffer = env->NewCharArray(myBufferLength);
-	myCppOutBuffer = new jchar[myBufferLength];
+	jbyteArray localIn = env->NewByteArray(myBufferLength);
+	jcharArray localOut = env->NewCharArray(myBufferLength);
+	if (localIn != nullptr && localOut != nullptr && !env->ExceptionCheck()) {
+		myInBuffer = reinterpret_cast<jbyteArray>(env->NewGlobalRef(localIn));
+		myOutBuffer = reinterpret_cast<jcharArray>(env->NewGlobalRef(localOut));
+		myCppOutBuffer = new jchar[myBufferLength];
+	} else {
+		if (env->ExceptionCheck()) {
+			env->ExceptionClear();
+		}
+		myBufferLength = 0;
+	}
+	if (localIn != nullptr) {
+		env->DeleteLocalRef(localIn);
+	}
+	if (localOut != nullptr) {
+		env->DeleteLocalRef(localOut);
+	}
 }
 
 JavaEncodingConverter::~JavaEncodingConverter() {
 	JNIEnv *env = AndroidUtil::getEnv();
 	delete[] myCppOutBuffer;
-	env->DeleteLocalRef(myOutBuffer);
-	env->DeleteLocalRef(myInBuffer);
-	env->DeleteLocalRef(myJavaConverter);
+	if (env != nullptr) {
+		if (myOutBuffer != nullptr) {
+			env->DeleteGlobalRef(myOutBuffer);
+		}
+		if (myInBuffer != nullptr) {
+			env->DeleteGlobalRef(myInBuffer);
+		}
+		if (myJavaConverter != nullptr) {
+			env->DeleteGlobalRef(myJavaConverter);
+		}
+	}
 }
 
 std::string JavaEncodingConverter::name() const {
 	JNIEnv *env = AndroidUtil::getEnv();
+	if (env == nullptr || myJavaConverter == nullptr) {
+		return std::string();
+	}
 	jstring javaName = (jstring)AndroidUtil::Field_EncodingConverter_Name->value(myJavaConverter);
 	const std::string result = AndroidUtil::fromJavaString(env, javaName);
-	env->DeleteLocalRef(javaName);
+	if (javaName != nullptr) {
+		env->DeleteLocalRef(javaName);
+	}
 	return result;
 }
 
 void JavaEncodingConverter::convert(std::string &dst, const char *srcStart, const char *srcEnd) {
 	JNIEnv *env = AndroidUtil::getEnv();
-	const int srcLen = srcEnd - srcStart;
-	if (srcLen > myBufferLength) {
+	if (env == nullptr || myJavaConverter == nullptr || srcEnd <= srcStart) {
+		return;
+	}
+	const int srcLen = static_cast<int>(srcEnd - srcStart);
+	if (srcLen > myBufferLength || myInBuffer == nullptr || myOutBuffer == nullptr || myCppOutBuffer == nullptr) {
 		delete[] myCppOutBuffer;
-		env->DeleteLocalRef(myOutBuffer);
-		env->DeleteLocalRef(myInBuffer);
+		myCppOutBuffer = nullptr;
+		if (myOutBuffer != nullptr) {
+			env->DeleteGlobalRef(myOutBuffer);
+			myOutBuffer = nullptr;
+		}
+		if (myInBuffer != nullptr) {
+			env->DeleteGlobalRef(myInBuffer);
+			myInBuffer = nullptr;
+		}
 		myBufferLength = srcLen;
-		myInBuffer = env->NewByteArray(myBufferLength);
-		myOutBuffer = env->NewCharArray(myBufferLength);
+		jbyteArray localIn = env->NewByteArray(myBufferLength);
+		jcharArray localOut = env->NewCharArray(myBufferLength);
+		if (localIn == nullptr || localOut == nullptr || env->ExceptionCheck()) {
+			if (env->ExceptionCheck()) {
+				env->ExceptionClear();
+			}
+			if (localIn != nullptr) env->DeleteLocalRef(localIn);
+			if (localOut != nullptr) env->DeleteLocalRef(localOut);
+			myBufferLength = 0;
+			return;
+		}
+		myInBuffer = reinterpret_cast<jbyteArray>(env->NewGlobalRef(localIn));
+		myOutBuffer = reinterpret_cast<jcharArray>(env->NewGlobalRef(localOut));
+		env->DeleteLocalRef(localIn);
+		env->DeleteLocalRef(localOut);
 		myCppOutBuffer = new jchar[myBufferLength];
 	}
 
-	env->SetByteArrayRegion(myInBuffer, 0, srcLen, (jbyte*)srcStart);
+	env->SetByteArrayRegion(myInBuffer, 0, srcLen, reinterpret_cast<const jbyte*>(srcStart));
+	if (env->ExceptionCheck()) {
+		env->ExceptionClear();
+		return;
+	}
 	const jint decodedCount = AndroidUtil::Method_EncodingConverter_convert->call(
 		myJavaConverter, myInBuffer, 0, srcLen, myOutBuffer
 	);
-	dst.reserve(dst.length() + decodedCount * 3);
+	if (env->ExceptionCheck()) {
+		env->ExceptionClear();
+		return;
+	}
+	if (decodedCount <= 0 || decodedCount > myBufferLength) {
+		return;
+	}
+	dst.reserve(dst.length() + static_cast<std::size_t>(decodedCount) * 3);
 	env->GetCharArrayRegion(myOutBuffer, 0, decodedCount, myCppOutBuffer);
+	if (env->ExceptionCheck()) {
+		env->ExceptionClear();
+		return;
+	}
 	const jchar *end = myCppOutBuffer + decodedCount;
 	char buffer[3];
 	for (const jchar *ptr = myCppOutBuffer; ptr < end; ++ptr) {
@@ -121,14 +219,19 @@ void JavaEncodingConverter::convert(std::string &dst, const char *srcStart, cons
 }
 
 void JavaEncodingConverter::reset() {
-	AndroidUtil::Method_EncodingConverter_reset->call(myJavaConverter);
+	if (myJavaConverter != nullptr) {
+		AndroidUtil::Method_EncodingConverter_reset->call(myJavaConverter);
+	}
 }
 
 bool JavaEncodingConverter::fillTable(int *map) {
+	if (myJavaConverter == nullptr) {
+		return false;
+	}
 	char in;
 	std::string out;
 	for (int i = 0; i < 256; ++i) {
-		in = i;
+		in = static_cast<char>(i);
 		convert(out, &in, (&in)+1);
 		reset();
 		if (out.size() != 0) {

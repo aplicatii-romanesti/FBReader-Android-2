@@ -1,6 +1,6 @@
 # ADR-0008: Native C++/JNI Hardening, `libexpat` Upgrade, and R8 Shrinking
 
-- **Status**: Proposed
+- **Status**: Accepted (Implemented in Epic 2: T09–T13)
 - **Date**: 2026-12-31
 - **Related Commits**: `607e13180`, `005f9121f`, `a4569a7e5`
 - **Related Docs**: [`proguard.cfg`](../../proguard.cfg), [`docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`](../MODERNIZATION_AND_DECOUPLING_ROADMAP.md)

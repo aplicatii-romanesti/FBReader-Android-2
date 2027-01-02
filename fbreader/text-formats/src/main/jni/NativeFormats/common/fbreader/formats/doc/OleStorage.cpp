@@ -23,6 +23,7 @@
 #include "OleUtil.h"
 
 #include <cstring>
+#include <vector>
 
 const std::size_t OleStorage::BBD_BLOCK_SIZE = 512;
 
@@ -66,8 +67,19 @@ bool OleStorage::init(shared_ptr<ZLInputStream> stream, std::size_t streamSize) 
 		clear();
 		return false;
 	}
-	mySectorSize = 1 << OleUtil::getU2Bytes(oleBuf, 0x1e); //offset for value of big sector size
-	myShortSectorSize = 1 << OleUtil::getU2Bytes(oleBuf, 0x20); //offset for value of small sector size
+	// aplicatii.romanesti: validate MS-CFB sector shifts before shifting to prevent UB & stack overflows (T10 / F-NAT-03)
+	const unsigned int sectorShift = OleUtil::getU2Bytes(oleBuf, 0x1e); //offset for value of big sector size
+	const unsigned int miniSectorShift = OleUtil::getU2Bytes(oleBuf, 0x20); //offset for value of small sector size
+	if ((sectorShift != 9 && sectorShift != 12) || miniSectorShift != 6 || miniSectorShift >= sectorShift) {
+		clear();
+		return false;
+	}
+	mySectorSize = 1u << sectorShift;
+	myShortSectorSize = 1u << miniSectorShift;
+	if (mySectorSize < 128 || myShortSectorSize == 0) {
+		clear();
+		return false;
+	}
 
 	if (readDIFAT(oleBuf) && readBBD(oleBuf) && readSBD(oleBuf) && readProperties(oleBuf) && readAllEntries()) {
 		return true;
@@ -86,18 +98,26 @@ bool OleStorage::readDIFAT(char *oleBuf) {
 	}
 
 	//for files > 6.78 mb we need read additional DIFAT fields
+	if (difatSectorNumbers < 0) {
+		return false;
+	}
+	const std::size_t maxSectors = myStreamSize / mySectorSize;
+	std::vector<char> buffer(mySectorSize);
 	for (int i = 0; difatBlock > 0 && i < difatSectorNumbers; ++i) {
+		if (static_cast<std::size_t>(difatBlock) >= maxSectors || static_cast<std::size_t>(i) >= maxSectors) {
+			ZLLogger::Instance().println("DocPlugin", "Bad DIFAT sector index!");
+			return false;
+		}
 		ZLLogger::Instance().println("DocPlugin", "Read additional data for DIFAT");
-		char buffer[mySectorSize];
-		myInputStream->seek(BBD_BLOCK_SIZE + difatBlock * mySectorSize, true);
-		if (myInputStream->read(buffer, mySectorSize) != mySectorSize) {
+		myInputStream->seek(BBD_BLOCK_SIZE + static_cast<std::size_t>(difatBlock) * mySectorSize, true);
+		if (myInputStream->read(buffer.data(), mySectorSize) != mySectorSize) {
 			ZLLogger::Instance().println("DocPlugin", "Error read DIFAT!");
 			return false;
 		}
 		for (unsigned int j = 0; j < (mySectorSize - 4); j += 4) {
-			myDIFAT.push_back(OleUtil::get4Bytes(buffer, j));
+			myDIFAT.push_back(OleUtil::get4Bytes(buffer.data(), j));
 		}
-		difatBlock = OleUtil::get4Bytes(buffer, mySectorSize - 4); //next DIFAT block is pointed at the end of the sector
+		difatBlock = OleUtil::get4Bytes(buffer.data(), mySectorSize - 4); //next DIFAT block is pointed at the end of the sector
 	}
 
 	//removing unusable DIFAT links
@@ -109,7 +129,7 @@ bool OleStorage::readDIFAT(char *oleBuf) {
 }
 
 bool OleStorage::readBBD(char *oleBuf) {
-	char buffer[mySectorSize];
+	std::vector<char> buffer(mySectorSize);
 	unsigned int bbdNumberBlocks = OleUtil::getU4Bytes(oleBuf, 0x2c); //number of big blocks
 
 	if (myDIFAT.size() < bbdNumberBlocks) {
@@ -118,19 +138,20 @@ bool OleStorage::readBBD(char *oleBuf) {
 		return false;
 	}
 
+	const std::size_t maxSectors = myStreamSize / mySectorSize;
 	for (unsigned int i = 0; i < bbdNumberBlocks; ++i) {
-		int bbdSector = myDIFAT.at(i);
-		if (bbdSector >= (int)(myStreamSize / mySectorSize) || bbdSector < 0) {
+		int bbdSector = myDIFAT[i];
+		if (bbdSector < 0 || static_cast<std::size_t>(bbdSector) >= maxSectors) {
 			ZLLogger::Instance().println("DocPlugin", "Bad BBD entry!");
 			return false;
 		}
-		myInputStream->seek(BBD_BLOCK_SIZE + bbdSector * mySectorSize, true);
-		if (myInputStream->read(buffer, mySectorSize) != mySectorSize) {
+		myInputStream->seek(BBD_BLOCK_SIZE + static_cast<std::size_t>(bbdSector) * mySectorSize, true);
+		if (myInputStream->read(buffer.data(), mySectorSize) != mySectorSize) {
 			ZLLogger::Instance().println("DocPlugin", "Error during reading BBD!");
 			return false;
 		}
 		for (unsigned int j = 0; j < mySectorSize; j += 4) {
-			myBBD.push_back(OleUtil::get4Bytes(buffer, j));
+			myBBD.push_back(OleUtil::get4Bytes(buffer.data(), j));
 		}
 	}
 	return true;
@@ -140,30 +161,35 @@ bool OleStorage::readSBD(char *oleBuf) {
 	int sbdCur = OleUtil::get4Bytes(oleBuf, 0x3c); //address of first small sector
 	int sbdCount = OleUtil::get4Bytes(oleBuf, 0x40); //count of small sectors
 
-	if (sbdCur <= 0) {
+	if (sbdCur <= 0 || sbdCount <= 0) {
 		ZLLogger::Instance().println("DocPlugin", "There's no SBD, don't read it");
 		return true;
 	}
 
-	char buffer[mySectorSize];
-	for (int i = 0; i < sbdCount; ++i) {
+	const std::size_t maxSectors = myStreamSize / mySectorSize;
+	std::vector<char> buffer(mySectorSize);
+	for (int i = 0; i < sbdCount && static_cast<std::size_t>(i) <= myBBD.size(); ++i) {
 		if (i != 0) {
 			if (sbdCur < 0 || (unsigned int)sbdCur >= myBBD.size()) {
 				ZLLogger::Instance().println("DocPlugin", "error during parsing SBD");
 				return false;
 			}
-			sbdCur = myBBD.at(sbdCur);
+			sbdCur = myBBD[sbdCur];
 		}
 		if (sbdCur <= 0) {
 			break;
 		}
-		myInputStream->seek(BBD_BLOCK_SIZE + sbdCur * mySectorSize, true);
-		if (myInputStream->read(buffer, mySectorSize) != mySectorSize) {
+		if (static_cast<std::size_t>(sbdCur) >= maxSectors) {
+			ZLLogger::Instance().println("DocPlugin", "SBD sector out of stream range");
+			return false;
+		}
+		myInputStream->seek(BBD_BLOCK_SIZE + static_cast<std::size_t>(sbdCur) * mySectorSize, true);
+		if (myInputStream->read(buffer.data(), mySectorSize) != mySectorSize) {
 			ZLLogger::Instance().println("DocPlugin", "reading error during parsing SBD");
 			return false;
 		}
 		for (unsigned int j = 0; j < mySectorSize; j += 4) {
-			mySBD.push_back(OleUtil::get4Bytes(buffer, j));
+			mySBD.push_back(OleUtil::get4Bytes(buffer.data(), j));
 		}
 
 	}
@@ -172,26 +198,32 @@ bool OleStorage::readSBD(char *oleBuf) {
 
 bool OleStorage::readProperties(char *oleBuf) {
 	int propCur = OleUtil::get4Bytes(oleBuf, 0x30); //offset for address of sector with first property
-	if (propCur < 0) {
+	const std::size_t maxSectors = myStreamSize / mySectorSize;
+	if (propCur < 0 || static_cast<std::size_t>(propCur) >= maxSectors) {
 		ZLLogger::Instance().println("DocPlugin", "Wrong first directory sector location");
 		return false;
 	}
 
-	char buffer[mySectorSize];
+	std::vector<char> buffer(mySectorSize);
+	std::size_t visited = 0;
 	do {
-		myInputStream->seek(BBD_BLOCK_SIZE + propCur * mySectorSize, true);
-		if (myInputStream->read(buffer, mySectorSize) != mySectorSize) {
+		if (visited++ > myBBD.size() + 1) {
+			ZLLogger::Instance().println("DocPlugin", "Cycle detected in OLE directory chain");
+			return false;
+		}
+		myInputStream->seek(BBD_BLOCK_SIZE + static_cast<std::size_t>(propCur) * mySectorSize, true);
+		if (myInputStream->read(buffer.data(), mySectorSize) != mySectorSize) {
 			ZLLogger::Instance().println("DocPlugin", "Error during reading properties");
 			return false;
 		}
 		for (unsigned int j = 0; j < mySectorSize; j += 128) {
-			myProperties.push_back(std::string(buffer + j, 128));
+			myProperties.push_back(std::string(buffer.data() + j, 128));
 		}
 		if (propCur < 0 || (std::size_t)propCur >= myBBD.size()) {
 			break;
 		}
-		propCur = myBBD.at(propCur);
-	} while (propCur >= 0 && propCur < (int)(myStreamSize / mySectorSize));
+		propCur = myBBD[propCur];
+	} while (propCur >= 0 && static_cast<std::size_t>(propCur) < maxSectors);
 	return true;
 }
 

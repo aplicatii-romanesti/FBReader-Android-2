@@ -190,7 +190,49 @@ with zipfile.ZipFile(apk_path, "r") as zf:
         leaked_32 = sorted(found_abis & forbidden_32)
         if leaked_32:
             failures.append(f"Forbidden 32-bit ABIs present in APK: {leaked_32}")
-    print(f"  native ABIs={sorted(found_abis)} (64-bit ELF & 16KB alignment checked on {sum(1 for z in so_entries if z.filename.split('/')[1] in required_64)} libs)")
+    expected_so_names = {"libLineBreak-v2.so", "libNativeFormats-v4.so"}
+    retired_so_names = {"libDeflatingDecompressor-v3.so"}
+    import shutil, tempfile
+    readelf_bin = shutil.which("readelf")
+    for abi in sorted(required_64 & found_abis):
+        abi_sos = {zi.filename.split("/")[-1] for zi in so_entries if zi.filename.startswith(f"lib/{abi}/")}
+        leaked_retired = sorted(abi_sos & retired_so_names)
+        if leaked_retired:
+            failures.append(f"Retired native library still packaged in {abi}: {leaked_retired}")
+        missing_expected = sorted(expected_so_names - abi_sos)
+        if missing_expected:
+            failures.append(f"Missing expected native library in {abi}: {missing_expected}")
+        if readelf_bin:
+            for so_name, required_syms, forbidden_syms in [
+                (
+                    "libNativeFormats-v4.so",
+                    ["JNI_OnLoad", "Java_org_geometerplus_fbreader_formats_NativeFormatPlugin_readModelNative"],
+                    ["XML_Parse"],
+                ),
+                (
+                    "libLineBreak-v2.so",
+                    ["Java_org_vimgadgets_linebreak_LineBreaker_setLineBreaksForCharArray"],
+                    ["set_linebreaks_utf16"],
+                ),
+            ]:
+                if so_name not in abi_sos:
+                    continue
+                with tempfile.NamedTemporaryFile(suffix=".so") as tmp_so:
+                    tmp_so.write(zf.read(f"lib/{abi}/{so_name}"))
+                    tmp_so.flush()
+                    dynsym = run_cmd([readelf_bin, "-Ws", "--dyn-syms", tmp_so.name])
+                exported = set()
+                for line in dynsym.splitlines():
+                    cols = line.split()
+                    if len(cols) >= 8 and cols[4] in ("GLOBAL", "WEAK") and cols[6] != "UND":
+                        exported.add(cols[7].split("@")[0])
+                for sym in required_syms:
+                    if sym not in exported:
+                        failures.append(f"{abi}/{so_name}: required JNI symbol '{sym}' missing from .dynsym")
+                for sym in forbidden_syms:
+                    if sym in exported:
+                        failures.append(f"{abi}/{so_name}: internal symbol '{sym}' leaked into .dynsym (check -fvisibility=hidden)")
+    print(f"  native ABIs={sorted(found_abis)} (64-bit ELF, 16KB alignment & .dynsym visibility checked on {sum(1 for z in so_entries if z.filename.split('/')[1] in required_64)} libs)")
 
 # 5. Optional repo hygiene checks (used by T02+)
 if check_repo_hygiene:

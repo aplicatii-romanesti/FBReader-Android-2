@@ -10,7 +10,7 @@ adrs: ["ADR-0008"]
 blocked_by: ["T02", "T03"]
 unblocks: ["T13", "T17"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T10] Harden C++ Format Parsers (`OleStorage`, `HuffDecompressor`, `LineBreaker`) & Compiler Flags
@@ -61,7 +61,7 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] Zero VLAs remain in C++ (`-Werror=vla` passes cleanly under `-std=c++17`).
-- [ ] `OleStorage`, `HuffDecompressor`, and `LineBreaker` validate all untrusted offsets/lengths/pointers.
-- [ ] Hidden symbol visibility shrinks `.dynsym` tables while preserving all `Java_*` / `JNI_OnLoad` exports and 16 KB ELF alignment.
-- [ ] Task marked `DONE` in `docs/tasks/T10-harden-cpp-parsers-and-compiler-flags.md` and `docs/tasks/README.md`.
+- [x] Zero VLAs remain in C++ (`-Werror=vla` passes cleanly under `-std=c++17`).
+- [x] `OleStorage`, `HuffDecompressor`, and `LineBreaker` validate all untrusted offsets/lengths/pointers.
+- [x] Hidden symbol visibility shrinks `.dynsym` tables while preserving all `Java_*` / `JNI_OnLoad` exports and 16 KB ELF alignment.
+- [x] Task marked `DONE` in `docs/tasks/T10-harden-cpp-parsers-and-compiler-flags.md` and `docs/tasks/README.md`.

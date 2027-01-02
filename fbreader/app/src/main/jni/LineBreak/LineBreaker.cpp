@@ -21,18 +21,61 @@
 
 #include "liblinebreak-2.0/linebreak.h"
 
-extern "C"
-void Java_org_vimgadgets_linebreak_LineBreaker_init(JNIEnv *env, jobject thiz) {
-	init_linebreak();
+namespace {
+void throwIllegalArgument(JNIEnv *env, const char *message) {
+	jclass exClass = env->FindClass("java/lang/IllegalArgumentException");
+	if (exClass != nullptr) {
+		env->ThrowNew(exClass, message);
+		env->DeleteLocalRef(exClass);
+	}
+}
 }
 
 extern "C"
-void Java_org_vimgadgets_linebreak_LineBreaker_setLineBreaksForCharArray(JNIEnv *env, jobject thiz, jcharArray data, jint offset, jint length, jstring lang, jbyteArray breaks) {
-	jchar* dataArray = env->GetCharArrayElements(data, 0);
-	jbyte* breaksArray = env->GetByteArrayElements(breaks, 0);
-	const char *langArray = (lang != 0) ? env->GetStringUTFChars(lang, 0) : 0;
+JNIEXPORT void JNICALL Java_org_vimgadgets_linebreak_LineBreaker_init(JNIEnv *env, jobject thiz) {
+	(void)env;
+	(void)thiz;
+	init_linebreak();
+}
 
-	set_linebreaks_utf16(dataArray + offset, length, langArray, (char*)breaksArray);
+// aplicatii.romanesti: hardened JNI bounds, null-checks, JNI_ABORT release, and JNIEXPORT visibility (T10 / F-NAT-05 / F-NAT-08)
+extern "C"
+JNIEXPORT void JNICALL Java_org_vimgadgets_linebreak_LineBreaker_setLineBreaksForCharArray(JNIEnv *env, jobject thiz, jcharArray data, jint offset, jint length, jstring lang, jbyteArray breaks) {
+	(void)thiz;
+	if (data == nullptr || breaks == nullptr || offset < 0 || length < 0) {
+		throwIllegalArgument(env, "Invalid null array or negative range in setLineBreaksForCharArray");
+		return;
+	}
+	if (length == 0) {
+		return;
+	}
+	const jsize dataLen = env->GetArrayLength(data);
+	const jsize breaksLen = env->GetArrayLength(breaks);
+	if (offset > dataLen - length || breaksLen < length) {
+		throwIllegalArgument(env, "Array bounds exceeded in setLineBreaksForCharArray");
+		return;
+	}
+
+	jchar* dataArray = env->GetCharArrayElements(data, nullptr);
+	if (dataArray == nullptr) {
+		return;
+	}
+	jbyte* breaksArray = env->GetByteArrayElements(breaks, nullptr);
+	if (breaksArray == nullptr) {
+		env->ReleaseCharArrayElements(data, dataArray, JNI_ABORT);
+		return;
+	}
+	const char *langArray = nullptr;
+	if (lang != nullptr) {
+		langArray = env->GetStringUTFChars(lang, nullptr);
+		if (langArray == nullptr) {
+			env->ReleaseByteArrayElements(breaks, breaksArray, JNI_ABORT);
+			env->ReleaseCharArrayElements(data, dataArray, JNI_ABORT);
+			return;
+		}
+	}
+
+	set_linebreaks_utf16(dataArray + offset, static_cast<size_t>(length), langArray, reinterpret_cast<char*>(breaksArray));
 	const jchar* start = dataArray + offset;
 	const jchar* end = start + length;
 	for (const jchar* ptr = start; ptr < end; ++ptr) {
@@ -41,24 +84,53 @@ void Java_org_vimgadgets_linebreak_LineBreaker_setLineBreaksForCharArray(JNIEnv 
 		}
 	}
 
-	if (lang != 0) {
-  	env->ReleaseStringUTFChars(lang, langArray);
+	if (langArray != nullptr) {
+		env->ReleaseStringUTFChars(lang, langArray);
 	}
 	env->ReleaseByteArrayElements(breaks, breaksArray, 0);
-	env->ReleaseCharArrayElements(data, dataArray, 0);
+	env->ReleaseCharArrayElements(data, dataArray, JNI_ABORT);
 }
 
 extern "C"
-void Java_org_vimgadgets_linebreak_LineBreaker_setLineBreaksForString(JNIEnv *env, jobject thiz, jstring data, jstring lang, jbyteArray breaks) {
-	const jchar* dataArray = env->GetStringChars(data, 0);
-	jbyte* breaksArray = env->GetByteArrayElements(breaks, 0);
-	const size_t len = env->GetStringLength(data);
-	const char *langArray = (lang != 0) ? env->GetStringUTFChars(lang, 0) : 0;
+JNIEXPORT void JNICALL Java_org_vimgadgets_linebreak_LineBreaker_setLineBreaksForString(JNIEnv *env, jobject thiz, jstring data, jstring lang, jbyteArray breaks) {
+	(void)thiz;
+	if (data == nullptr || breaks == nullptr) {
+		throwIllegalArgument(env, "Invalid null string or breaks array in setLineBreaksForString");
+		return;
+	}
+	const jsize len = env->GetStringLength(data);
+	if (len <= 0) {
+		return;
+	}
+	const jsize breaksLen = env->GetArrayLength(breaks);
+	if (breaksLen < len) {
+		throwIllegalArgument(env, "Breaks array smaller than string length in setLineBreaksForString");
+		return;
+	}
 
-	set_linebreaks_utf16(dataArray, len, langArray, (char*)breaksArray);
+	const jchar* dataArray = env->GetStringChars(data, nullptr);
+	if (dataArray == nullptr) {
+		return;
+	}
+	jbyte* breaksArray = env->GetByteArrayElements(breaks, nullptr);
+	if (breaksArray == nullptr) {
+		env->ReleaseStringChars(data, dataArray);
+		return;
+	}
+	const char *langArray = nullptr;
+	if (lang != nullptr) {
+		langArray = env->GetStringUTFChars(lang, nullptr);
+		if (langArray == nullptr) {
+			env->ReleaseByteArrayElements(breaks, breaksArray, JNI_ABORT);
+			env->ReleaseStringChars(data, dataArray);
+			return;
+		}
+	}
 
-	if (lang != 0) {
-  	env->ReleaseStringUTFChars(lang, langArray);
+	set_linebreaks_utf16(dataArray, static_cast<size_t>(len), langArray, reinterpret_cast<char*>(breaksArray));
+
+	if (langArray != nullptr) {
+		env->ReleaseStringUTFChars(lang, langArray);
 	}
 	env->ReleaseByteArrayElements(breaks, breaksArray, 0);
 	env->ReleaseStringChars(data, dataArray);

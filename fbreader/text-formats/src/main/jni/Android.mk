@@ -2,11 +2,17 @@ LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)
 
-EXPAT_DIR                     := expat-2.0.1
+EXPAT_DIR                     := expat
 
 LOCAL_MODULE                  := expat
-LOCAL_SRC_FILES               := $(EXPAT_DIR)/lib/xmlparse.c $(EXPAT_DIR)/lib/xmlrole.c $(EXPAT_DIR)/lib/xmltok.c
-LOCAL_CFLAGS                  := -DHAVE_EXPAT_CONFIG_H
+LOCAL_SRC_FILES               := \
+	$(EXPAT_DIR)/lib/xcs.c \
+	$(EXPAT_DIR)/lib/xmlparse.c \
+	$(EXPAT_DIR)/lib/xmlrole.c \
+	$(EXPAT_DIR)/lib/xmltok.c \
+	$(EXPAT_DIR)/lib/random_arc4random_buf.c
+LOCAL_CFLAGS                  := -DHAVE_EXPAT_CONFIG_H -fvisibility=hidden
+LOCAL_EXPORT_CFLAGS           := -DXML_DTD=1 -DXML_GE=1
 LOCAL_C_INCLUDES              := $(LOCAL_PATH)/$(EXPAT_DIR)
 LOCAL_EXPORT_C_INCLUDES       := $(LOCAL_PATH)/$(EXPAT_DIR)/lib
 
@@ -15,7 +21,9 @@ include $(BUILD_STATIC_LIBRARY)
 include $(CLEAR_VARS)
 
 LOCAL_MODULE                  := NativeFormats-v4
-LOCAL_CFLAGS                  := -Wall
+LOCAL_CFLAGS                  := -Wall -Wextra -fvisibility=hidden
+LOCAL_CPPFLAGS                := -std=c++17 -Werror=vla -fvisibility=hidden
+LOCAL_LDFLAGS                 := -Wl,--exclude-libs,ALL
 LOCAL_LDLIBS                  := -lz -llog
 LOCAL_STATIC_LIBRARIES        := expat
 

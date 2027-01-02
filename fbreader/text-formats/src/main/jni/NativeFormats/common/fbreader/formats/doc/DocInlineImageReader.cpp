@@ -35,7 +35,7 @@ ZLFileImage::Blocks DocInlineImageReader::getImagePieceInfo(unsigned int dataPos
 	}
 
 	//reading PICF structure (see p. 421 [MS-DOC])
-	unsigned int picfHeaderSize = 4 + 2 + 8; //record length, headerLength and storage format
+	constexpr unsigned int picfHeaderSize = 4 + 2 + 8; //record length, headerLength and storage format
 	char headerBuffer[picfHeaderSize];
 	if (myDataStream->read(headerBuffer, picfHeaderSize) != picfHeaderSize) {
 		return ZLFileImage::Blocks();

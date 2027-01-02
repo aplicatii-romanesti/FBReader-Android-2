@@ -32,6 +32,10 @@ private:
 	static void fStartElementHandler(void *userData, const char *name, const char **attributes);
 	static void fEndElementHandler(void *userData, const char *name);
 	static void fCharacterDataHandler(void *userData, const char *text, int len);
+	static int fExternalEntityRefHandler(
+		XML_Parser arg, const XML_Char *context, const XML_Char *base,
+		const XML_Char *systemId, const XML_Char *publicId
+	);
 
 public:
 	ZLXMLReaderInternal(ZLXMLReader &reader, const char *encoding);
@@ -47,6 +51,7 @@ private:
 	ZLXMLReader &myReader;
 	XML_Parser myParser;
 	bool myInitialized;
+	bool myEntitiesLoaded;
 
 	std::set<shared_ptr<ZLInputStream> > myDTDStreamLocks;
 };

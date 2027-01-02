@@ -87,6 +87,9 @@ static const std::size_t BUFSIZE = 2048;
 
 static void parseDTD(XML_Parser parser, const std::string &fileName) {
 	XML_Parser entityParser = XML_ExternalEntityParserCreate(parser, 0, 0);
+	if (entityParser == 0) {
+		return;
+	}
 	ZLFile dtdFile(fileName);
 	shared_ptr<ZLInputStream> entityStream = dtdFile.inputStream();
 	if (!entityStream.isNull() && entityStream->open()) {
@@ -94,7 +97,7 @@ static void parseDTD(XML_Parser parser, const std::string &fileName) {
 		std::size_t length;
 		do {
 			length = entityStream->read(buffer, BUFSIZE);
-			if (XML_Parse(entityParser, buffer, length, 0) == XML_STATUS_ERROR) {
+			if (XML_Parse(entityParser, buffer, static_cast<int>(length), length < BUFSIZE ? 1 : 0) == XML_STATUS_ERROR) {
 				break;
 			}
 		} while (length == BUFSIZE);
@@ -104,22 +107,49 @@ static void parseDTD(XML_Parser parser, const std::string &fileName) {
 
 static void parseExtraDTDEntities(XML_Parser parser, const std::map<std::string, std::string> &entityMap) {
 	XML_Parser entityParser = XML_ExternalEntityParserCreate(parser, 0, 0);
+	if (entityParser == 0) {
+		return;
+	}
 	std::string buffer;
 
 	std::map<std::string, std::string>::const_iterator it = entityMap.begin();
 	for (; it != entityMap.end(); ++it) {
 		buffer.clear();
 		buffer.append("<!ENTITY ").append(it->first).append(" \"").append(it->second).append("\">");
-		if (XML_Parse(entityParser, buffer.data(), buffer.size(), 0) == XML_STATUS_ERROR) {
+		if (XML_Parse(entityParser, buffer.data(), static_cast<int>(buffer.size()), 0) == XML_STATUS_ERROR) {
 			break;
 		}
 	}
+	XML_Parse(entityParser, "", 0, 1);
 	XML_ParserFree(entityParser);
+}
+
+int ZLXMLReaderInternal::fExternalEntityRefHandler(
+	XML_Parser arg, const XML_Char *context, const XML_Char *base,
+	const XML_Char *systemId, const XML_Char *publicId
+) {
+	(void)base;
+	(void)systemId;
+	(void)publicId;
+	// aplicatii.romanesti: NEVER fetch untrusted external entities (systemId/publicId).
+	// Only preload bundled local DTDs (e.g. formats/xhtml/xhtml-merged.ent) once on top-level
+	// DTD subset / foreign-DTD invocation (context == 0), AFTER Expat has initialized myParser's
+	// SipHash salt so entity lookups in dtd->generalEntities share the exact same hash key (T09).
+	if (context != 0 || arg == 0) {
+		return XML_STATUS_OK;
+	}
+	ZLXMLReaderInternal *self = reinterpret_cast<ZLXMLReaderInternal*>(arg);
+	if (!self->myEntitiesLoaded) {
+		self->myEntitiesLoaded = true;
+		self->setupEntities();
+	}
+	return XML_STATUS_OK;
 }
 
 ZLXMLReaderInternal::ZLXMLReaderInternal(ZLXMLReader &reader, const char *encoding) : myReader(reader) {
 	myParser = XML_ParserCreate(encoding);
 	myInitialized = false;
+	myEntitiesLoaded = false;
 }
 
 ZLXMLReaderInternal::~ZLXMLReaderInternal() {
@@ -146,9 +176,18 @@ void ZLXMLReaderInternal::init(const char *encoding) {
 	}
 
 	myInitialized = true;
-	XML_UseForeignDTD(myParser, XML_TRUE);
+	myEntitiesLoaded = false;
 
-	setupEntities();
+	// aplicatii.romanesti: harden libexpat against Billion Laughs DTD bombs and XXE (T09 / ADR-0008).
+	// Foreign DTD callback preloads only bundled local DTDs via setupEntities() while ignoring
+	// untrusted systemId/publicId and all named external entity references.
+	XML_SetParamEntityParsing(myParser, XML_PARAM_ENTITY_PARSING_ALWAYS);
+	XML_SetExternalEntityRefHandler(myParser, fExternalEntityRefHandler);
+	XML_SetExternalEntityRefHandlerArg(myParser, this);
+	XML_SetBillionLaughsAttackProtectionMaximumAmplification(myParser, 50.0f);
+	XML_SetBillionLaughsAttackProtectionActivationThreshold(myParser, 2 * 1024 * 1024);
+
+	XML_UseForeignDTD(myParser, XML_TRUE);
 
 	XML_SetUserData(myParser, &myReader);
 	if (encoding != 0) {
@@ -161,9 +200,17 @@ void ZLXMLReaderInternal::init(const char *encoding) {
 }
 
 bool ZLXMLReaderInternal::parseBuffer(const char *buffer, std::size_t len) {
-	return XML_Parse(myParser, buffer, len, 0) != XML_STATUS_ERROR;
+	if (XML_Parse(myParser, buffer, static_cast<int>(len), 0) == XML_STATUS_ERROR) {
+		const enum XML_Error err = XML_GetErrorCode(myParser);
+		if (err == XML_ERROR_AMPLIFICATION_LIMIT_BREACH || err == XML_ERROR_ENTITY_DECLARED_IN_PE) {
+			XML_StopParser(myParser, XML_FALSE);
+			myReader.setErrorMessage(XML_ErrorString(err));
+		}
+		return false;
+	}
+	return true;
 }
 
 std::size_t ZLXMLReaderInternal::getCurrentPosition() const {
-	return XML_GetCurrentByteIndex(myParser);
+	return static_cast<std::size_t>(XML_GetCurrentByteIndex64(myParser));
 }

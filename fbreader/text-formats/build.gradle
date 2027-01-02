@@ -26,13 +26,15 @@ android {
 
 	defaultConfig {
 		minSdk = project.ext.globalMinSdkVersion
-		//maxSdkVersion project.ext.globalMaxSdkVersion
-		//aplicatii.romanesti:
-        //multiDexEnabled project.ext.globalMultiDexEnabled
+		// 64-bit-only ABIs for Android 16+ (minSdk = 36) per ADR-0005
+		ndk {
+			abiFilters += ['arm64-v8a', 'x86_64']
+		}
 
 		externalNativeBuild { //parallel ndk builds; decrease the value or remove if dependency errors
 			ndkBuild {
 				arguments "-j6"
+				abiFilters 'arm64-v8a', 'x86_64'
 			}
 		}
 	}

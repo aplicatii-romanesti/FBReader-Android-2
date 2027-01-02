@@ -25,14 +25,39 @@
 #include "BitReader.h"
 #include "HuffDecompressor.h"
 
+// aplicatii.romanesti: hardened bounds, underflow, and dictionary checks against malformed MOBI/PDB inputs (T10 / F-NAT-04)
+static const size_t MAX_HUFF_DATA_SIZE = 16 * 1024 * 1024;
+
 HuffDecompressor::HuffDecompressor(
 	ZLInputStream& stream,
 	const std::vector<unsigned long>::const_iterator beginIt,
 	const std::vector<unsigned long>::const_iterator endIt,
-	const unsigned long endHuffDataOffset, const unsigned long extraFlags) : myExtraFlags(extraFlags), myErrorCode(ERROR_NONE) {
+	const unsigned long endHuffDataOffset, const unsigned long extraFlags) :
+	myEntryBits(0),
+	myExtraFlags(extraFlags),
+	myCacheTable(0),
+	myBaseTable(0),
+	myData(0),
+	myDicts(0),
+	myDictSizes(0),
+	myDictCount(0),
+	myTargetBuffer(0),
+	myTargetBufferEnd(0),
+	myTargetBufferPtr(0),
+	myErrorCode(ERROR_NONE) {
+	if (endIt <= beginIt || (endIt - beginIt) < 2) {
+		myErrorCode = ERROR_CORRUPTED_FILE;
+		return;
+	}
+
 	const unsigned long huffHeaderOffset = *beginIt;
-	const unsigned long huffRecordsNumber = endIt - beginIt;
+	const size_t huffRecordsNumber = static_cast<size_t>(endIt - beginIt);
 	const unsigned long huffDataOffset = *(beginIt + 1);
+
+	if (endHuffDataOffset < huffDataOffset || (endHuffDataOffset - huffDataOffset) > MAX_HUFF_DATA_SIZE) {
+		myErrorCode = ERROR_CORRUPTED_FILE;
+		return;
+	}
 
 	stream.seek(huffHeaderOffset, true);
 	stream.seek(16, false);
@@ -53,23 +78,39 @@ HuffDecompressor::HuffDecompressor(
 
 	stream.seek(huffDataOffset + 12, true);
 	myEntryBits = PdbUtil::readUnsignedLongBE(stream);
+	if (myEntryBits > 31) {
+		myErrorCode = ERROR_CORRUPTED_FILE;
+		return;
+	}
 
-	size_t huffDataSize = endHuffDataOffset - huffDataOffset;
+	const size_t huffDataSize = static_cast<size_t>(endHuffDataOffset - huffDataOffset);
+	if (huffDataSize == 0) {
+		myErrorCode = ERROR_CORRUPTED_FILE;
+		return;
+	}
+
 	myData = new unsigned char[huffDataSize];
 	stream.seek(huffDataOffset, true);
 	if (huffDataSize == stream.read((char*)myData, huffDataSize)) {
-		myDicts = new unsigned char*[huffRecordsNumber - 1];
-		for(size_t i = 0; i < huffRecordsNumber - 1; ++i) {
-			size_t shift = *(beginIt + i + 1) - huffDataOffset;
-			myDicts[i] = myData + shift;
+		myDictCount = huffRecordsNumber - 1;
+		myDicts = new unsigned char*[myDictCount];
+		myDictSizes = new size_t[myDictCount];
+		for (size_t i = 0; i < myDictCount; ++i) {
+			const unsigned long recStart = *(beginIt + i + 1);
+			const unsigned long recEnd = (i + 1 < myDictCount) ? *(beginIt + i + 2) : endHuffDataOffset;
+			if (recStart < huffDataOffset || recEnd < recStart || (recEnd - huffDataOffset) > huffDataSize) {
+				myDicts[i] = 0;
+				myDictSizes[i] = 0;
+				myErrorCode = ERROR_CORRUPTED_FILE;
+			} else {
+				const size_t shift = static_cast<size_t>(recStart - huffDataOffset);
+				myDicts[i] = myData + shift;
+				myDictSizes[i] = static_cast<size_t>(recEnd - recStart);
+			}
 		}
 	} else {
 		myErrorCode = ERROR_CORRUPTED_FILE;
 	}
-
-	myTargetBuffer = 0;
-	myTargetBufferEnd = 0;
-	myTargetBufferPtr = 0;
 }
 
 HuffDecompressor::~HuffDecompressor() {
@@ -77,6 +118,7 @@ HuffDecompressor::~HuffDecompressor() {
 	delete[] myBaseTable;
 	delete[] myData;
 	delete[] myDicts;
+	delete[] myDictSizes;
 }
 
 bool HuffDecompressor::error() const {
@@ -112,43 +154,71 @@ size_t HuffDecompressor::decompress(ZLInputStream &stream, char *targetBuffer, s
 }
 
 void HuffDecompressor::bitsDecompress(BitReader &bits, size_t depth) {
-	if (depth > 32) {
+	if (depth > 32 || myErrorCode == ERROR_CORRUPTED_FILE || myCacheTable == 0 || myBaseTable == 0 || myDicts == 0 || myDictSizes == 0) {
 		myErrorCode = ERROR_CORRUPTED_FILE;
 		return;
 	}
 
-	while (bits.left()) {
+	while (bits.left() && myErrorCode != ERROR_CORRUPTED_FILE) {
 		const unsigned long dw = (unsigned long)bits.peek(32);
-		const unsigned long v = myCacheTable[dw >> 24];
+		const unsigned long v = myCacheTable[(dw >> 24) & 0xFF];
 		unsigned long codelen = v & 0x1F;
-		//if ((codelen == 0) || (codelen > 32)) {
-		//	return false;
-		//}
+		if (codelen == 0 || codelen > 32) {
+			myErrorCode = ERROR_CORRUPTED_FILE;
+			return;
+		}
 		unsigned long code = dw >> (32 - codelen);
 		unsigned long r = (v >> 8);
 		if ((v & 0x80) == 0) {
 			while (code < myBaseTable[(codelen - 1) * 2]) {
+				if (codelen >= 32) {
+					myErrorCode = ERROR_CORRUPTED_FILE;
+					return;
+				}
 				codelen += 1;
 				code = dw >> (32 - codelen);
 			}
 			r = myBaseTable[(codelen - 1) * 2 + 1];
 		}
+		if (r < code) {
+			myErrorCode = ERROR_CORRUPTED_FILE;
+			return;
+		}
 		r -= code;
-		//if (codelen == 0) {
-		//	return false;
-		//}
 		if (!bits.eat(codelen)) {
 			break;
 		}
 		const unsigned long dicno = r >> myEntryBits;
-		const unsigned long off1 = 16 + (r - (dicno << myEntryBits)) * 2;
-		const unsigned char* dict = myDicts[dicno];							//TODO need index check
-		const unsigned long off2 = 16 + dict[off1] * 256 + dict[off1 + 1];	//TODO need index check
-		const unsigned long blen = dict[off2] * 256 + dict[off2 + 1];		//TODO need index check
+		if (dicno >= myDictCount || myDicts[dicno] == 0) {
+			myErrorCode = ERROR_CORRUPTED_FILE;
+			return;
+		}
+		const unsigned char* dict = myDicts[dicno];
+		const size_t dictSize = myDictSizes[dicno];
+		const unsigned long entryIdx = r - (dicno << myEntryBits);
+		if (dictSize < 18 || entryIdx > (dictSize - 16) / 2) {
+			myErrorCode = ERROR_CORRUPTED_FILE;
+			return;
+		}
+		const size_t off1 = 16 + static_cast<size_t>(entryIdx) * 2;
+		if (off1 + 1 >= dictSize) {
+			myErrorCode = ERROR_CORRUPTED_FILE;
+			return;
+		}
+		const size_t off2 = 16 + static_cast<size_t>(dict[off1]) * 256 + static_cast<size_t>(dict[off1 + 1]);
+		if (off2 + 1 >= dictSize) {
+			myErrorCode = ERROR_CORRUPTED_FILE;
+			return;
+		}
+		const size_t blen = static_cast<size_t>(dict[off2]) * 256 + static_cast<size_t>(dict[off2 + 1]);
+		const size_t sliceSize = blen & 0x7fff;
+		if (off2 + 2 > dictSize || sliceSize > dictSize - (off2 + 2)) {
+			myErrorCode = ERROR_CORRUPTED_FILE;
+			return;
+		}
 		const unsigned char* slice = dict + off2 + 2;
-		const unsigned long sliceSize = blen & 0x7fff;
 		if (blen & 0x8000) {
-			if (myTargetBufferPtr + sliceSize < myTargetBufferEnd) {
+			if (myTargetBufferPtr <= myTargetBufferEnd && sliceSize <= static_cast<size_t>(myTargetBufferEnd - myTargetBufferPtr)) {
 				memcpy(myTargetBufferPtr, slice, sliceSize);
 				myTargetBufferPtr += sliceSize;
 			} else {
@@ -173,12 +243,18 @@ size_t HuffDecompressor::sizeOfTrailingEntries(unsigned char* data, size_t size)
 		flags >>= 1;
 	}
 	if (myExtraFlags & 1) {
+		if (num >= size) {
+			return size;
+		}
 		num += (data[size - num - 1] & 0x3) + 1;
 	}
 	return num;
 }
 
 size_t HuffDecompressor::readVariableWidthIntegerBE(unsigned char* ptr, size_t psize) const {
+	if (psize == 0) {
+		return 0;
+	}
 	unsigned char bitsSaved = 0;
 	size_t result = 0;
 	while (true) {

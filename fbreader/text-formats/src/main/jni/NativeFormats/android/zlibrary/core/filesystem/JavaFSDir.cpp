@@ -31,14 +31,18 @@ JavaFSDir::JavaFSDir(const std::string &name) : ZLFSDir(name) {
 
 JavaFSDir::~JavaFSDir() {
 	JNIEnv *env = AndroidUtil::getEnv();
-	env->DeleteGlobalRef(myJavaFile);
+	if (env != nullptr && myJavaFile != 0) {
+		env->DeleteGlobalRef(myJavaFile);
+	}
 }
 
 void JavaFSDir::initJavaFile(JNIEnv *env) {
-	if (myJavaFile == 0) {
+	if (myJavaFile == 0 && env != nullptr) {
 		jobject javaFile = AndroidUtil::createJavaFile(env, path());
-		myJavaFile = env->NewGlobalRef(javaFile);
-		env->DeleteLocalRef(javaFile);
+		if (javaFile != 0) {
+			myJavaFile = env->NewGlobalRef(javaFile);
+			env->DeleteLocalRef(javaFile);
+		}
 	}
 }
 
@@ -58,7 +62,11 @@ jobjectArray JavaFSDir::getFileChildren(JNIEnv *env) {
 }
 
 void JavaFSDir::collectFiles(std::vector<std::string> &names, bool includeSymlinks) {
+	(void)includeSymlinks;
 	JNIEnv *env = AndroidUtil::getEnv();
+	if (env == nullptr) {
+		return;
+	}
 	jobjectArray array = getFileChildren(env);
 	if (array == 0) {
 		return;
@@ -67,6 +75,9 @@ void JavaFSDir::collectFiles(std::vector<std::string> &names, bool includeSymlin
 	const jsize size = env->GetArrayLength(array);
 	for (jsize i = 0; i < size; ++i) {
 		jobject file = env->GetObjectArrayElement(array, i);
+		if (file == 0) {
+			continue;
+		}
 		std::string path = AndroidUtil::Method_ZLFile_getPath->callForCppString(file);
 		env->DeleteLocalRef(file);
 
@@ -76,4 +87,6 @@ void JavaFSDir::collectFiles(std::vector<std::string> &names, bool includeSymlin
 		}
 		names.push_back(path);
 	}
+	// aplicatii.romanesti: release local array reference to avoid JNI local ref leaks (T11 / F-NAT-07)
+	env->DeleteLocalRef(array);
 }

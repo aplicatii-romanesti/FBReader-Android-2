@@ -84,7 +84,7 @@ Defined centrally in root `build.gradle` (`allprojects.project.ext`) and `gradle
 - **SDK**: Production default `compileSdk` = `36` (`buildToolsVersion` `36.0.0`), `minSdk` = `36`, `targetSdk` = `36`, 64-bit-only ABIs (`arm64-v8a`, `x86_64`) per `ADR-0005`. Pass `-PpreviewSdk=true` to test against preview `android-38.0-beta2` / `buildToolsVersion` `38.0.0-rc2` without editing build files.
 - **16 KB Page Size**: Verified passing under NDK `31.0.16996043` (`PT_LOAD p_align = 0x4000` and 16 KB-aligned uncompressed APK ZIP offsets on all 64-bit `.so` files — enforced by `scripts/verify_release_contracts.sh`).
 - **Versioning**: `fbreader/app/VERSION` (currently `2.6.72`) drives both `versionName` and `versionCode` (computed via `androidComponents.onVariants`: `major*1_000_000 + minor*10_000 + patch*100 + 10 + abiCode`).
-- **R8 / ProGuard**: `minifyEnabled false`, `shrinkResources false`, and root `proguard.cfg` currently sets `-dontshrink` / `-dontobfuscate` with stale FBReader 1.x rules (`BookModelImpl`). Before enabling R8, sync `proguard.cfg` with `NativeFormats/android/AndroidUtil.cpp` (`docs/adr/0008-native-jni-security-expat-upgrade-and-r8-enablement.md`).
+- **R8 / ProGuard**: Enabled on `release` (`minifyEnabled true`, `shrinkResources true`) using root `proguard.cfg` synced 1-to-1 with `NativeFormats/android/AndroidUtil.cpp` (`JniProguardSyncTest` enforces zero drift; `docs/adr/0008-native-jni-security-expat-upgrade-and-r8-enablement.md`). Pass `-PallowDebugSignForLocalR8Test=true` for host-side local R8 release verification without the Docker release keystore.
 - **`.gitignore`**: `fbreader/app/src/main/assets/data/SDCard/` is ignored; `fbreader/text-formats/` was fixed in `T02` so new native files are tracked normally (only `**/build/`, `**/src/main/obj/`, `**/src/main/libs/` are ignored).
 
 ### D. Android 13–16+ (`SDK 36+`) Platform & Play Store Contract Rules
@@ -106,8 +106,8 @@ When touching Intents, Receivers, UI Windows, or Manifest components:
 | `:api` | `fbreader/api` | AIDL IPC contracts (`LibraryInterface`, `ConfigInterface`, `ApiInterface`), shadow proxies, `FBReaderIntents` | — |
 | `:common` | `fbreader/common` | Shared ZLibrary core, filesystem (`ZLFile`, `ZLResourceFile`, `AndroidAssetsFile`), view/canvas, `Paths`, menus | — |
 | `:resources` | `fbreader/resources` | Localized UI XML string trees (`assets/resources/{application,zlibrary}/`) | — |
-| `:text-formats` | `fbreader/text-formats` | Pure JNI C++ book format parsers (EPUB/OEB, FB2, HTML, MOBI, RTF, DOC, TXT) + static `expat-2.0.1` | `libNativeFormats-v4.so` |
-| `:zip-amse` | `fbreader/zip-amse` | ZIP archive reader & zlib decompressor | `libDeflatingDecompressor-v3.so` |
+| `:text-formats` | `fbreader/text-formats` | Pure JNI C++ book format parsers (EPUB/OEB, FB2, HTML, MOBI, RTF, DOC, TXT) + static `libexpat 2.11.0` | `libNativeFormats-v4.so` |
+| `:zip-amse` | `fbreader/zip-amse` | Pure-Java ZIP archive reader backed by `java.util.zip.Inflater(true)` (`libDeflatingDecompressor-v3.so` retired in `T12`) | — |
 | `:util` | `fbreader/util` | Lightweight utilities (`Pair`, `IOUtil`, `Boolean3`, `NaturalOrderComparator`) | — |
 | `:AmbilWarna` | `third-party/AmbilWarna` | Color picker dialog library | — |
 | `:SuperToasts` | `third-party/SuperToasts` | Enhanced toast notifications | — |
@@ -144,7 +144,8 @@ See `docs/ARCHITECTURE.md` for the full Mermaid module graph, multi-process arch
 - **Language & Style**: Stick to Java 11 matching surrounding FBReader style (tabs for indentation in most upstream files; `my*` prefix for instance fields, `our*` for static fields). Mark fork-specific edits with brief `// aplicatii.romanesti: <reason>` comments when modifying upstream FBReader classes.
 - **Automated Tests & Verification Gates (`ADR-0009`)**: Validate every change by:
   1. Checking IDE inspections (`analyze_file`) on modified files.
-  2. Running JVM/Robolectric unit tests (`:util:testDebugUnitTest :common:testDebugUnitTest :app:testFatDebugUnitTest`).
-  3. Building `:app:assembleFatDebug` and verifying binary Play Store contracts (`bash scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --check-repo-hygiene`).
-  4. Running `bash scripts/test_build_scripts.sh` when touching `scripts/` or `molitfelnic_to_any_app_res/`.
+  2. Running JVM/Robolectric unit tests (`:util:testDebugUnitTest :zip-amse:testDebugUnitTest :common:testDebugUnitTest :app:testFatDebugUnitTest`).
+  3. **Mandatory Real-Device / Emulator Verification**: Always execute connected instrumentation tests (`:app:connectedFatDebugAndroidTest`) and runtime smoke checks on at least one connected Android device (`adb devices -l`; e.g., connected Pixel 8 Pro or boot an installed AVD such as `Pixel_10a-37` / `Pixel_9a` via `~/Android/Sdk/emulator/emulator` if none is attached). Never skip device verification when changing native C++/JNI, AndroidManifest, IPC, UI, or R8 rules.
+  4. Building `:app:assembleFatDebug` (and `:app:assembleFatRelease -PallowDebugSignForLocalR8Test=true` when touching JNI/ProGuard/R8/resources) and verifying binary Play Store contracts (`bash scripts/verify_release_contracts.sh Molitfelnic <apk> --check-repo-hygiene`).
+  5. Running `bash scripts/test_build_scripts.sh` when touching `scripts/` or `molitfelnic_to_any_app_res/`.
 - **Minimal, Scoped Diffs**: This is a large legacy codebase with multi-process state and C++ JNI hooks. Avoid broad unsolicited refactors; keep changes surgical and verified.

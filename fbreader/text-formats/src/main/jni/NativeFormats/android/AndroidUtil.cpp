@@ -123,9 +123,12 @@ shared_ptr<VoidMethod> AndroidUtil::Method_BookModel_addImage;
 shared_ptr<VoidMethod> AndroidUtil::Method_BookModel_registerFontFamilyList;
 shared_ptr<VoidMethod> AndroidUtil::Method_BookModel_registerFontEntry;
 
+// aplicatii.romanesti: initialize env to nullptr and verify GetEnv status (T11 / F-NAT-07)
 JNIEnv *AndroidUtil::getEnv() {
-	JNIEnv *env;
-	ourJavaVM->GetEnv((void **)&env, JNI_VERSION_1_2);
+	JNIEnv *env = nullptr;
+	if (ourJavaVM == nullptr || ourJavaVM->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_4) != JNI_OK) {
+		return nullptr;
+	}
 	return env;
 }
 
@@ -254,42 +257,125 @@ jobject AndroidUtil::createJavaImage(JNIEnv *env, const ZLFileImage &image) {
 }
 
 std::string AndroidUtil::fromJavaString(JNIEnv *env, jstring from) {
-	if (from == 0) {
+	if (env == nullptr || from == nullptr) {
 		return std::string();
 	}
-	const char *data = env->GetStringUTFChars(from, 0);
+	const char *data = env->GetStringUTFChars(from, nullptr);
+	if (data == nullptr) {
+		return std::string();
+	}
 	const std::string result(data);
 	env->ReleaseStringUTFChars(from, data);
 	return result;
 }
 
+// aplicatii.romanesti: strict UTF-8 -> UTF-16 decoder using env->NewString to support 4-byte Unicode
+// surrogate pairs and replace malformed bytes with U+FFFD instead of ART CheckJNI SIGABRT (T11 / F-NAT-07)
+static jstring utf8ToJavaString(JNIEnv *env, const std::string &str) {
+	if (env == nullptr) {
+		return nullptr;
+	}
+	std::vector<jchar> utf16;
+	utf16.reserve(str.size());
+
+	const std::size_t len = str.size();
+	std::size_t i = 0;
+	while (i < len) {
+		const unsigned char b0 = static_cast<unsigned char>(str[i]);
+		if (b0 < 0x80) {
+			utf16.push_back(static_cast<jchar>(b0));
+			++i;
+		} else if (b0 >= 0xC2 && b0 <= 0xDF) {
+			if (i + 1 < len) {
+				const unsigned char b1 = static_cast<unsigned char>(str[i + 1]);
+				if ((b1 & 0xC0) == 0x80) {
+					const uint32_t cp = ((b0 & 0x1Fu) << 6) | (b1 & 0x3Fu);
+					utf16.push_back(static_cast<jchar>(cp));
+					i += 2;
+					continue;
+				}
+			}
+			utf16.push_back(static_cast<jchar>(0xFFFD));
+			++i;
+		} else if (b0 >= 0xE0 && b0 <= 0xEF) {
+			if (i + 2 < len) {
+				const unsigned char b1 = static_cast<unsigned char>(str[i + 1]);
+				const unsigned char b2 = static_cast<unsigned char>(str[i + 2]);
+				const bool validLead =
+					!((b0 == 0xE0 && b1 < 0xA0) || (b0 == 0xED && b1 >= 0xA0));
+				if (validLead && (b1 & 0xC0) == 0x80 && (b2 & 0xC0) == 0x80) {
+					const uint32_t cp =
+						((b0 & 0x0Fu) << 12) | ((b1 & 0x3Fu) << 6) | (b2 & 0x3Fu);
+					utf16.push_back(static_cast<jchar>(cp));
+					i += 3;
+					continue;
+				}
+			}
+			utf16.push_back(static_cast<jchar>(0xFFFD));
+			++i;
+		} else if (b0 >= 0xF0 && b0 <= 0xF4) {
+			if (i + 3 < len) {
+				const unsigned char b1 = static_cast<unsigned char>(str[i + 1]);
+				const unsigned char b2 = static_cast<unsigned char>(str[i + 2]);
+				const unsigned char b3 = static_cast<unsigned char>(str[i + 3]);
+				const bool validLead =
+					!((b0 == 0xF0 && b1 < 0x90) || (b0 == 0xF4 && b1 > 0x8F));
+				if (validLead && (b1 & 0xC0) == 0x80 && (b2 & 0xC0) == 0x80 && (b3 & 0xC0) == 0x80) {
+					const uint32_t cp =
+						((b0 & 0x07u) << 18) |
+						((b1 & 0x3Fu) << 12) |
+						((b2 & 0x3Fu) << 6) |
+						(b3 & 0x3Fu);
+					const uint32_t adj = cp - 0x10000u;
+					utf16.push_back(static_cast<jchar>(0xD800u + (adj >> 10)));
+					utf16.push_back(static_cast<jchar>(0xDC00u + (adj & 0x3FFu)));
+					i += 4;
+					continue;
+				}
+			}
+			utf16.push_back(static_cast<jchar>(0xFFFD));
+			++i;
+		} else {
+			utf16.push_back(static_cast<jchar>(0xFFFD));
+			++i;
+		}
+	}
+
+	static const jchar emptyChar = 0;
+	return env->NewString(utf16.empty() ? &emptyChar : utf16.data(), static_cast<jsize>(utf16.size()));
+}
+
 JString::JString(JNIEnv* env, const std::string &str, bool emptyIsNull) : myEnv(env) {
-	myJ = (emptyIsNull && str.empty()) ? 0 : env->NewStringUTF(str.c_str());
+	myJ = (emptyIsNull && str.empty()) ? nullptr : utf8ToJavaString(env, str);
 }
 
 JString::~JString() {
-	if (myJ != 0) {
+	if (myJ != nullptr && myEnv != nullptr) {
 		myEnv->DeleteLocalRef(myJ);
 	}
 }
 
 jstring AndroidUtil::createJavaString(JNIEnv* env, const std::string &str) {
 	if (str.empty()) {
-		return 0;
+		return nullptr;
 	}
-	return env->NewStringUTF(str.c_str());
+	return utf8ToJavaString(env, str);
 }
 
 jintArray AndroidUtil::createJavaIntArray(JNIEnv *env, const std::vector<jint> &data) {
-	std::size_t size = data.size();
-	jintArray array = env->NewIntArray(size);
-	env->SetIntArrayRegion(array, 0, size, &data.front());
+	const std::size_t size = data.size();
+	jintArray array = env->NewIntArray(static_cast<jsize>(size));
+	if (array != nullptr && size > 0) {
+		env->SetIntArrayRegion(array, 0, static_cast<jsize>(size), data.data());
+	}
 	return array;
 }
 
 jbyteArray AndroidUtil::createJavaByteArray(JNIEnv *env, const std::vector<jbyte> &data) {
-	std::size_t size = data.size();
-	jbyteArray array = env->NewByteArray(size);
-	env->SetByteArrayRegion(array, 0, size, &data.front());
+	const std::size_t size = data.size();
+	jbyteArray array = env->NewByteArray(static_cast<jsize>(size));
+	if (array != nullptr && size > 0) {
+		env->SetByteArrayRegion(array, 0, static_cast<jsize>(size), data.data());
+	}
 	return array;
 }

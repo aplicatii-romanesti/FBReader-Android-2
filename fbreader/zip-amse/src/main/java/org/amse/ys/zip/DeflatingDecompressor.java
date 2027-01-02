@@ -1,12 +1,11 @@
 package org.amse.ys.zip;
 
 import java.io.*;
+import java.util.zip.DataFormatException;
+import java.util.zip.Inflater;
 
+// aplicatii.romanesti: retired libDeflatingDecompressor-v3.so JNI in favor of thread-safe java.util.zip.Inflater(true) (T12)
 class DeflatingDecompressor extends Decompressor {
-	static {
-		System.loadLibrary("DeflatingDecompressor-v3");
-	}
-
 	// common variables
 	private MyBufferedInputStream myStream;
 	private int myCompressedAvailable;
@@ -14,26 +13,23 @@ class DeflatingDecompressor extends Decompressor {
 
 	private static final int IN_BUFFER_SIZE = 2048;
 	private static final int OUT_BUFFER_SIZE = 32768;
+	private static final byte[] DUMMY_INPUT = new byte[] { 0 };
 
 	private final byte[] myInBuffer = new byte[IN_BUFFER_SIZE];
-	private int myInBufferOffset;
-	private int myInBufferLength;
 	private final byte[] myOutBuffer = new byte[OUT_BUFFER_SIZE];
 	private int myOutBufferOffset;
 	private int myOutBufferLength;
 
-	private volatile int myInflatorId = -1;
+	private Inflater myInflater;
+	private boolean myDummyByteFed;
 
-	public DeflatingDecompressor(MyBufferedInputStream inputStream, LocalFileHeader header) throws IOException {
+	public DeflatingDecompressor(MyBufferedInputStream inputStream, LocalFileHeader header) {
 		super();
 		reset(inputStream, header);
 	}
 
-	void reset(MyBufferedInputStream inputStream, LocalFileHeader header) throws IOException {
-		if (myInflatorId != -1) {
-			endInflating(myInflatorId);
-			myInflatorId = -1;
-		}
+	void reset(MyBufferedInputStream inputStream, LocalFileHeader header) {
+		endInflating();
 
 		myStream = inputStream;
 		myCompressedAvailable = header.CompressedSize;
@@ -45,15 +41,23 @@ class DeflatingDecompressor extends Decompressor {
 			myAvailable = Integer.MAX_VALUE;
 		}
 
-		myInBufferOffset = IN_BUFFER_SIZE;
-		myInBufferLength = 0;
 		myOutBufferOffset = OUT_BUFFER_SIZE;
 		myOutBufferLength = 0;
+		myDummyByteFed = false;
 
-		myInflatorId = startInflating();
-		if (myInflatorId == -1) {
-			throw new ZipException("cannot start inflating");
+		myInflater = new Inflater(true);
+	}
+
+	void endInflating() {
+		if (myInflater != null) {
+			myInflater.end();
+			myInflater = null;
 		}
+	}
+
+	void release() {
+		endInflating();
+		myStream = null;
 	}
 
 	@Override
@@ -88,10 +92,11 @@ class DeflatingDecompressor extends Decompressor {
 		}
 		if (len > 0) {
 			myAvailable -= len;
+			return len;
 		} else {
 			myAvailable = 0;
+			return -1;
 		}
-		return len;
 	}
 
 	@Override
@@ -108,59 +113,61 @@ class DeflatingDecompressor extends Decompressor {
 		}
 		--myAvailable;
 		--myOutBufferLength;
-		return myOutBuffer[myOutBufferOffset++];
+		return myOutBuffer[myOutBufferOffset++] & 0xFF;
 	}
 
 	private void fillOutBuffer() throws IOException {
-		if (myInflatorId == -1) {
+		if (myInflater == null) {
 			return;
 		}
 
 		while (myOutBufferLength == 0) {
-			if (myInBufferLength == 0) {
-				myInBufferOffset = 0;
+			if (myInflater.needsInput()) {
+				if (myDummyByteFed) {
+					endInflating();
+					throw new ZipException("Unexpected end of compressed zip stream at offset " + myStream.offset());
+				}
 				final int toRead = (myCompressedAvailable < IN_BUFFER_SIZE) ? myCompressedAvailable : IN_BUFFER_SIZE;
-				myInBufferLength = myStream.read(myInBuffer, 0, toRead);
-				if (myInBufferLength < toRead) {
+				final int readLen = (toRead > 0) ? myStream.read(myInBuffer, 0, toRead) : -1;
+				if (readLen <= 0) {
 					myCompressedAvailable = 0;
+					myDummyByteFed = true;
+					myInflater.setInput(DUMMY_INPUT, 0, 1);
 				} else {
-					myCompressedAvailable -= toRead;
+					if (readLen < toRead) {
+						myCompressedAvailable = 0;
+					} else {
+						myCompressedAvailable -= readLen;
+					}
+					myInflater.setInput(myInBuffer, 0, readLen);
 				}
 			}
-			if (myInBufferLength <= 0) {
-				break;
+
+			final int out;
+			try {
+				out = myInflater.inflate(myOutBuffer, 0, OUT_BUFFER_SIZE);
+			} catch (DataFormatException e) {
+				endInflating();
+				throw new ZipException("Cannot inflate zip-compressed block at offset " + myStream.offset() + ": " + e.getMessage());
 			}
-			final long result = inflate(myInflatorId, myInBuffer, myInBufferOffset, myInBufferLength, myOutBuffer);
-			if (result <= 0) {
-				final StringBuilder extraInfo = new StringBuilder()
-					.append(myStream.offset()).append(":")
-					.append(myInBufferOffset).append(":")
-					.append(myInBufferLength).append(":")
-					.append(myOutBuffer.length).append(":");
-				for (int i = 0; i < Math.min(10, myInBufferLength); ++i) {
-					extraInfo.append(myInBuffer[myInBufferOffset + i]).append(",");
-				}
-				throw new ZipException("Cannot inflate zip-compressed block, code = " + result + ";extra info = " + extraInfo);
+
+			if (myInflater.needsDictionary()) {
+				endInflating();
+				throw new ZipException("Zip stream unexpectedly requires preset dictionary");
 			}
-			final int in = (int)(result >> 16) & 0xFFFF;
-			if (in > myInBufferLength) {
-				throw new ZipException("Invalid inflating result, code = " + result + "; buffer length = " + myInBufferLength);
-			}
-			final int out = (int)result & 0xFFFF;
-			myInBufferOffset += in;
-			myInBufferLength -= in;
+
 			myOutBufferOffset = 0;
 			myOutBufferLength = out;
-			if ((result & (1L << 32)) != 0) {
-				endInflating(myInflatorId);
-				myInflatorId = -1;
-				myStream.backSkip(myInBufferLength);
+
+			if (myInflater.finished()) {
+				final int remaining = myInflater.getRemaining();
+				final int unusedFromStream = myDummyByteFed ? Math.max(0, remaining - 1) : remaining;
+				endInflating();
+				if (unusedFromStream > 0) {
+					myStream.backSkip(unusedFromStream);
+				}
 				break;
 			}
 		}
 	}
-
-	private native int startInflating();
-	private native void endInflating(int inflatorId);
-	private native long inflate(int inflatorId, byte[] in, int inOffset, int inLength, byte[] out);
 }

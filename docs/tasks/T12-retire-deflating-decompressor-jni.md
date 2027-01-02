@@ -10,7 +10,7 @@ adrs: ["ADR-0008"]
 blocked_by: ["T01", "T03"]
 unblocks: ["T13", "T18"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T12] Retire `libDeflatingDecompressor-v3.so` (`:zip-amse`) in Favor of `java.util.zip.Inflater`
@@ -55,6 +55,6 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] `:zip-amse` is 100% pure Java backed by `java.util.zip.Inflater(true)` with zero native `.so` build overhead and zero 10-stream concurrency cap.
-- [ ] Multi-entry EPUB reads and 24-stream concurrent stress tests pass 100%.
-- [ ] Task marked `DONE` in `docs/tasks/T12-retire-deflating-decompressor-jni.md` and `docs/tasks/README.md`.
+- [x] `:zip-amse` is 100% pure Java backed by `java.util.zip.Inflater(true)` with zero native `.so` build overhead and zero 10-stream concurrency cap.
+- [x] Multi-entry EPUB reads and 24-stream concurrent stress tests pass 100%.
+- [x] Task marked `DONE` in `docs/tasks/T12-retire-deflating-decompressor-jni.md` and `docs/tasks/README.md`.

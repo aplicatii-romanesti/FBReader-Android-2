@@ -22,10 +22,16 @@ public final class LineBreaker {
 	}
 
 	public void setLineBreaks(char[] data, int offset, int length, byte[] breaks) {
+		if (!LineBreakerBounds.validateCharArrayBounds(data, offset, length, breaks)) {
+			return;
+		}
 		setLineBreaksForCharArray(data, offset, length, myLanguage, breaks);
 	}
 
 	public void setLineBreaks(String data, byte[] breaks) {
+		if (!LineBreakerBounds.validateStringBounds(data, breaks)) {
+			return;
+		}
 		setLineBreaksForString(data, myLanguage, breaks);
 	}
 }

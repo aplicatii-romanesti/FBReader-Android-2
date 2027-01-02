@@ -183,11 +183,15 @@ static bool initInternalHyperlinks(JNIEnv *env, jobject javaModel, BookModel &mo
 		char *ptr = allocator.allocate(idLen + modelIdLen + 8);
 		ZLCachedMemoryAllocator::writeUInt16(ptr, ucs2id.size());
 		ptr += 2;
-		std::memcpy(ptr, &ucs2id.front(), idLen);
+		if (idLen > 0) {
+			std::memcpy(ptr, ucs2id.data(), idLen);
+		}
 		ptr += idLen;
 		ZLCachedMemoryAllocator::writeUInt16(ptr, ucs2modelId.size());
 		ptr += 2;
-		std::memcpy(ptr, &ucs2modelId.front(), modelIdLen);
+		if (modelIdLen > 0) {
+			std::memcpy(ptr, ucs2modelId.data(), modelIdLen);
+		}
 		ptr += modelIdLen;
 		ZLCachedMemoryAllocator::writeUInt32(ptr, label.ParagraphNumber);
 	}
@@ -202,37 +206,42 @@ static bool initInternalHyperlinks(JNIEnv *env, jobject javaModel, BookModel &mo
 
 static jobject createTextModel(JNIEnv *env, jobject javaModel, ZLTextModel &model) {
 	env->PushLocalFrame(16);
+	jobject textModel = 0;
+	{
+		jstring id = AndroidUtil::createJavaString(env, model.id());
+		jstring language = AndroidUtil::createJavaString(env, model.language());
+		jint paragraphsNumber = model.paragraphsNumber();
 
-	jstring id = AndroidUtil::createJavaString(env, model.id());
-	jstring language = AndroidUtil::createJavaString(env, model.language());
-	jint paragraphsNumber = model.paragraphsNumber();
+		const std::size_t arraysSize = model.startEntryIndices().size();
+		jintArray entryIndices = env->NewIntArray(static_cast<jsize>(arraysSize));
+		jintArray entryOffsets = env->NewIntArray(static_cast<jsize>(arraysSize));
+		jintArray paragraphLenghts = env->NewIntArray(static_cast<jsize>(arraysSize));
+		jintArray textSizes = env->NewIntArray(static_cast<jsize>(arraysSize));
+		jbyteArray paragraphKinds = env->NewByteArray(static_cast<jsize>(arraysSize));
+		if (arraysSize > 0) {
+			env->SetIntArrayRegion(entryIndices, 0, static_cast<jsize>(arraysSize), model.startEntryIndices().data());
+			env->SetIntArrayRegion(entryOffsets, 0, static_cast<jsize>(arraysSize), model.startEntryOffsets().data());
+			env->SetIntArrayRegion(paragraphLenghts, 0, static_cast<jsize>(arraysSize), model.paragraphLengths().data());
+			env->SetIntArrayRegion(textSizes, 0, static_cast<jsize>(arraysSize), model.textSizes().data());
+			env->SetByteArrayRegion(paragraphKinds, 0, static_cast<jsize>(arraysSize), model.paragraphKinds().data());
+		}
 
-	const std::size_t arraysSize = model.startEntryIndices().size();
-	jintArray entryIndices = env->NewIntArray(arraysSize);
-	jintArray entryOffsets = env->NewIntArray(arraysSize);
-	jintArray paragraphLenghts = env->NewIntArray(arraysSize);
-	jintArray textSizes = env->NewIntArray(arraysSize);
-	jbyteArray paragraphKinds = env->NewByteArray(arraysSize);
-	env->SetIntArrayRegion(entryIndices, 0, arraysSize, &model.startEntryIndices().front());
-	env->SetIntArrayRegion(entryOffsets, 0, arraysSize, &model.startEntryOffsets().front());
-	env->SetIntArrayRegion(paragraphLenghts, 0, arraysSize, &model.paragraphLengths().front());
-	env->SetIntArrayRegion(textSizes, 0, arraysSize, &model.textSizes().front());
-	env->SetByteArrayRegion(paragraphKinds, 0, arraysSize, &model.paragraphKinds().front());
+		// aplicatii.romanesti: use UTF-16 safe JString scoped before PopLocalFrame (T11 / F-NAT-07)
+		JString directoryName(env, model.allocator().directoryName(), false);
+		JString fileExtension(env, model.allocator().fileExtension(), false);
+		jint blocksNumber = (jint) model.allocator().blocksNumber();
 
-	jstring directoryName = env->NewStringUTF(model.allocator().directoryName().c_str());
-	jstring fileExtension = env->NewStringUTF(model.allocator().fileExtension().c_str());
-	jint blocksNumber = (jint) model.allocator().blocksNumber();
+		textModel = AndroidUtil::Method_BookModel_createTextModel->call(
+			javaModel,
+			id, language,
+			paragraphsNumber, entryIndices, entryOffsets,
+			paragraphLenghts, textSizes, paragraphKinds,
+			directoryName.j(), fileExtension.j(), blocksNumber
+		);
 
-	jobject textModel = AndroidUtil::Method_BookModel_createTextModel->call(
-		javaModel,
-		id, language,
-		paragraphsNumber, entryIndices, entryOffsets,
-		paragraphLenghts, textSizes, paragraphKinds,
-		directoryName, fileExtension, blocksNumber
-	);
-
-	if (env->ExceptionCheck()) {
-		textModel = 0;
+		if (env->ExceptionCheck()) {
+			textModel = 0;
+		}
 	}
 	return env->PopLocalFrame(textModel);
 }
@@ -284,6 +293,10 @@ JNIEXPORT jint JNICALL Java_org_geometerplus_fbreader_formats_NativeFormatPlugin
 	jobject javaBook = AndroidUtil::Field_BookModel_Book->value(javaModel);
 
 	shared_ptr<Book> book = Book::loadFromJavaBook(env, javaBook);
+	// aplicatii.romanesti: release javaBook local reference immediately after loading (T11 / F-NAT-07)
+	if (javaBook != nullptr) {
+		env->DeleteLocalRef(javaBook);
+	}
 	shared_ptr<BookModel> model = new BookModel(book, javaModel, cacheDir);
 	if (!plugin->readModel(*model)) {
 		return 2;
@@ -304,10 +317,10 @@ JNIEXPORT jint JNICALL Java_org_geometerplus_fbreader_formats_NativeFormatPlugin
 		return 5;
 	}
 	AndroidUtil::Method_BookModel_setBookTextModel->call(javaModel, javaTextModel);
+	env->DeleteLocalRef(javaTextModel);
 	if (env->ExceptionCheck()) {
 		return 6;
 	}
-	env->DeleteLocalRef(javaTextModel);
 
 	const std::map<std::string,shared_ptr<ZLTextModel> > &footnotes = model->footnotes();
 	std::map<std::string,shared_ptr<ZLTextModel> >::const_iterator it = footnotes.begin();
@@ -317,10 +330,10 @@ JNIEXPORT jint JNICALL Java_org_geometerplus_fbreader_formats_NativeFormatPlugin
 			return 7;
 		}
 		AndroidUtil::Method_BookModel_setFootnoteModel->call(javaModel, javaFootnoteModel);
+		env->DeleteLocalRef(javaFootnoteModel);
 		if (env->ExceptionCheck()) {
 			return 8;
 		}
-		env->DeleteLocalRef(javaFootnoteModel);
 	}
 
 	const std::vector<std::vector<std::string> > familyLists = model->fontManager().familyLists();

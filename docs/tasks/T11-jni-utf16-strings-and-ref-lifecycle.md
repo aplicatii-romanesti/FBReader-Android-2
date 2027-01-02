@@ -10,7 +10,7 @@ adrs: ["ADR-0008"]
 blocked_by: ["T02", "T03"]
 unblocks: ["T13", "T17"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T11] Fix JNI Modified-UTF-8 Crashes, Pending-Exception Aborts & Reference Leaks
@@ -63,7 +63,7 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] `AndroidUtil::createJavaString` uses UTF-16 `NewString` with full 4-byte UTF-8 surrogate support and `U+FFFD` sanitization.
-- [ ] `JniEnvelope`, `JavaEncodingConverter`, `JavaNativeFormatPlugin`, and `JavaFSDir` pass CheckJNI with zero pending-exception or local-ref bugs.
-- [ ] All unit tests, lint, NDK builds, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T11-jni-utf16-strings-and-ref-lifecycle.md` and `docs/tasks/README.md`.
+- [x] `AndroidUtil::createJavaString` uses UTF-16 `NewString` with full 4-byte UTF-8 surrogate support and `U+FFFD` sanitization.
+- [x] `JniEnvelope`, `JavaEncodingConverter`, `JavaNativeFormatPlugin`, and `JavaFSDir` pass CheckJNI with zero pending-exception or local-ref bugs.
+- [x] All unit tests, lint, NDK builds, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T11-jni-utf16-strings-and-ref-lifecycle.md` and `docs/tasks/README.md`.

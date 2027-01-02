@@ -2,6 +2,7 @@ apply plugin: 'com.android.library'
 
 dependencies {
 	api project(':api')
+	testImplementation 'junit:junit:4.13.2'
 }
 
 android {
@@ -15,7 +16,6 @@ android {
 			: release(project.ext.globalCompileSdkMajor)
 	}
 	buildToolsVersion = project.ext.globalBuildToolsVersion
-	ndkVersion = project.ext.globalNdkVersion
 
 	lint {
 		abortOnError = false
@@ -23,43 +23,17 @@ android {
 
 	sourceSets {
 		main.java.srcDirs = ['src/main/java']
-		//main.jniLibs.srcDirs = ['src/main/libs'] //https://stackoverflow.com/questions/44954122/more-than-one-file-was-found-with-os-independent-path-lib-x86-libusb-so
 	}
 
 	defaultConfig {
 		minSdk = project.ext.globalMinSdkVersion
-		//maxSdkVersion project.ext.globalMaxSdkVersion
-		externalNativeBuild { //parallel ndk builds; decrease the value or remove if dependency errors
-			ndkBuild {
-				arguments "-j6"
-			}
-		}
 	}
-
-	externalNativeBuild {
-		ndkBuild {
-			path 'src/main/jni/Android.mk'
-		}
-	}
-
-//	task ndkBuild(type: Exec) {
-//		def ndkDir = project.android.ndkDirectory.absolutePath
-//		commandLine "$ndkDir/ndk-build.cmd", '-C', file('src/main/jni').absolutePath
-//	}
-//
-//	tasks.withType(JavaCompile) {
-//		compileTask -> compileTask.dependsOn ndkBuild
-//	}
 
 	productFlavors {
 	}
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
-    }
-}
 
-tasks.named('clean') {
-	delete 'src/main/obj'
-	delete 'src/main/libs'
+	compileOptions {
+		sourceCompatibility JavaVersion.VERSION_11
+		targetCompatibility JavaVersion.VERSION_11
+	}
 }

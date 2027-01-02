@@ -10,7 +10,7 @@ adrs: ["ADR-0008"]
 blocked_by: ["T02", "T03"]
 unblocks: ["T13", "T17"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T09] Upgrade Bundled `expat-2.0.1` (2007) to Modern `libexpat` & Block DTD Entity Amplification
@@ -56,7 +56,7 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] `expat-2.0.1` is completely replaced by modern `libexpat` (`2.6.4+` / `2.7.x`) with `XML_GE=1` Billion Laughs protection and XXE block.
-- [ ] `xhtml-merged.ent` character entities in real EPUBs continue resolving cleanly.
-- [ ] All unit tests, lint, 64-bit NDK builds, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T09-upgrade-libexpat-and-xml-security.md` and `docs/tasks/README.md`.
+- [x] `expat-2.0.1` is completely replaced by modern `libexpat` (`2.11.0`) with `XML_GE=1` Billion Laughs protection and XXE block.
+- [x] `xhtml-merged.ent` character entities in real EPUBs continue resolving cleanly.
+- [x] All unit tests, lint, 64-bit NDK builds, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T09-upgrade-libexpat-and-xml-security.md` and `docs/tasks/README.md`.

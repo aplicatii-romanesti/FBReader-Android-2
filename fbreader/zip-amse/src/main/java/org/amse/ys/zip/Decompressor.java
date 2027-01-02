@@ -21,8 +21,12 @@ public abstract class Decompressor {
 
 	static void storeDecompressor(Decompressor decompressor) {
 		if (decompressor instanceof DeflatingDecompressor) {
+			final DeflatingDecompressor deflating = (DeflatingDecompressor)decompressor;
+			deflating.release();
 			synchronized (ourDeflators) {
-				ourDeflators.add((DeflatingDecompressor)decompressor);
+				if (ourDeflators.size() < 16) {
+					ourDeflators.add(deflating);
+				}
 			}
 		}
 	}

@@ -10,7 +10,7 @@ adrs: ["ADR-0008"]
 blocked_by: ["T09", "T10", "T11", "T12"]
 unblocks: ["T14"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T13] Sync `proguard.cfg` with `AndroidUtil.cpp` JNI Contracts & Enable R8 Shrinking
@@ -57,6 +57,6 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] `JniProguardSyncTest` verifies 100% 1-to-1 coverage between `AndroidUtil.cpp` and `proguard.cfg`.
-- [ ] R8 (`minifyEnabled true`, `shrinkResources true`) builds cleanly with zero warnings and keeps readable `SourceFile,LineNumberTable` stacktraces.
-- [ ] Task marked `DONE` in `docs/tasks/T13-fix-proguard-jni-rules-and-enable-r8.md` and `docs/tasks/README.md`.
+- [x] `JniProguardSyncTest` verifies 100% 1-to-1 coverage between `AndroidUtil.cpp` and `proguard.cfg`.
+- [x] R8 (`minifyEnabled true`, `shrinkResources true`) builds cleanly with zero warnings and keeps readable `SourceFile,LineNumberTable` stacktraces.
+- [x] Task marked `DONE` in `docs/tasks/T13-fix-proguard-jni-rules-and-enable-r8.md` and `docs/tasks/README.md`.

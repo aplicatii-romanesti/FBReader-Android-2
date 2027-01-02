@@ -115,7 +115,9 @@ Tag::Tag(const std::string &name, shared_ptr<Tag> parent, int tagId) : myName(na
 
 Tag::~Tag() {
 	JNIEnv *env = AndroidUtil::getEnv();
-	env->DeleteGlobalRef(myJavaTag);
+	if (env != nullptr && myJavaTag != 0) {
+		env->DeleteGlobalRef(myJavaTag);
+	}
 }
 
 const std::string &Tag::fullName() const {
@@ -137,11 +139,16 @@ jobject Tag::javaTag(JNIEnv *env) const {
 		parentTag = myParent->javaTag(env);
 	}
 
-	jobject javaName = env->NewStringUTF(myName.c_str());
+	// aplicatii.romanesti: use UTF-16 safe AndroidUtil::createJavaString instead of NewStringUTF (T11 / F-NAT-07)
+	jstring javaName = AndroidUtil::createJavaString(env, myName);
 	jobject tag = AndroidUtil::StaticMethod_Tag_getTag->call(parentTag, javaName);
-	myJavaTag = env->NewGlobalRef(tag);
-	env->DeleteLocalRef(tag);
-	env->DeleteLocalRef(javaName);
+	if (tag != 0) {
+		myJavaTag = env->NewGlobalRef(tag);
+		env->DeleteLocalRef(tag);
+	}
+	if (javaName != 0) {
+		env->DeleteLocalRef(javaName);
+	}
 	return myJavaTag;
 }
 

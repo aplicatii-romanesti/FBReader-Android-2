@@ -49,6 +49,8 @@ private:
 	unsigned long* myBaseTable;
 	unsigned char* myData;
 	unsigned char** myDicts;
+	size_t* myDictSizes;
+	size_t myDictCount;
 
 	char* myTargetBuffer;
 	char* myTargetBufferEnd;
