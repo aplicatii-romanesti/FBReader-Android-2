@@ -54,8 +54,17 @@ public class BookCollection extends AbstractBookCollection<DbBook> {
 		Collections.synchronizedMap(new TreeMap<Integer,HighlightingStyle>());
 
 	public BookCollection(SystemInfo systemInfo, BooksDatabase db, List<String> bookDirectories) {
+		this(systemInfo, db, bookDirectories, org.geometerplus.fbreader.formats.PluginCollection.Instance(systemInfo));
+	}
+
+	public BookCollection(
+		SystemInfo systemInfo,
+		BooksDatabase db,
+		List<String> bookDirectories,
+		PluginCollection pluginCollection
+	) {
 		mySystemInfo = systemInfo;
-		PluginCollection = org.geometerplus.fbreader.formats.PluginCollection.Instance(systemInfo);
+		PluginCollection = pluginCollection;
 		myDatabase = db;
 		BookDirectories = Collections.unmodifiableList(new ArrayList<String>(bookDirectories));
 

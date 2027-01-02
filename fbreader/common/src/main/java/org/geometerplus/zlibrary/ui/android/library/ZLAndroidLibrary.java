@@ -106,30 +106,103 @@ public final class ZLAndroidLibrary extends ZLibrary {
 		return DateFormat.getTimeFormat(myApplication.getApplicationContext()).format(new Date());
 	}
 
-	private DisplayMetrics myMetrics;
-	private DisplayMetrics getMetrics() {
-		if (myMetrics == null) {
-			myMetrics = myApplication.getApplicationContext().getResources().getDisplayMetrics();
+	// FBReader-Android-2: Live WindowMetrics replacing forever-cached ApplicationContext DisplayMetrics (ADR-0005, T19)
+	public static final int LARGE_SCREEN_MIN_SW_DP = 600;
+
+	private volatile int myWindowWidthPx;
+	private volatile int myWindowHeightPx;
+	private volatile int myDensityDpi;
+
+	public static boolean isOrientationLockAllowed(android.content.res.Configuration config) {
+		return config == null
+			|| config.smallestScreenWidthDp == android.content.res.Configuration.SMALLEST_SCREEN_WIDTH_DP_UNDEFINED
+			|| config.smallestScreenWidthDp < LARGE_SCREEN_MIN_SW_DP;
+	}
+
+	public boolean isOrientationLockAllowed() {
+		return isOrientationLockAllowed(myApplication.getResources().getConfiguration());
+	}
+
+	public void updateWindowMetrics(Context context) {
+		if (context == null) {
+			return;
 		}
-		return myMetrics;
+		final android.content.res.Configuration config = context.getResources().getConfiguration();
+		if (config != null && config.densityDpi > 0) {
+			myDensityDpi = config.densityDpi;
+		}
+		final android.view.WindowManager wm =
+			(android.view.WindowManager)context.getSystemService(Context.WINDOW_SERVICE);
+		if (wm != null) {
+			final android.graphics.Rect bounds = wm.getCurrentWindowMetrics().getBounds();
+			if (bounds.width() > 0 && bounds.height() > 0) {
+				myWindowWidthPx = bounds.width();
+				myWindowHeightPx = bounds.height();
+				return;
+			}
+		}
+		final DisplayMetrics dm = context.getResources().getDisplayMetrics();
+		if (dm != null && dm.widthPixels > 0 && dm.heightPixels > 0) {
+			myWindowWidthPx = dm.widthPixels;
+			myWindowHeightPx = dm.heightPixels;
+		}
+	}
+
+	public void updateWindowSize(int widthPx, int heightPx, int densityDpi) {
+		if (widthPx > 0 && heightPx > 0) {
+			myWindowWidthPx = widthPx;
+			myWindowHeightPx = heightPx;
+		}
+		if (densityDpi > 0) {
+			myDensityDpi = densityDpi;
+		}
+	}
+
+	private android.graphics.Rect getLiveWindowBounds() {
+		final android.view.WindowManager wm =
+			(android.view.WindowManager)myApplication.getSystemService(Context.WINDOW_SERVICE);
+		if (wm != null) {
+			final android.graphics.Rect bounds = wm.getCurrentWindowMetrics().getBounds();
+			if (bounds.width() > 0 && bounds.height() > 0) {
+				return bounds;
+			}
+		}
+		final DisplayMetrics dm = myApplication.getResources().getDisplayMetrics();
+		return dm != null ? new android.graphics.Rect(0, 0, dm.widthPixels, dm.heightPixels) : null;
 	}
 
 	@Override
 	public int getDisplayDPI() {
-		final DisplayMetrics metrics = getMetrics();
+		final int dpi = myDensityDpi;
+		if (dpi > 0) {
+			return dpi;
+		}
+		final android.content.res.Configuration config = myApplication.getResources().getConfiguration();
+		if (config != null && config.densityDpi > 0) {
+			return config.densityDpi;
+		}
+		final DisplayMetrics metrics = myApplication.getResources().getDisplayMetrics();
 		return metrics == null ? 0 : (int)(160 * metrics.density);
 	}
 
 	@Override
 	public int getWidthInPixels() {
-		final DisplayMetrics metrics = getMetrics();
-		return metrics == null ? 0 : metrics.widthPixels;
+		final int width = myWindowWidthPx;
+		if (width > 0) {
+			return width;
+		}
+		final android.graphics.Rect bounds = getLiveWindowBounds();
+		return bounds == null ? 0 : bounds.width();
 	}
 
 	@Override
 	public int getHeightInPixels() {
-		final DisplayMetrics metrics = getMetrics();
-		return metrics == null ? 0 : metrics.heightPixels;
+		final int height = myWindowHeightPx;
+		if (height > 0) {
+			return height;
+		}
+		final android.graphics.Rect bounds = getLiveWindowBounds();
+		return bounds == null ? 0 : bounds.height();
 	}
 
 	@Override

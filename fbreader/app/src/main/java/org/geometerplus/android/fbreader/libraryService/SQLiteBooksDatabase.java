@@ -75,8 +75,13 @@ final public class SQLiteBooksDatabase extends BooksDatabase {
 
 	public static SQLiteBooksDatabase getInstance(Context context) {
 		synchronized (ourInstanceLock) {
-			if (ourInstance == null) {
-				ourInstance = new SQLiteBooksDatabase(context.getApplicationContext());
+			final Context appContext = context.getApplicationContext() != null
+				? context.getApplicationContext()
+				: context;
+			if (ourInstance == null
+				|| ourInstance.myContext != appContext
+				|| !ourInstance.myDatabase.isOpen()) {
+				ourInstance = new SQLiteBooksDatabase(appContext);
 			}
 			return ourInstance;
 		}

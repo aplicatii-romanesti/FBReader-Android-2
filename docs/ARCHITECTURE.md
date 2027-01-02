@@ -62,89 +62,62 @@ graph TD
 
 ---
 
-## 2. Multi-Process & IPC Architecture
+## 2. Consolidated Single-Process & `:crash` Architecture (`ADR-0007`, Epic 4 / `T18`)
 
-FBReader runs across **multiple Android OS processes** (defined via `android:process` in `fbreader/app/src/main/AndroidManifest.xml`), communicating via **AIDL bound services** and **package-scoped broadcasts**.
+All active UI activities, `LibraryService`, `BookSearchHintProvider`, and synchronous `InProcessConfig` (`SQLiteConfig`) now run inside **one primary Android OS process**, with only fatal crash-reporting activities (`BugReportActivity`, `FixBooksDirectoryActivity`, `MissingNativeLibraryActivity`) isolated in `android:process=":crash"`.
 
 ```mermaid
 flowchart LR
-    subgraph MainProc["Main Process (default)"]
-        FBReader["FBReaderMolitfelnic<br/>(Main Reader Activity)"]
-        FBApp["FBReaderApp"]
+    subgraph MainProc["Primary App Process (default)"]
+        FBReader["FBReader<br/>(Main Reader Activity + ReaderToolbarOverlay)"]
+        UIActs["LibraryActivity, BookInfoActivity,<br/>BookmarksActivity, PreferenceActivity,<br/>ImageViewActivity, LocalLibrarySearchActivity"]
         SyncMgr["BundledBooksSyncManager"]
-        TOC["TOCActivity / CancelActivity"]
-        ApiSvc["ApiService"]
-    end
-
-    subgraph LibSvcProc["Process :libraryService"]
-        LibSvc["LibraryService<br/>(LibraryInterface.Stub)"]
+        InProcCfg["InProcessConfig<br/>(sync singleton in FBReaderApplication)"]
+        CfgDB[("config.db (WAL)<br/>(SQLiteConfig singleton)")]
+        LibSvc["LibraryService<br/>(LibraryInterface.Stub + LocalLibraryInterface)"]
         BookColl["BookCollection"]
         SearchProvider["BookSearchHintProvider<br/>(ContentProvider)"]
-        BooksDB[("books.db (WAL)<br/>(SQLiteBooksDatabase singleton)")]
+        BooksDB[("books.db (WAL, v42)<br/>(SQLiteBooksDatabase singleton)")]
     end
 
-    subgraph CfgSvcProc["Process :configService"]
-        CfgSvc["ConfigService<br/>(ConfigInterface.Stub)"]
-        CfgDB[("config.db<br/>(SQLiteConfig)")]
+    subgraph CrashProc["Isolated Process :crash"]
+        CrashActs["BugReportActivity,<br/>FixBooksDirectoryActivity,<br/>MissingNativeLibraryActivity"]
     end
 
-    subgraph LibUIProc["Process :library"]
-        LibAct["LibraryActivity"]
-        BookInfo["BookInfoActivity"]
-        LocalSearch["LocalLibrarySearchActivity<br/>& LibrarySearchActivity"]
-    end
-
-    subgraph OtherProcs["Auxiliary Processes"]
-        BookmarksProc[":bookmarks<br/>BookmarksActivity"]
-        NetProc[":networkLibrary<br/>PreferenceActivity"]
-        ImgProc[":imageView<br/>ImageViewActivity"]
-        DataProc[":dataService<br/>DataService (HTTPD)"]
-        ErrProc[":error & :crash<br/>Error/Crash Activities"]
-    end
-
-    FBReader -->|"BookCollectionShadow<br/>(LibraryInterface.aidl)"| LibSvc
+    FBReader -->|"BookCollectionShadow<br/>(LocalLibraryInterface fast-path)"| LibSvc
+    UIActs -->|"BookCollectionShadow<br/>(LocalLibraryInterface fast-path)"| LibSvc
     FBReader --> SyncMgr
     SyncMgr -->|"extracts to files/Books<br/>& reset(true)"| LibSvc
-    LibAct -->|"BookCollectionShadow<br/>(LibraryInterface.aidl)"| LibSvc
-    BookmarksProc -->|"BookCollectionShadow"| LibSvc
 
-    FBReader -->|"ConfigShadow<br/>(ConfigInterface.aidl)"| CfgSvc
-    LibSvc -->|"ConfigShadow"| CfgSvc
-    NetProc -->|"ConfigShadow"| CfgSvc
-
-    FBReader -->|"DataService.Connection<br/>(DataInterface.aidl)"| DataProc
-    LibSvc -->|"DataService.Connection"| DataProc
+    FBReader -->|"sync Config.Instance()"| InProcCfg
+    UIActs -->|"sync Config.Instance()"| InProcCfg
+    InProcCfg --> CfgDB
 
     LibSvc --> BookColl --> BooksDB
-    CfgSvc --> CfgDB
-
-    LocalSearch -->|"ContentResolver IPC"| SearchProvider
+    UIActs -->|"ContentResolver (in-process)"| SearchProvider
     SearchProvider -->|"shared WAL connection"| BooksDB
-    LocalSearch -->|"LOCAL_SEARCH_RESULT_VIEW"| FBReader
 
-    LibSvc -.->|"Broadcast: LIBRARY_BOOK,<br/>LIBRARY_BUILD"| FBReader
-    CfgSvc -.->|"Broadcast: CONFIG_OPTION_CHANGE"| FBReader
+    LibSvc -.->|"Package-scoped Broadcast:<br/>LIBRARY_BOOK, LIBRARY_BUILD"| FBReader
 ```
 
-### AIDL Interfaces (9 Total)
-| AIDL File | Module | Purpose |
+### AIDL & In-Process Service Interfaces
+| Interface / File | Module | Purpose |
 | :--- | :--- | :--- |
-| `LibraryInterface.aidl` | `:api` | Primary IPC between UI activities (`BookCollectionShadow`) and `LibraryService` (`:libraryService`) |
+| `LocalLibraryInterface.java` | `:api` | Direct in-process fast-path between `BookCollectionShadow` and `LibraryService.LibraryImplementation` (zero XML serialization, no 1 MB Binder cap) |
+| `LibraryInterface.aidl` | `:api` | AIDL contract kept for compatibility (`LibraryService` implements both `LibraryInterface.Stub` and `LocalLibraryInterface`) |
 | `PositionWithTimestamp.aidl` | `:api` | Parcelable reading position for `LibraryInterface` |
-| `ConfigInterface.aidl` | `:api` | Key/value settings IPC between `ConfigShadow` and `ConfigService` (`:configService`) |
+| `InProcessConfig.java` / `ConfigInterface.aidl` | `:app` / `:api` | Synchronous WAL-backed `SQLiteConfig` singleton initialized in `FBReaderApplication.onCreate()` (`ConfigService` shares the same singleton) |
 | `ApiInterface.aidl` / `ApiObject.aidl` / `TextPosition.aidl` | `:api` | External/plugin FBReader API |
 | `CoverReader.aidl` | `:api` | External format plugin cover reading |
-| `DataInterface.aidl` | `:app` | Local HTTP data server (`DataService`, `:dataService` — **commented out in `AndroidManifest.xml:409`**, though `FBReaderMolitfelnic` and `LibraryService` still issue dead `bindService` calls) |
-| `BookDownloaderInterface.aidl` | `:app` | Legacy network book downloader (disabled in manifest) |
 
-> **Multi-Process Reality Check ([ADR-0007](adr/0007-multi-process-consolidation.md))**: Today **8 OS processes** are active (`default`, `:libraryService`, `:configService`, `:library`, `:bookmarks`, `:networkLibrary` [which hosts **only** `PreferenceActivity`!], `:imageView`, and `:error`/`:crash`). `SQLiteConfig.sendChangeEvent()` and `ApiServerImplementation.sendEvent()` currently omit `.setPackage(DEFAULT_PACKAGE)`. Consolidating to **1 App Process + `:crash`** is planned in [ADR-0007](adr/0007-multi-process-consolidation.md).
+> **Process Topology ([ADR-0007](adr/0007-multi-process-consolidation.md), `Accepted`)**: Consolidated from 8 legacy Dalvik processes into **1 Primary App Process + `:crash`** (`T18`). All internal broadcasts (`LIBRARY_BOOK`, `LIBRARY_BUILD`, `CONFIG_OPTION_CHANGE`, `API_CALLBACK`) are scoped to `FBReaderIntents.DEFAULT_PACKAGE` with `RECEIVER_NOT_EXPORTED`.
 
 ### SQLite Databases
-1. **`books.db`** (singleton `SQLiteBooksDatabase` in `:libraryService`, WAL mode, shared by `LibraryService` and `BookSearchHintProvider`):
+1. **`books.db`** (singleton `SQLiteBooksDatabase` in primary process, WAL mode, shared by `LibraryService` and `BookSearchHintProvider`):
    - Fixed schema version `42` (user data preserved across all app upgrades; one-time `updateTables41()` migrates legacy `data/SDCard/Books/...` rows to `<filesDir>/Books/...`).
    - Tables: `Books`, `Files`, `Authors`, `BookAuthor`, `Tags`, `BookTag`, `Series`, `BookSeries`, `BookState` (reading positions), `Bookmarks`, `HighlightingStyle`, `Labels`, `BookLabel`, `BookHistory`, `BookUid`, `BookHash`, `Options`, etc.
    - Custom View: `BookSearchHintsV2` (owned by `SQLiteBooksDatabase`, joining `Books` and `Files` with clean relative `suggest_text_2` paths and `b.exists = 1`).
-2. **`config.db`** (owned by `SQLiteConfig` in `:configService`):
+2. **`config.db`** (singleton WAL-enabled `SQLiteConfig` in primary process, backed synchronously by `InProcessConfig`):
    - Schema version `2`, single table `config(groupName, name, value)`.
    - Stores all `ZLOption` settings including `Files/BookCollectionVersion` (last synced APK `versionCode`) and `Files/BooksDirectory` (`<filesDir>/Books`).
 3. **`cookie.db`** (`SQLiteCookieDatabase` in `romanesti_molitfelnic.network`): legacy HTTP cookie store.

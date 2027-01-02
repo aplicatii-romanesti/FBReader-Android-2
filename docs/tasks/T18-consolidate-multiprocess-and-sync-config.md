@@ -10,7 +10,7 @@ adrs: ["ADR-0007"]
 blocked_by: ["T12", "T16"]
 unblocks: ["T19", "T20"]
 regime: "clean-core-plus-pbrand"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T18] Consolidate 8 Legacy Dalvik OS Processes into Single App Process (+ `:crash`) & Synchronous In-Process Config
@@ -53,7 +53,7 @@ status: "TODO"
    - `./gradlew -Pbrand=BibliotecaOrtodoxa_bibliotecaortodoxa -PallowEmptyBooks=true :app:assembleFatDebug && ./scripts/verify_release_contracts.sh BibliotecaOrtodoxa_bibliotecaortodoxa fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] App runs in 1 primary OS process (+ `:crash` only on fatal crash), eliminating 4 unnecessary ART VM forks.
-- [ ] `Config` reads are immediately consistent in `Activity.onCreate()`, `FBReader` no longer self-restarts on `ShowStatusBar` toggle, and 2,500+ book/bookmark queries bypass the 1 MB Binder cap.
-- [ ] [ADR-0007](../adr/0007-multi-process-consolidation.md) updated to `Accepted` and `docs/ARCHITECTURE.md` process diagram updated.
-- [ ] Task marked `DONE` in `docs/tasks/T18-consolidate-multiprocess-and-sync-config.md` and `docs/tasks/README.md`.
+- [x] App runs in 1 primary OS process (+ `:crash` only on fatal crash), eliminating 4 unnecessary ART VM forks.
+- [x] `Config` reads are immediately consistent in `Activity.onCreate()`, `FBReader` no longer self-restarts on `ShowStatusBar` toggle, and 2,500+ book/bookmark queries bypass the 1 MB Binder cap.
+- [x] [ADR-0007](../adr/0007-multi-process-consolidation.md) updated to `Accepted` and `docs/ARCHITECTURE.md` process diagram updated.
+- [x] Task marked `DONE` in `docs/tasks/T18-consolidate-multiprocess-and-sync-config.md` and `docs/tasks/README.md`.

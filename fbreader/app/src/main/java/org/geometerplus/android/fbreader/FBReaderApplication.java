@@ -19,7 +19,15 @@
 
 package org.geometerplus.android.fbreader;
 
+import org.geometerplus.zlibrary.core.options.Config;
 import org.geometerplus.zlibrary.ui.android.library.ZLAndroidApplication;
 
+import org.geometerplus.android.fbreader.config.InProcessConfig;
+
 public class FBReaderApplication extends ZLAndroidApplication {
+	@Override
+	protected Config createConfig() {
+		// FBReader-Android-2: Synchronous WAL-backed in-process config (ADR-0007, T18)
+		return new InProcessConfig(this);
+	}
 }

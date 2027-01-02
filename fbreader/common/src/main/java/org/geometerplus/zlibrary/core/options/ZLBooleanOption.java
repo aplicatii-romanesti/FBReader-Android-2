@@ -20,11 +20,16 @@
 package org.geometerplus.zlibrary.core.options;
 
 public final class ZLBooleanOption extends ZLOption {
-	private final boolean myDefaultValue;
+	private boolean myDefaultValue;
 
 	public ZLBooleanOption(String group, String optionName, boolean defaultValue) {
 		super(group, optionName, defaultValue ? "true" : "false");
 		myDefaultValue = defaultValue;
+	}
+
+	public void updateDefaultValue(boolean defaultValue) {
+		myDefaultValue = defaultValue;
+		myDefaultStringValue = defaultValue ? "true" : "false";
 	}
 
 	public boolean getValue() {

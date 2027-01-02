@@ -80,6 +80,18 @@ public abstract class AbstractBook extends TitledEntity<AbstractBook> {
 
 	public abstract void updateFrom(AbstractBook book);
 
+	/**
+	 * Copies all book metadata fields and dirty-state flags directly from {@code source}
+	 * without XML serialization round-tripping (ADR-0007, T18).
+	 */
+	public final void copyStateFrom(AbstractBook source) {
+		if (source == null) {
+			return;
+		}
+		updateFrom(source, InfoType.Everything);
+		myChangedInfo = source.myChangedInfo;
+	}
+
 	protected final void updateFrom(AbstractBook book, int state) {
 		if (book == null || myId != book.myId) {
 			return;

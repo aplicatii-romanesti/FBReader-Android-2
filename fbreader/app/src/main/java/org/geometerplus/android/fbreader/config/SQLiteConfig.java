@@ -21,7 +21,7 @@ package org.geometerplus.android.fbreader.config;
 
 import java.util.*;
 
-import android.app.Service;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -29,10 +29,30 @@ import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteStatement;
 
+import org.geometerplus.zlibrary.core.options.Config;
+
 import org.geometerplus.android.fbreader.api.FBReaderIntents;
 
-final class SQLiteConfig extends ConfigInterface.Stub {
-	private final Service myService;
+public final class SQLiteConfig extends ConfigInterface.Stub {
+	private static final Object ourInstanceLock = new Object();
+	@SuppressLint("StaticFieldLeak")
+	private static SQLiteConfig ourInstance;
+
+	public static SQLiteConfig getInstance(Context context) {
+		synchronized (ourInstanceLock) {
+			final Context appContext = context.getApplicationContext() != null
+				? context.getApplicationContext()
+				: context;
+			if (ourInstance == null
+				|| ourInstance.myContext != appContext
+				|| !ourInstance.myDatabase.isOpen()) {
+				ourInstance = new SQLiteConfig(appContext);
+			}
+			return ourInstance;
+		}
+	}
+
+	private final Context myContext;
 
 	private final SQLiteDatabase myDatabase;
 	private final SQLiteStatement myGetValueStatement;
@@ -40,9 +60,12 @@ final class SQLiteConfig extends ConfigInterface.Stub {
 	private final SQLiteStatement myUnsetValueStatement;
 	private final SQLiteStatement myDeleteGroupStatement;
 
-	public SQLiteConfig(Service service) {
-		myService = service;
-		myDatabase = service.openOrCreateDatabase("config.db", Context.MODE_PRIVATE, null);
+	public SQLiteConfig(Context context) {
+		final Context appContext = context.getApplicationContext();
+		myContext = appContext != null ? appContext : context;
+		myDatabase = myContext.openOrCreateDatabase("config.db", Context.MODE_PRIVATE, null);
+		// FBReader-Android-2: WAL mode allows safe concurrent reads even if :crash process opens config.db (ADR-0007, T18)
+		myDatabase.enableWriteAheadLogging();
 		switch (myDatabase.getVersion()) {
 			case 0:
 				myDatabase.execSQL("CREATE TABLE IF NOT EXISTS config (groupName VARCHAR, name VARCHAR, value VARCHAR, PRIMARY KEY(groupName, name) )");
@@ -109,6 +132,25 @@ final class SQLiteConfig extends ConfigInterface.Stub {
 		}
 	}
 
+	synchronized Map<String,String> requestAllValuesForGroupMap(String group) {
+		final Map<String,String> values = new HashMap<String,String>();
+		try {
+			final Cursor cursor = myDatabase.rawQuery(
+				"SELECT name,value FROM config WHERE groupName = ?",
+				new String[] { group }
+			);
+			try {
+				while (cursor.moveToNext()) {
+					values.put(cursor.getString(0), cursor.getString(1));
+				}
+			} finally {
+				cursor.close();
+			}
+		} catch (SQLException e) {
+		}
+		return values;
+	}
+
 	@Override
 	synchronized public List<String> requestAllValuesForGroup(String group) {
 		try {
@@ -139,31 +181,51 @@ final class SQLiteConfig extends ConfigInterface.Stub {
 	}
 
 	@Override
-	synchronized public void setValue(String group, String name, String value) {
+	public void setValue(String group, String name, String value) {
+		setValueInternal(group, name, value, true);
+	}
+
+	synchronized void setValueInternal(String group, String name, String value, boolean notifyExternal) {
 		mySetValueStatement.bindString(1, group);
 		mySetValueStatement.bindString(2, name);
 		mySetValueStatement.bindString(3, value);
 		try {
 			mySetValueStatement.execute();
-			sendChangeEvent(group, name, value);
+			if (notifyExternal) {
+				final Config instance = Config.Instance();
+				if (instance instanceof InProcessConfig) {
+					((InProcessConfig)instance).syncExternalChange(group, name, value);
+				}
+				sendChangeEvent(group, name, value);
+			}
 		} catch (SQLException e) {
 		}
 	}
 
 	@Override
-	synchronized public void unsetValue(String group, String name) {
+	public void unsetValue(String group, String name) {
+		unsetValueInternal(group, name, true);
+	}
+
+	synchronized void unsetValueInternal(String group, String name, boolean notifyExternal) {
 		myUnsetValueStatement.bindString(1, group);
 		myUnsetValueStatement.bindString(2, name);
 		try {
 			myUnsetValueStatement.execute();
-			sendChangeEvent(group, name, null);
+			if (notifyExternal) {
+				final Config instance = Config.Instance();
+				if (instance instanceof InProcessConfig) {
+					((InProcessConfig)instance).syncExternalChange(group, name, null);
+				}
+				sendChangeEvent(group, name, null);
+			}
 		} catch (SQLException e) {
 		}
 	}
 
 	private void sendChangeEvent(String group, String name, String value) {
 		// FBReader-Android-2: Scope internal config change broadcast to DEFAULT_PACKAGE (ADR-0004, T06)
-		myService.sendBroadcast(
+		myContext.sendBroadcast(
 			new Intent(FBReaderIntents.Event.CONFIG_OPTION_CHANGE)
 				.setPackage(FBReaderIntents.DEFAULT_PACKAGE)
 				.putExtra("group", group)

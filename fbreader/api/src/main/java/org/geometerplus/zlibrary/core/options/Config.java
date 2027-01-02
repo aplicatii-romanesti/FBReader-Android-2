@@ -41,7 +41,8 @@ public abstract class Config {
 	private final String myNullString = new String("__NULL__");
 	private final Map<StringPair,String> myCache =
 		Collections.synchronizedMap(new HashMap<StringPair,String>());
-	private final Set<String> myCachedGroups = new HashSet<String>();
+	private final Set<String> myCachedGroups =
+		Collections.synchronizedSet(new HashSet<String>());
 	public final String getValue(StringPair id, String defaultValue) {
 		String value = myCache.get(id);
 		if (value == null) {
@@ -96,6 +97,20 @@ public abstract class Config {
 
 	protected final void setToCache(String group, String name, String value) {
 		myCache.put(new StringPair(group, name), value != null ? value : myNullString);
+	}
+
+	protected final void clearCachedGroup(String group) {
+		synchronized (myCachedGroups) {
+			myCachedGroups.remove(group);
+		}
+		synchronized (myCache) {
+			final Iterator<StringPair> it = myCache.keySet().iterator();
+			while (it.hasNext()) {
+				if (group.equals(it.next().Group)) {
+					it.remove();
+				}
+			}
+		}
 	}
 
 	public abstract boolean isInitialized();

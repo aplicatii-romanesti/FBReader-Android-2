@@ -24,7 +24,7 @@ import android.graphics.*;
 import org.geometerplus.zlibrary.core.view.ZLView;
 import org.geometerplus.zlibrary.ui.android.view.animation.BitmapManager;
 
-final class BitmapManagerImpl implements BitmapManager {
+public final class BitmapManagerImpl implements BitmapManager {
 	private final int SIZE = 2;
 	private final Bitmap[] myBitmaps = new Bitmap[SIZE];
 	private final ZLView.PageIndex[] myIndexes = new ZLView.PageIndex[SIZE];
@@ -34,42 +34,54 @@ final class BitmapManagerImpl implements BitmapManager {
 
 	private final ZLAndroidWidget myWidget;
 
-	BitmapManagerImpl(ZLAndroidWidget widget) {
+	public BitmapManagerImpl(ZLAndroidWidget widget) {
 		myWidget = widget;
 	}
 
-	void setSize(int w, int h) {
-		if (myWidth != w || myHeight != h) {
-			myWidth = w;
-			myHeight = h;
+	// FBReader-Android-2: Removed triple UI-thread System.gc(), added >= 1px safety guards,
+	// upgraded to ARGB_8888, and synchronized for safe PrepareService off-thread pre-rendering (ADR-0005, T19).
+	public synchronized void setSize(int w, int h) {
+		final int safeW = Math.max(1, w);
+		final int safeH = Math.max(1, h);
+		if (myWidth != safeW || myHeight != safeH) {
+			myWidth = safeW;
+			myHeight = safeH;
 			for (int i = 0; i < SIZE; ++i) {
 				myBitmaps[i] = null;
 				myIndexes[i] = null;
 			}
-			System.gc();
-			System.gc();
-			System.gc();
 		}
 	}
 
-	public Bitmap getBitmap(ZLView.PageIndex index) {
+	public synchronized int getWidth() {
+		return myWidth;
+	}
+
+	public synchronized int getHeight() {
+		return myHeight;
+	}
+
+	public synchronized Bitmap getBitmap(ZLView.PageIndex index) {
 		for (int i = 0; i < SIZE; ++i) {
-			if (index == myIndexes[i]) {
+			if (index == myIndexes[i] && myBitmaps[i] != null) {
 				return myBitmaps[i];
 			}
 		}
+		final int safeW = Math.max(1, myWidth);
+		final int safeH = Math.max(1, myHeight);
+		myWidth = safeW;
+		myHeight = safeH;
+
 		final int iIndex = getInternalIndex(index);
 		myIndexes[iIndex] = index;
-		if (myBitmaps[iIndex] == null) {
-			try {
-				myBitmaps[iIndex] = Bitmap.createBitmap(myWidth, myHeight, Bitmap.Config.RGB_565);
-			} catch (OutOfMemoryError e) {
-				System.gc();
-				System.gc();
-				myBitmaps[iIndex] = Bitmap.createBitmap(myWidth, myHeight, Bitmap.Config.RGB_565);
-			}
+		if (myBitmaps[iIndex] == null
+			|| myBitmaps[iIndex].getWidth() != safeW
+			|| myBitmaps[iIndex].getHeight() != safeH) {
+			myBitmaps[iIndex] = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888);
 		}
-		myWidget.drawOnBitmap(myBitmaps[iIndex], index);
+		if (myWidget != null) {
+			myWidget.drawOnBitmap(myBitmaps[iIndex], index);
+		}
 		return myBitmaps[iIndex];
 	}
 
@@ -91,13 +103,13 @@ final class BitmapManagerImpl implements BitmapManager {
 		throw new RuntimeException("That's impossible");
 	}
 
-	void reset() {
+	synchronized void reset() {
 		for (int i = 0; i < SIZE; ++i) {
 			myIndexes[i] = null;
 		}
 	}
 
-	void shift(boolean forward) {
+	synchronized void shift(boolean forward) {
 		for (int i = 0; i < SIZE; ++i) {
 			if (myIndexes[i] == null) {
 				continue;

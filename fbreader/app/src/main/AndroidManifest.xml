@@ -27,7 +27,7 @@
 		android:enableOnBackInvokedCallback="true"
 	>
 		<uses-library android:name="org.apache.http.legacy" android:required="false" />
-		<activity android:name="org.geometerplus.android.fbreader.error.BookReadingErrorActivity" android:theme="@style/FBReader.Dialog" android:process=":error" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
+		<activity android:name="org.geometerplus.android.fbreader.error.BookReadingErrorActivity" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
 			<intent-filter>
 				<action android:name="${actionPrefix}.ERROR"/>
 				<category android:name="android.intent.category.DEFAULT"/>
@@ -64,7 +64,7 @@
 			android:launchMode="singleTask"
 			android:icon="@drawable/fbreader"
 			android:theme="@style/FBReader.Activity"
-			android:configChanges="orientation|keyboardHidden|screenSize"
+			android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|density|uiMode"
 			android:exported="false"
 		>
 			<intent-filter>
@@ -196,7 +196,7 @@
 		</activity>
 		<activity android:name="org.geometerplus.android.fbreader.PluginListActivity" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false" />
 
-		<activity android:name="org.geometerplus.android.fbreader.bookmark.BookmarksActivity" android:launchMode="singleTask" android:process=":bookmarks" android:theme="@style/FBReader.Activity.NoActionBar" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
+		<activity android:name="org.geometerplus.android.fbreader.bookmark.BookmarksActivity" android:launchMode="singleTask" android:theme="@style/FBReader.Activity.NoActionBar" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
 			<intent-filter>
 				<action android:name="android.intent.action.SEARCH"/>
 			</intent-filter>
@@ -219,13 +219,13 @@
 			</intent-filter>
 		</activity>
 
-		<activity android:name="org.geometerplus.android.fbreader.image.ImageViewActivity" android:process=":imageView" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false" />
-		<service android:name="org.geometerplus.android.fbreader.libraryService.LibraryService" android:process=":libraryService" android:exported="false">
+		<activity android:name="org.geometerplus.android.fbreader.image.ImageViewActivity" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false" />
+		<service android:name="org.geometerplus.android.fbreader.libraryService.LibraryService" android:exported="false">
 			<intent-filter>
 				<action android:name="${actionPrefix}.LIBRARY_SERVICE"/>
 			</intent-filter>
 		</service>
-		<service android:name="org.geometerplus.android.fbreader.config.ConfigService" android:process=":configService" android:exported="false">
+		<service android:name="org.geometerplus.android.fbreader.config.ConfigService" android:exported="false">
 			<intent-filter>
 				<action android:name="${actionPrefix}.CONFIG_SERVICE"/>
 			</intent-filter>
@@ -241,7 +241,6 @@
 		<activity
 			android:name="org.geometerplus.android.fbreader.library.BookInfoActivity"
 			android:theme="@style/FBReader.Activity"
-			android:process=":library"
 			android:configChanges="orientation|keyboardHidden|screenSize"
 			android:exported="false"
 		>
@@ -250,7 +249,7 @@
 				<category android:name="android.intent.category.DEFAULT"/>
 			</intent-filter>
 		</activity>
-		<activity android:name="org.geometerplus.android.fbreader.library.LibrarySearchActivity" android:process=":library" android:theme="@android:style/Theme.NoDisplay" android:exported="false">
+		<activity android:name="org.geometerplus.android.fbreader.library.LibrarySearchActivity" android:theme="@android:style/Theme.NoDisplay" android:exported="false">
 			<!-- android:exported="false" maybe needed for google search??? -->
 			<intent-filter>
 				<action android:name="android.intent.action.SEARCH"/>
@@ -260,7 +259,7 @@
 			</intent-filter>
 			<meta-data android:name="android.app.searchable" android:resource="@xml/searchable_for_local_library_activity"/>
 		</activity>
-		<activity android:name="org.geometerplus.android.fbreader.search.LocalLibrarySearchActivity" android:process=":library" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false">
+		<activity android:name="org.geometerplus.android.fbreader.search.LocalLibrarySearchActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="false">
 			<intent-filter>
 				<action android:name="${actionPrefix}.LOCAL_SEARCH_VIEW"/>
 			</intent-filter>
@@ -270,7 +269,7 @@
 			</intent-filter>
 			<meta-data android:name="android.app.searchable" android:resource="@xml/searchable_for_local_library_activity"/>
 		</activity>
-		<activity android:name="org.geometerplus.android.fbreader.library.LibraryActivity" android:launchMode="singleTask" android:process=":library" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
+		<activity android:name="org.geometerplus.android.fbreader.library.LibraryActivity" android:launchMode="singleTask" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
 			<meta-data android:name="android.app.default_searchable" android:value="org.geometerplus.android.fbreader.library.LibrarySearchActivity"/>
 			<intent-filter>
 				<action android:name="${actionPrefix}.LIBRARY"/>
@@ -283,14 +282,14 @@
 			android:configChanges="orientation|keyboardHidden|screenSize"
 			android:exported="false"
 		/>
-		<activity android:name="org.geometerplus.android.fbreader.preferences.PreferenceActivity" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:process=":networkLibrary" android:exported="false" >
+		<activity android:name="org.geometerplus.android.fbreader.preferences.PreferenceActivity" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false" >
 			<!-- FBReader-Android-2: removed ACTION_VIEW/fbreader-preferences intent-filter so PreferenceActivity stays non-exported (fixes ExportedPreferenceActivity & AppLinkUrlError); internal restart uses explicit PreferenceActivity.class Intent -->
 			<intent-filter>
 				<action android:name="${actionPrefix}.PREFERENCES"/>
 				<category android:name="android.intent.category.DEFAULT"/>
 			</intent-filter>
 		</activity>
-		<activity android:name="org.geometerplus.android.fbreader.preferences.EditBookInfoActivity" android:process=":library" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false"/>
+		<activity android:name="org.geometerplus.android.fbreader.preferences.EditBookInfoActivity" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false"/>
 		<!--activity android:name="org.geometerplus.android.fbreader.sync.MissingBookActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/-->
 		<!-- (by FBReader-Android-2)activity android:name="org.geometerplus.android.fbreader.network.BookDownloader" android:process=":networkLibrary" android:theme="@android:style/Theme.NoDisplay">
 			<intent-filter>
@@ -435,7 +434,7 @@
 		<activity android:name="org.geometerplus.android.util.FolderListDialogActivity" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
 		<activity android:name="org.geometerplus.android.util.EditTagsDialogActivity" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
 		<activity android:name="org.geometerplus.android.util.EditAuthorsDialogActivity" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
-		<provider android:name="org.geometerplus.android.fbreader.search.BookSearchHintProvider" android:authorities="${searchAuthority}" android:process=":libraryService" android:exported="false" />
+		<provider android:name="org.geometerplus.android.fbreader.search.BookSearchHintProvider" android:authorities="${searchAuthority}" android:exported="false" />
 		<!-- FBReader-Android-2: Scoped FileProvider for book sharing without file:// exposure (ADR-0004, T05) -->
 		<provider
 			android:name="androidx.core.content.FileProvider"

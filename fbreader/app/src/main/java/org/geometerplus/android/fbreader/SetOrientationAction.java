@@ -25,10 +25,15 @@ import android.content.pm.ActivityInfo;
 import org.fbreader.util.Boolean3;
 
 import org.geometerplus.zlibrary.core.library.ZLibrary;
+import org.geometerplus.zlibrary.ui.android.library.ZLAndroidLibrary;
 import org.geometerplus.fbreader.fbreader.FBReaderApp;
 
 class SetScreenOrientationAction extends FBAndroidAction {
 	static void setOrientation(Activity activity, String optionValue) {
+		// FBReader-Android-2: Android 16 ignores orientation locks on large screens (sw >= 600dp) (ADR-0005, T19)
+		if (activity == null || !ZLAndroidLibrary.isOrientationLockAllowed(activity.getResources().getConfiguration())) {
+			return;
+		}
 		int orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 		if (ZLibrary.SCREEN_ORIENTATION_SENSOR.equals(optionValue)) {
 			orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR;
@@ -52,6 +57,11 @@ class SetScreenOrientationAction extends FBAndroidAction {
 	}
 
 	@Override
+	public boolean isVisible() {
+		return ZLAndroidLibrary.isOrientationLockAllowed(BaseActivity.getResources().getConfiguration());
+	}
+
+	@Override
 	public Boolean3 isChecked() {
 		return myOptionValue.equals(ZLibrary.Instance().getOrientationOption().getValue())
 			? Boolean3.TRUE : Boolean3.FALSE;
@@ -59,6 +69,9 @@ class SetScreenOrientationAction extends FBAndroidAction {
 
 	@Override
 	protected void run(Object ... params) {
+		if (!isVisible()) {
+			return;
+		}
 		setOrientation(BaseActivity, myOptionValue);
 		ZLibrary.Instance().getOrientationOption().setValue(myOptionValue);
 		Reader.onRepaintFinished();

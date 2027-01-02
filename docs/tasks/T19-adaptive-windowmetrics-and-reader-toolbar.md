@@ -10,7 +10,7 @@ adrs: ["ADR-0005"]
 blocked_by: ["T08", "T18"]
 unblocks: ["T20", "T21"]
 regime: "clean-core-plus-pbrand"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T19] Adaptive Foldable `WindowMetrics`, `ARGB_8888` Render Canvas & Modern Reader Overlay Toolbar
@@ -59,6 +59,6 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh CleanCore fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] Zero synchronous `System.gc()` calls on the render thread; `ARGB_8888` bitmaps with `>= 1px` safety guards; no hardware `Canvas` leaked to `PrepareService`.
-- [ ] Foldable/multi-window resizes update live `WindowMetrics`, hide orientation locks on `sw >= 600dp`, and display a reliable modern in-window reader overlay toolbar.
-- [ ] Task marked `DONE` in `docs/tasks/T19-adaptive-windowmetrics-and-reader-toolbar.md` and `docs/tasks/README.md`.
+- [x] Zero synchronous `System.gc()` calls on the render thread; `ARGB_8888` bitmaps with `>= 1px` safety guards; no hardware `Canvas` leaked to `PrepareService`.
+- [x] Foldable/multi-window resizes update live `WindowMetrics`, hide orientation locks on `sw >= 600dp`, and display a reliable modern in-window reader overlay toolbar.
+- [x] Task marked `DONE` in `docs/tasks/T19-adaptive-windowmetrics-and-reader-toolbar.md` and `docs/tasks/README.md`.

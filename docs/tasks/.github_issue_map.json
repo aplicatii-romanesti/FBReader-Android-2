@@ -103,13 +103,13 @@
   },
   "T18": {
     "number": 23,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T18] Consolidate 8 Legacy Dalvik OS Processes into Single App Process (+ :crash) & Synchronous In-Process Config",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/23"
   },
   "T19": {
     "number": 24,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T19] Adaptive Foldable WindowMetrics, ARGB_8888 Render Canvas & Modern Reader Overlay Toolbar",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/24"
   },
@@ -187,7 +187,7 @@
   },
   "EPIC-4": {
     "number": 32,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[EPIC-4] Multi-Process Consolidation (8 -> 1 + :crash) & Adaptive Large-Screen Canvas",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/32"
   },

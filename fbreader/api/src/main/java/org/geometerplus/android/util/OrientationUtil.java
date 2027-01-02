@@ -34,7 +34,11 @@ public abstract class OrientationUtil {
 	}
 
 	public static void setOrientation(Activity activity, Intent intent) {
-		if (intent == null) {
+		if (activity == null || intent == null) {
+			return;
+		}
+		final android.content.res.Configuration config = activity.getResources().getConfiguration();
+		if (config != null && config.smallestScreenWidthDp >= 600) {
 			return;
 		}
 		final int orientation = intent.getIntExtra(KEY, Integer.MIN_VALUE);

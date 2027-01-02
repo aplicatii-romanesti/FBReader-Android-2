@@ -28,6 +28,7 @@ class ShowMenuAction extends FBAndroidAction {
 
 	@Override
 	protected void run(Object ... params) {
-		BaseActivity.openOptionsMenu();
+		// FBReader-Android-2: Toggle modern in-window translucent reader overlay toolbar instead of Gingerbread options menu (T19)
+		BaseActivity.toggleReaderToolbar();
 	}
 }

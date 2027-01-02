@@ -34,15 +34,12 @@ public class ConfigService extends Service {
 	@Override
 	public void onCreate() {
 		super.onCreate();
-		myConfig = new SQLiteConfig(this);
+		myConfig = SQLiteConfig.getInstance(this);
 	}
 
 	@Override
 	public void onDestroy() {
-		if (myConfig != null) {
-			// TODO: close db
-			myConfig = null;
-		}
+		myConfig = null;
 		super.onDestroy();
 	}
 }

@@ -320,7 +320,9 @@
 			<node name="redo" value="Go Forward"/>
 		</node>
 		<node name="shareBook" value="Share book"/>
+		<node name="importBook" value="Import book"/>
 		<node name="search" value="Search"/>
+		<node name="searchLocalLibrary" value="Search library"/>
 		<node name="rotate" value="Rotate screen"/>
 		<node name="screenOrientation" value="Screen orientation"/>
 		<node name="screenOrientationSystem" value="System"/>

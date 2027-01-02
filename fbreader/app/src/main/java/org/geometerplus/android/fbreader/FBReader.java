@@ -94,6 +94,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 
 	private RelativeLayout myRootView;
 	private MainView myMainView;
+	private ReaderToolbarOverlay myToolbarOverlay;
 
 	private volatile boolean myShowStatusBarFlag;
 	private String myMenuLanguage;
@@ -119,7 +120,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 
 	private final FBReaderApp.Notifier myNotifier = new AppNotifier(this);
 
-	private static final String PLUGIN_ACTION_PREFIX = "___";
+	static final String PLUGIN_ACTION_PREFIX = "___";
 	private final List<PluginApi.ActionInfo> myPluginActions =
 		new LinkedList<PluginApi.ActionInfo>();
 	private final BroadcastReceiver myPluginInfoReceiver = new BroadcastReceiver() {
@@ -272,6 +273,8 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		});
 
 		final ZLAndroidLibrary zlibrary = getZLibrary();
+		// FBReader-Android-2: Initialize live Activity WindowMetrics before creating ViewOptions (ADR-0005, T19)
+		zlibrary.updateWindowMetrics(this);
 		myShowStatusBarFlag = zlibrary.ShowStatusBarOption.getValue();
 
 		requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -300,6 +303,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 
 		myFBReaderApp.setWindow(this);
 		myFBReaderApp.initWindow();
+		myToolbarOverlay = new ReaderToolbarOverlay(this, myFBReaderApp, myRootView);
 
 		myFBReaderApp.setExternalFileOpener(new ExternalFileOpener(this));
 		// Modern SDK 36+ edge-to-edge, WindowInsetsController & DisplayCutout safe insets (ADR-0005, T08)
@@ -409,6 +413,70 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		}
 
 
+	}
+
+	@Override
+	public void openOptionsMenu() {
+		// FBReader-Android-2: Use modern in-window reader overlay toolbar instead of Gingerbread options menu (T19)
+		toggleReaderToolbar();
+	}
+
+	void toggleReaderToolbar() {
+		if (myToolbarOverlay != null) {
+			myToolbarOverlay.toggle();
+		}
+	}
+
+	void showReaderToolbar() {
+		if (myToolbarOverlay != null) {
+			myToolbarOverlay.show();
+		}
+	}
+
+	void hideReaderToolbar() {
+		if (myToolbarOverlay != null) {
+			myToolbarOverlay.hide();
+		}
+	}
+
+	boolean isReaderToolbarVisible() {
+		return myToolbarOverlay != null && myToolbarOverlay.isVisible();
+	}
+
+	void onReaderToolbarVisibilityChanged(boolean visible) {
+		setStatusBarVisible(visible);
+		updateBackInvokedCallbackState();
+	}
+
+	List<PluginApi.MenuActionInfo> getPluginMenuActions() {
+		final List<PluginApi.MenuActionInfo> result = new ArrayList<PluginApi.MenuActionInfo>();
+		synchronized (myPluginActions) {
+			for (PluginApi.ActionInfo info : myPluginActions) {
+				if (info instanceof PluginApi.MenuActionInfo) {
+					result.add((PluginApi.MenuActionInfo)info);
+				}
+			}
+		}
+		return result;
+	}
+
+	@Override
+	public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+		super.onConfigurationChanged(newConfig);
+		// FBReader-Android-2: Keep live WindowMetrics, responsive TwoColumnView defaults, and adaptive toolbar synced on unfold/resize (T19)
+		getZLibrary().updateWindowMetrics(this);
+		if (myFBReaderApp != null) {
+			myFBReaderApp.ViewOptions.refreshDefaultMetrics();
+			myFBReaderApp.clearTextCaches();
+			final ZLViewWidget widget = myFBReaderApp.getViewWidget();
+			if (widget != null) {
+				widget.reset();
+				widget.repaint();
+			}
+		}
+		if (myToolbarOverlay != null) {
+			myToolbarOverlay.refreshIfVisible();
+		}
 	}
 
 	@Override
@@ -535,8 +603,11 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 			public void run() {
 				final boolean showStatusBar = zlibrary.ShowStatusBarOption.getValue();
 				if (showStatusBar != myShowStatusBarFlag) {
-					finish();
-					startActivity(new Intent(FBReader.this, FBReader.class));
+					// FBReader-Android-2: Apply ShowStatusBarOption dynamically without destroying/restarting Activity (ADR-0007, T18)
+					myShowStatusBarFlag = showStatusBar;
+					WindowInsetsUtil.configureSystemBars(getWindow(), !myShowStatusBarFlag, BrandConfig.enableImmersiveSticky());
+					WindowInsetsUtil.requestApplyInsetsWhenAttached(myRootView);
+					myFBReaderApp.getViewWidget().repaint();
 				}
 				zlibrary.ShowStatusBarOption.saveSpecialValue();
 				myFBReaderApp.ViewOptions.ColorProfileName.saveSpecialValue();
@@ -726,6 +797,9 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 
 	@Override
 	protected void onStop() {
+		if (myToolbarOverlay != null) {
+			myToolbarOverlay.hide();
+		}
 		ApiServerImplementation.sendEvent(this, ApiListener.EVENT_READ_MODE_CLOSED);
 		PopupPanel.removeAllWindows(myFBReaderApp, this);
 		super.onStop();
@@ -902,7 +976,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		myMenuLanguage = menuLanguage;
 
 		menu.clear();
-		fillMenu(menu, MenuData.topLevelNodes());
+		fillMenu(menu, MenuData.topLevelNodes(getResources().getConfiguration()));
 		synchronized (myPluginActions) {
 			int index = 0;
 			for (PluginApi.ActionInfo info : myPluginActions) {
@@ -963,6 +1037,9 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 	}
 
 	boolean shouldInterceptBack() {
+		if (isReaderToolbarVisible()) {
+			return true;
+		}
 		if (myFBReaderApp == null) {
 			return false;
 		}
@@ -983,6 +1060,11 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 	}
 
 	boolean handleReaderBackInvoked() {
+		if (isReaderToolbarVisible()) {
+			hideReaderToolbar();
+			updateBackInvokedCallbackState();
+			return true;
+		}
 		if (myFBReaderApp == null) {
 			return false;
 		}
@@ -1045,6 +1127,11 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
 		// FBReader-Android-2: Support hardware keyboard Escape without double-firing OnBackInvokedCallback (T07)
 		if (keyCode == KeyEvent.KEYCODE_ESCAPE && shouldInterceptBack() && handleReaderBackInvoked()) {
+			return true;
+		}
+		// FBReader-Android-2: Toggle modern in-window reader overlay toolbar on hardware Menu key (T19)
+		if (keyCode == KeyEvent.KEYCODE_MENU) {
+			toggleReaderToolbar();
 			return true;
 		}
 		return (myMainView != null && myMainView.onKeyDown(keyCode, event)) || super.onKeyDown(keyCode, event);
@@ -1167,6 +1254,9 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 							menuItem.setCheckable(false);
 							break;
 					}
+				}
+				if (myToolbarOverlay != null) {
+					myToolbarOverlay.refreshIfVisible();
 				}
 			}
 		});

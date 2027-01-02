@@ -1,7 +1,7 @@
 # ADR-0007: Consolidating the Legacy 8-Process Dalvik Split into a Single App Process
 
-- **Status**: Proposed
-- **Date**: 2026-12-31
+- **Status**: Accepted (Implemented in Epic 4 / `T18`)
+- **Date**: 2026-12-31 (Accepted 2027-01-02)
 - **Related Docs**: [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md), [`docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`](../MODERNIZATION_AND_DECOUPLING_ROADMAP.md)
 
 ## Context and Problem Statement

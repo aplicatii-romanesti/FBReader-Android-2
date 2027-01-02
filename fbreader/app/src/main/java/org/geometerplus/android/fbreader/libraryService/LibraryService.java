@@ -87,10 +87,10 @@ public class LibraryService extends Service {
 		}
 	}
 
-	public final class LibraryImplementation extends LibraryInterface.Stub {
+	public final class LibraryImplementation extends LibraryInterface.Stub implements LocalLibraryInterface {
 		private final BooksDatabase myDatabase;
 		private final List<FileObserver> myFileObservers = new LinkedList<FileObserver>();
-		private BookCollection myCollection;
+		private volatile BookCollection myCollection;
 
 		LibraryImplementation(BooksDatabase db) {
 			myDatabase = db;
@@ -98,6 +98,62 @@ public class LibraryService extends Service {
 				Paths.systemInfo(LibraryService.this), myDatabase, Paths.bookPath()
 			);
 			reset(true);
+		}
+
+		// Visible for JVM/Robolectric tests where native libNativeFormats-v4.so is unavailable
+		public LibraryImplementation(BooksDatabase db, BookCollection collection) {
+			myDatabase = db;
+			myCollection = collection;
+		}
+
+		public BookCollection getCollection() {
+			return myCollection;
+		}
+
+		private Book toClientBook(DbBook dbBook) {
+			if (dbBook == null) {
+				return null;
+			}
+			final Book book = new Book(
+				dbBook.getId(),
+				dbBook.getPath(),
+				dbBook.getTitle(),
+				dbBook.getEncodingNoDetection(),
+				dbBook.getLanguage()
+			);
+			book.copyStateFrom(dbBook);
+			return book;
+		}
+
+		private List<Book> toClientBooks(List<DbBook> dbBooks) {
+			if (dbBooks == null || dbBooks.isEmpty()) {
+				return Collections.emptyList();
+			}
+			final List<Book> result = new ArrayList<Book>(dbBooks.size());
+			for (DbBook b : dbBooks) {
+				final Book client = toClientBook(b);
+				if (client != null) {
+					result.add(client);
+				}
+			}
+			return result;
+		}
+
+		private DbBook toDbBook(Book book) {
+			if (book == null) {
+				return null;
+			}
+			final DbBook dbBook = myCollection.createBook(
+				book.getId(),
+				"file://" + book.getPath(),
+				book.getTitle(),
+				book.getEncodingNoDetection(),
+				book.getLanguage()
+			);
+			if (dbBook != null) {
+				dbBook.copyStateFrom(book);
+			}
+			return dbBook;
 		}
 
 		public void reset(final boolean force) {
@@ -415,6 +471,252 @@ public class LibraryService extends Service {
 				return false;
 			}
 		}
+
+		// --- LocalLibraryInterface direct in-process fast-path (ADR-0007, T18) ---
+
+		@Override
+		public void resetDirect(boolean force) {
+			reset(force);
+		}
+
+		@Override
+		public IBookCollection.Status statusDirect() {
+			return myCollection.status();
+		}
+
+		@Override
+		public int sizeDirect() {
+			return myCollection.size();
+		}
+
+		@Override
+		public List<Book> booksDirect(BookQuery query) {
+			return toClientBooks(myCollection.books(query));
+		}
+
+		@Override
+		public boolean hasBooksDirect(Filter filter) {
+			return myCollection.hasBooks(filter);
+		}
+
+		@Override
+		public List<Book> recentlyAddedBooksDirect(int count) {
+			return toClientBooks(myCollection.recentlyAddedBooks(count));
+		}
+
+		@Override
+		public List<Book> recentlyOpenedBooksDirect(int count) {
+			return toClientBooks(myCollection.recentlyOpenedBooks(count));
+		}
+
+		@Override
+		public Book getRecentBookDirect(int index) {
+			return toClientBook(myCollection.getRecentBook(index));
+		}
+
+		@Override
+		public Book getBookByFileDirect(String path) {
+			return toClientBook(myCollection.getBookByFile(path));
+		}
+
+		@Override
+		public Book getBookByIdDirect(long id) {
+			return toClientBook(myCollection.getBookById(id));
+		}
+
+		@Override
+		public Book getBookByUidDirect(UID uid) {
+			return toClientBook(myCollection.getBookByUid(uid));
+		}
+
+		@Override
+		public Book getBookByHashDirect(String hash) {
+			return toClientBook(myCollection.getBookByHash(hash));
+		}
+
+		@Override
+		public List<Author> authorsDirect() {
+			return myCollection.authors();
+		}
+
+		@Override
+		public List<Tag> tagsDirect() {
+			return myCollection.tags();
+		}
+
+		@Override
+		public boolean hasSeriesDirect() {
+			return myCollection.hasSeries();
+		}
+
+		@Override
+		public List<String> seriesDirect() {
+			return myCollection.series();
+		}
+
+		@Override
+		public List<String> titlesDirect(BookQuery query) {
+			return myCollection.titles(query);
+		}
+
+		@Override
+		public List<String> firstTitleLettersDirect() {
+			return myCollection.firstTitleLetters();
+		}
+
+		@Override
+		public boolean saveBookDirect(Book book) {
+			return myCollection.saveBook(toDbBook(book));
+		}
+
+		@Override
+		public boolean canRemoveBookDirect(Book book, boolean deleteFromDisk) {
+			return myCollection.canRemoveBook(toDbBook(book), deleteFromDisk);
+		}
+
+		@Override
+		public void removeBookDirect(Book book, boolean deleteFromDisk) {
+			myCollection.removeBook(toDbBook(book), deleteFromDisk);
+		}
+
+		@Override
+		public void addToRecentlyOpenedDirect(Book book) {
+			myCollection.addToRecentlyOpened(toDbBook(book));
+		}
+
+		@Override
+		public void removeFromRecentlyOpenedDirect(Book book) {
+			myCollection.removeFromRecentlyOpened(toDbBook(book));
+		}
+
+		@Override
+		public List<String> labelsDirect() {
+			return myCollection.labels();
+		}
+
+		@Override
+		public void deleteBookLabelByUuidDirect(String uuid) {
+			myCollection.deleteBookLabelByUuid(uuid);
+		}
+
+		@Override
+		public List<String> deletedBookLabelUidsDirect(int limit, int page) {
+			return myCollection.deletedBookLabelUids(limit, page);
+		}
+
+		@Override
+		public void purgeBookLabelsDirect(List<String> uids) {
+			myCollection.purgeBookLabels(uids);
+		}
+
+		@Override
+		public String getHashDirect(Book book, boolean force) {
+			return myCollection.getHash(toDbBook(book), force);
+		}
+
+		@Override
+		public void setHashDirect(Book book, String hash) {
+			myCollection.setHash(toDbBook(book), hash);
+		}
+
+		@Override
+		public ZLTextPositionWithTimestamp getStoredPositionDirect(long bookId) {
+			return myCollection.getStoredPosition(bookId);
+		}
+
+		@Override
+		public void storePositionDirect(long bookId, ZLTextPositionWithTimestamp position) {
+			if (position == null) {
+				return;
+			}
+			myCollection.storePosition(bookId, position);
+		}
+
+		@Override
+		public boolean isHyperlinkVisitedDirect(Book book, String linkId) {
+			return myCollection.isHyperlinkVisited(toDbBook(book), linkId);
+		}
+
+		@Override
+		public void markHyperlinkAsVisitedDirect(Book book, String linkId) {
+			myCollection.markHyperlinkAsVisited(toDbBook(book), linkId);
+		}
+
+		@Override
+		public String getCoverUrlDirect(String path) {
+			return getCoverUrl(path);
+		}
+
+		@Override
+		public String getDescriptionDirect(Book book) {
+			return BookUtil.getAnnotation(toDbBook(book), myCollection.PluginCollection);
+		}
+
+		@Override
+		public List<Bookmark> bookmarksDirect(BookmarkQuery query) {
+			return myCollection.bookmarks(query);
+		}
+
+		@Override
+		public Bookmark saveBookmarkDirect(Bookmark bookmark) {
+			myCollection.saveBookmark(bookmark);
+			return bookmark;
+		}
+
+		@Override
+		public void deleteBookmarkDirect(Bookmark bookmark) {
+			myCollection.deleteBookmark(bookmark);
+		}
+
+		@Override
+		public List<String> deletedBookmarkUidsDirect() {
+			return myCollection.deletedBookmarkUids();
+		}
+
+		@Override
+		public void purgeBookmarksDirect(List<String> uids) {
+			myCollection.purgeBookmarks(uids);
+		}
+
+		@Override
+		public HighlightingStyle getHighlightingStyleDirect(int styleId) {
+			return myCollection.getHighlightingStyle(styleId);
+		}
+
+		@Override
+		public List<HighlightingStyle> highlightingStylesDirect() {
+			return myCollection.highlightingStyles();
+		}
+
+		@Override
+		public void saveHighlightingStyleDirect(HighlightingStyle style) {
+			myCollection.saveHighlightingStyle(style);
+		}
+
+		@Override
+		public int getDefaultHighlightingStyleIdDirect() {
+			return myCollection.getDefaultHighlightingStyleId();
+		}
+
+		@Override
+		public void setDefaultHighlightingStyleIdDirect(int styleId) {
+			myCollection.setDefaultHighlightingStyleId(styleId);
+		}
+
+		@Override
+		public void rescanDirect(String path) {
+			myCollection.rescan(path);
+		}
+
+		@Override
+		public List<IBookCollection.FormatDescriptor> formatsDirect() {
+			return myCollection.formats();
+		}
+
+		@Override
+		public boolean setActiveFormatsDirect(List<String> formatIds) {
+			return setActiveFormats(formatIds);
+		}
 	}
 
 	private volatile LibraryImplementation myLibrary;
@@ -438,9 +740,7 @@ public class LibraryService extends Service {
 	public void onCreate() {
 		super.onCreate();
 		synchronized (ourDatabaseLock) {
-			if (ourDatabase == null) {
-				ourDatabase = SQLiteBooksDatabase.getInstance(LibraryService.this);
-			}
+			ourDatabase = SQLiteBooksDatabase.getInstance(LibraryService.this);
 		}
 		myLibrary = new LibraryImplementation(ourDatabase);
 	}

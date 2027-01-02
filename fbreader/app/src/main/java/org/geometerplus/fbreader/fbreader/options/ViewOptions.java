@@ -69,6 +69,23 @@ public class ViewOptions {
 		ColorProfileName.setSpecialName("colorProfile");
 	}
 
+	/**
+	 * Refreshes responsive layout defaults (such as {@link #TwoColumnView}) after foldable
+	 * posture or multi-window resizes without overwriting explicit user-saved preferences (T19).
+	 */
+	public void refreshDefaultMetrics() {
+		final ZLibrary zlibrary = ZLibrary.Instance();
+		if (zlibrary == null) {
+			return;
+		}
+		final int dpi = zlibrary.getDisplayDPI();
+		final int x = zlibrary.getWidthInPixels();
+		final int y = zlibrary.getHeightInPixels();
+		if (dpi > 0 && x > 0 && y > 0) {
+			TwoColumnView.updateDefaultValue((long)x * x + (long)y * y >= 42L * dpi * dpi);
+		}
+	}
+
 	public ColorProfile getColorProfile() {
 		final String name = ColorProfileName.getValue();
 		if (myColorProfile == null || !name.equals(myColorProfile.Name)) {

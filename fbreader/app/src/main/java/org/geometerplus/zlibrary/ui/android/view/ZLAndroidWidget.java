@@ -107,6 +107,20 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 	@Override
 	protected void onSizeChanged(int w, int h, int oldw, int oldh) {
 		super.onSizeChanged(w, h, oldw, oldh);
+		// FBReader-Android-2: Keep ZLAndroidLibrary WindowMetrics and responsive ViewOptions live on resize/unfold (T19)
+		if (w > 0 && h > 0) {
+			final org.geometerplus.zlibrary.core.library.ZLibrary zlibrary =
+				org.geometerplus.zlibrary.core.library.ZLibrary.Instance();
+			if (zlibrary instanceof org.geometerplus.zlibrary.ui.android.library.ZLAndroidLibrary) {
+				((org.geometerplus.zlibrary.ui.android.library.ZLAndroidLibrary)zlibrary).updateWindowSize(
+					w, h, getResources().getConfiguration().densityDpi
+				);
+			}
+			final ZLApplication app = ZLApplication.Instance();
+			if (app instanceof org.geometerplus.fbreader.fbreader.FBReaderApp) {
+				((org.geometerplus.fbreader.fbreader.FBReaderApp)app).ViewOptions.refreshDefaultMetrics();
+			}
+		}
 		getAnimationProvider().terminate();
 		if (myScreenIsTouched) {
 			final ZLView view = ZLApplication.Instance().getCurrentView();
@@ -303,7 +317,8 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 			myFooterBitmap = null;
 		}
 		if (myFooterBitmap == null) {
-			myFooterBitmap = Bitmap.createBitmap(getWidth(), footerBitmapHeight, Bitmap.Config.RGB_565);
+			// FBReader-Android-2: Upgrade footer canvas from RGB_565 to ARGB_8888 (ADR-0005, T19)
+			myFooterBitmap = Bitmap.createBitmap(getWidth(), footerBitmapHeight, Bitmap.Config.ARGB_8888);
 		}
 		final ZLAndroidPaintContext context = new ZLAndroidPaintContext(
 			mySystemInfo,
@@ -334,21 +349,12 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 			public void run() {
 				PrepareService.execute(new Runnable() {
 					public void run() {
+						// FBReader-Android-2: Never capture UI-thread hardware Canvas in PrepareService;
+						// prepare the next page onto its own off-screen ARGB_8888 Bitmap (ADR-0005, T19).
 						final ZLView view = ZLApplication.Instance().getCurrentView();
-						final ZLAndroidPaintContext context = new ZLAndroidPaintContext(
-							mySystemInfo,
-							canvas,
-							new ZLAndroidPaintContext.Geometry(
-								getWidth(),
-								getHeight(),
-								getWidth(),
-								getMainAreaHeight(),
-								0,
-								0
-							),
-							view.isScrollbarShown() ? getVerticalScrollbarWidth() : 0
-						);
-						view.preparePage(context, ZLView.PageIndex.next);
+						if (view != null && view.canScroll(ZLView.PageIndex.next)) {
+							myBitmapManager.getBitmap(ZLView.PageIndex.next);
+						}
 					}
 				});
 			}

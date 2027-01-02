@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools"
+	android:id="@+id/reader_toolbar_overlay"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:visibility="gone"
+>
+	<!-- Translucent tap-outside scrim that dismisses the overlay when tapping the book canvas -->
+	<View
+		android:id="@+id/reader_overlay_scrim"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:background="#4D000000"
+		android:clickable="true"
+		android:focusable="true"
+	/>
+
+	<!-- Top translucent reader bar -->
+	<LinearLayout
+		android:id="@+id/reader_overlay_top_bar"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_gravity="top"
+		android:background="#EB1C1C1E"
+		android:elevation="8dp"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingStart="12dp"
+		android:paddingTop="8dp"
+		android:paddingEnd="8dp"
+		android:paddingBottom="8dp"
+		android:clickable="true"
+		android:focusable="true"
+	>
+		<TextView
+			android:id="@+id/reader_overlay_title"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:ellipsize="end"
+			android:maxLines="1"
+			android:paddingStart="4dp"
+			android:paddingEnd="8dp"
+			android:textColor="#FFFFFFFF"
+			android:textSize="17sp"
+			android:textStyle="bold"
+		/>
+
+		<ImageButton
+			android:id="@+id/reader_overlay_local_search"
+			android:layout_width="44dp"
+			android:layout_height="44dp"
+			android:background="?android:attr/selectableItemBackgroundBorderless"
+			android:padding="10dp"
+			android:scaleType="centerInside"
+			android:src="@drawable/ic_menu_library"
+			tools:ignore="ContentDescription"
+		/>
+
+		<ImageButton
+			android:id="@+id/reader_overlay_search"
+			android:layout_width="44dp"
+			android:layout_height="44dp"
+			android:background="?android:attr/selectableItemBackgroundBorderless"
+			android:padding="10dp"
+			android:scaleType="centerInside"
+			android:src="@drawable/ic_menu_search"
+			tools:ignore="ContentDescription"
+		/>
+
+		<Button
+			android:id="@+id/reader_overlay_more"
+			android:layout_width="wrap_content"
+			android:layout_height="44dp"
+			android:minWidth="48dp"
+			android:background="?android:attr/selectableItemBackgroundBorderless"
+			android:paddingStart="10dp"
+			android:paddingEnd="10dp"
+			android:textColor="#FFFFFFFF"
+			android:textSize="18sp"
+			android:textStyle="bold"
+			android:text="&#x22EE;"
+			tools:ignore="HardcodedText"
+		/>
+	</LinearLayout>
+
+	<!-- Bottom translucent adaptive action strip -->
+	<HorizontalScrollView
+		android:id="@+id/reader_overlay_bottom_bar"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_gravity="bottom"
+		android:background="#EB1C1C1E"
+		android:elevation="8dp"
+		android:fillViewport="true"
+		android:scrollbars="none"
+		android:clickable="true"
+		android:focusable="true"
+	>
+		<LinearLayout
+			android:id="@+id/reader_overlay_bottom_actions"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:gravity="center"
+			android:orientation="horizontal"
+			android:paddingStart="6dp"
+			android:paddingTop="8dp"
+			android:paddingEnd="6dp"
+			android:paddingBottom="8dp"
+		/>
+	</HorizontalScrollView>
+</FrameLayout>
