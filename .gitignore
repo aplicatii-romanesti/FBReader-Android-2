@@ -13,6 +13,8 @@ READY/
 *release*.keystore
 *.so
 *~
+*.apk
+*.aab
 .idea/
 third-party/drag-sort-listview/drag-sort-listview.iml
 third-party/android-filechooser/android-filechooser.iml

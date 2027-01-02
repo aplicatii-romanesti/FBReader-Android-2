@@ -137,4 +137,11 @@ See `docs/ARCHITECTURE.md` for the full Mermaid module graph, multi-process arch
   3. **Mandatory Real-Device / Emulator Verification**: Always execute connected instrumentation tests (`:app:connectedFatDebugAndroidTest`) and runtime smoke checks on at least one connected Android device (`adb devices -l`; e.g., connected Pixel 8 Pro or boot an installed AVD such as `Pixel_10a-37` / `Pixel_9a` via `~/Android/Sdk/emulator/emulator` if none is attached). Never skip device verification when changing native C++/JNI, AndroidManifest, IPC, UI, or R8 rules.
   4. Building `:app:assembleFatDebug` (and `:app:assembleFatRelease -PallowDebugSignForLocalR8Test=true` when touching JNI/ProGuard/R8/resources) and verifying binary Play Store contracts (`bash scripts/verify_release_contracts.sh Molitfelnic <apk> --check-repo-hygiene`).
   5. Running `bash scripts/test_build_scripts.sh` when touching `scripts/` or `molitfelnic_to_any_app_res/`.
+- **Mandatory GitHub Issue & Milestone Closing Protocol**:
+  - After committing and pushing completed Task(s) (`T<NN>`) or an Epic (`EPIC-<N>`), **ALWAYS** close every solved GitHub Task issue, close the umbrella `[EPIC-<N>]` issue once all of its tasks are done, and close the corresponding GitHub Milestone (`gh api -X PATCH repos/aplicatii-romanesti/FBReader-Android-2/milestones/<id> -f state=closed`).
+  - Every closing comment **MUST** include:
+    1. The exact full + short closing commit SHA (e.g., `99c5698d02a9765f6b9337a60042cab05e1b97c7` / `99c5698d0`).
+    2. Concise **Implementation details** (key classes, build/manifest/script changes, ADRs updated).
+    3. Concrete **Verification** evidence (unit/Robolectric tests, connected device/emulator tests, lint, R8 release, binary contract checks).
+  - Keep `docs/tasks/T<NN>-*.md`, `docs/tasks/README.md`, and `docs/tasks/.github_issue_map.json` synced with the closed issue states.
 - **Minimal, Scoped Diffs**: This is a large legacy codebase with multi-process state and C++ JNI hooks. Avoid broad unsolicited refactors; keep changes surgical and verified.

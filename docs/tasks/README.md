@@ -146,5 +146,10 @@ Execute Task T<NN> defined in docs/tasks/T<NN>-<slug>.md.
 2. Strictly obey NEVER reading local.properties* or *.keystore / *.jks files, and obey the White-Label Regime stated in the task spec.
 3. Implement all code/build changes specified in Section 3 with minimal, surgical diffs matching project conventions.
 4. Write all new automated tests specified in Section 4, run IDE inspections (`analyze_file`), execute the full test & verification gate (`./gradlew testFatDebugUnitTest :app:lintFatDebug :app:assembleFatDebug` + contract/instrumented tests specified), and fix any failures before finishing.
-5. Update the task's status to `DONE` in docs/tasks/T<NN>-<slug>.md and docs/tasks/README.md (and close/update the GitHub Issue if gh is authenticated).
+5. Update the task's status to `DONE` in docs/tasks/T<NN>-<slug>.md and docs/tasks/README.md.
+6. After committing and pushing, ALWAYS close the corresponding GitHub Task issue (and umbrella `[EPIC-<N>]` issue + GitHub Milestone when the epic finishes) with a structured closing comment containing:
+   - Exact full & short closing commit SHA (e.g., `99c5698d02a9765f6b9337a60042cab05e1b97c7` / `99c5698d0`)
+   - Concrete implementation details (files, classes, build/manifest/ADR updates)
+   - Verification results (unit tests, connected device/emulator tests, lint, R8, binary contracts)
+   - Sync `docs/tasks/.github_issue_map.json` to reflect closed states.
 ```

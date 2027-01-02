@@ -49,55 +49,55 @@
   },
   "T09": {
     "number": 14,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T09] Upgrade Bundled expat-2.0.1 (2007) to Modern libexpat & Block DTD Entity Amplification",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/14"
   },
   "T10": {
     "number": 15,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T10] Harden C++ Format Parsers (OleStorage, HuffDecompressor, LineBreaker) & Compiler Flags",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/15"
   },
   "T11": {
     "number": 16,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T11] Fix JNI Modified-UTF-8 Crashes, Pending-Exception Aborts & Reference Leaks",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/16"
   },
   "T12": {
     "number": 17,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T12] Retire libDeflatingDecompressor-v3.so (:zip-amse) in Favor of java.util.zip.Inflater",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/17"
   },
   "T13": {
     "number": 18,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T13] Sync proguard.cfg with AndroidUtil.cpp JNI Contracts & Enable R8 Shrinking",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/18"
   },
   "T14": {
     "number": 19,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T14] Extract Declarative brand_config.xml, Dynamic BookSearchHintProvider Authority & Centralized Intent Actions",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/19"
   },
   "T15": {
     "number": 20,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T15] Restore Brand-Neutral Upstream Packages & FBReader Classes on main",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/20"
   },
   "T16": {
     "number": 21,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T16] Implement Zero-Mutation -Pbrand=<App> Overlay Engine, <activity-alias> & whitelabel_build.sh",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/21"
   },
   "T17": {
     "number": 22,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T17] Add Zero-Permission SAF External Book Import (ACTION_OPEN_DOCUMENT & content:// ACTION_VIEW)",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/22"
   },
@@ -175,13 +175,13 @@
   },
   "EPIC-2": {
     "number": 30,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[EPIC-2] Native C++/JNI Security Hardening, libexpat Upgrade & R8 Shrinking",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/30"
   },
   "EPIC-3": {
     "number": 31,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[EPIC-3] Clean OSS FBReader-Android-2 Core & Zero-Mutation -Pbrand=<App> White-Label Engine",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/31"
   },
