@@ -28,8 +28,8 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
-import android.os.Build;
-import android.telephony.TelephonyManager;
+import android.content.res.Resources;
+import android.os.LocaleList;
 import android.text.format.DateFormat;
 import android.util.DisplayMetrics;
 
@@ -39,20 +39,16 @@ import org.geometerplus.zlibrary.core.filesystem.ZLResourceFile;
 import org.geometerplus.zlibrary.core.library.ZLibrary;
 import org.geometerplus.zlibrary.core.options.*;
 
-import org.geometerplus.android.util.DeviceType;
-
 public final class ZLAndroidLibrary extends ZLibrary {
 	public final ZLBooleanOption ShowStatusBarOption = new ZLBooleanOption("LookNFeel", "ShowStatusBar", false);
 	public final ZLBooleanOption OldShowActionBarOption = new ZLBooleanOption("LookNFeel", "ShowActionBar", true);
 	public final ZLBooleanOption ShowActionBarOption = new ZLBooleanOption("LookNFeel", "ShowActionBarNew", false);
 	public final ZLBooleanOption EnableFullscreenModeOption = new ZLBooleanOption("LookNFeel", "FullscreenMode", true);
-	public final ZLBooleanOption DisableButtonLightsOption = new ZLBooleanOption("LookNFeel", "DisableButtonLights", !DeviceType.Instance().hasButtonLightsBug());
 	{
 		ShowStatusBarOption.setSpecialName("statusBar");
 		OldShowActionBarOption.setSpecialName("actionBar");
 		ShowActionBarOption.setSpecialName("actionBarNew");
 		EnableFullscreenModeOption.setSpecialName("enableFullscreen");
-		DisableButtonLightsOption.setSpecialName("disableButtonLights");
 	}
 	public final ZLIntegerRangeOption BatteryLevelToTurnScreenOffOption = new ZLIntegerRangeOption("LookNFeel", "BatteryLevelToTurnScreenOff", 0, 100, 50);
 	public final ZLBooleanOption DontTurnScreenOffDuringChargingOption = new ZLBooleanOption("LookNFeel", "DontTurnScreenOffDuringCharging", true);
@@ -208,30 +204,22 @@ public final class ZLAndroidLibrary extends ZLibrary {
 	@Override
 	public List<String> defaultLanguageCodes() {
 		final TreeSet<String> set = new TreeSet<String>();
-		set.add(Locale.getDefault().getLanguage());
-		final TelephonyManager manager = (TelephonyManager)myApplication.getSystemService(Context.TELEPHONY_SERVICE);
-		if (manager != null) {
-			String country0 = manager.getSimCountryIso();
-			if (country0 != null) {
-				country0 = country0.toLowerCase();
+		final Locale defaultLocale = Locale.getDefault();
+		if (defaultLocale != null && !defaultLocale.getLanguage().isEmpty()) {
+			set.add(defaultLocale.getLanguage());
+		}
+		final LocaleList locales = Resources.getSystem().getConfiguration().getLocales();
+		for (int i = 0; i < locales.size(); ++i) {
+			final Locale loc = locales.get(i);
+			if (loc != null && !loc.getLanguage().isEmpty()) {
+				set.add(loc.getLanguage());
 			}
-			String country1 = manager.getNetworkCountryIso();
-			if (country1 != null) {
-				country1 = country1.toLowerCase();
-			}
-			for (Locale locale : Locale.getAvailableLocales()) {
-				final String country = locale.getCountry().toLowerCase();
-				if (country != null && country.length() > 0 &&
-					(country.equals(country0) || country.equals(country1))) {
-					set.add(locale.getLanguage());
-				}
-			}
-			if ("ru".equals(country0) || "ru".equals(country1)) {
-				set.add("ru");
-			} else if ("by".equals(country0) || "by".equals(country1)) {
-				set.add("ru");
-			} else if ("ua".equals(country0) || "ua".equals(country1)) {
-				set.add("ru");
+		}
+		final LocaleList appLocales = LocaleList.getDefault();
+		for (int i = 0; i < appLocales.size(); ++i) {
+			final Locale loc = appLocales.get(i);
+			if (loc != null && !loc.getLanguage().isEmpty()) {
+				set.add(loc.getLanguage());
 			}
 		}
 		set.add("multi");
@@ -240,7 +228,15 @@ public final class ZLAndroidLibrary extends ZLibrary {
 
 	@Override
 	public boolean supportsAllOrientations() {
-		return Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD;
+		return true;
+	}
+
+	@Override
+	public boolean isSystemNightMode() {
+		final android.content.res.Configuration config = myApplication.getResources().getConfiguration();
+		return config != null
+			&& (config.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+				== android.content.res.Configuration.UI_MODE_NIGHT_YES;
 	}
 
 	private static interface StreamStatus {

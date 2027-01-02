@@ -87,23 +87,22 @@ When touching Intents, Receivers, UI Windows, or Manifest components:
 
 ---
 
-## 3. Repository & Module Map (11 Modules)
+## 3. Repository & Module Map (8 Modules)
 
 | Gradle Module | Path | Role | Native (NDK) |
 | :--- | :--- | :--- | :--- |
-| `:app` | `fbreader/app` | Main Android app, UI activities, services, SQLite DBs, search provider, EPUB assets | `libLineBreak-v2.so` |
+| `:app` | `fbreader/app` | Main Android app, AndroidX UI activities (`AppCompatActivity`, `PreferenceFragmentCompat`, `RecyclerView`, `ViewPager2`), services, SQLite DBs, search provider, EPUB assets | `libLineBreak-v2.so` |
 | `:api` | `fbreader/api` | AIDL IPC contracts (`LibraryInterface`, `ConfigInterface`, `ApiInterface`), shadow proxies, `FBReaderIntents` | — |
-| `:common` | `fbreader/common` | Shared ZLibrary core, filesystem (`ZLFile`, `ZLResourceFile`, `AndroidAssetsFile`), view/canvas, `Paths`, menus | — |
+| `:common` | `fbreader/common` | Shared ZLibrary core, filesystem (`ZLFile`, `ZLResourceFile`, `AndroidAssetsFile`), view/canvas, `Paths`, menus, `ReaderBanner`, `DictionaryUtil` (`ACTION_PROCESS_TEXT`) | — |
 | `:resources` | `fbreader/resources` | Localized UI XML string trees (`assets/resources/{application,zlibrary}/`) | — |
 | `:text-formats` | `fbreader/text-formats` | Pure JNI C++ book format parsers (EPUB/OEB, FB2, HTML, MOBI, RTF, DOC, TXT) + static `libexpat 2.11.0` | `libNativeFormats-v4.so` |
 | `:zip-amse` | `fbreader/zip-amse` | Pure-Java ZIP archive reader backed by `java.util.zip.Inflater(true)` (`libDeflatingDecompressor-v3.so` retired in `T12`) | — |
 | `:util` | `fbreader/util` | Lightweight utilities (`Pair`, `IOUtil`, `Boolean3`, `NaturalOrderComparator`) | — |
-| `:AmbilWarna` | `third-party/AmbilWarna` | Color picker dialog library | — |
-| `:SuperToasts` | `third-party/SuperToasts` | Enhanced toast notifications | — |
-| `:android-filechooser` | `third-party/android-filechooser` | File chooser dialog | — |
-| `:drag-sort-listview` | `third-party/drag-sort-listview` | Drag-and-drop sortable `ListView` | — |
+| `:AmbilWarna` | `third-party/AmbilWarna` | Color picker dialog library (polished for TalkBack & zero draw-loop allocations in `T21`) | — |
 
-See `docs/ARCHITECTURE.md` for the full Mermaid module graph, multi-process architecture (`:libraryService`, `:configService`, `:library`, `:bookmarks`, `:networkLibrary`, `:imageView`, `:dataService`), and JNI/AIDL boundaries.
+*(Note: `:drag-sort-listview`, `:android-filechooser`, `:SuperToasts`, and all vendored `.jar` files were retired in Epic 5 / `T20`–`T21`; Maven dependencies are centralized in `gradle/libs.versions.toml`.)*
+
+See `docs/ARCHITECTURE.md` for the full Mermaid module graph, consolidated single-process + `:crash` architecture (`ADR-0007`), and JNI/AIDL boundaries.
 
 ---
 

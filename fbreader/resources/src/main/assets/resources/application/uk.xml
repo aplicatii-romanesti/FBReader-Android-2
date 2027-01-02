@@ -296,8 +296,6 @@
 		<node name="day" value="День"/>
 		<node name="night" value="Ніч"/>
 		<node name="dayNight" value="День/Ніч"/>
-		<node name="yotaSwitchToBackScreen" value="Перемкнути на задній екран"/>
-		<node name="yotaSwitchToFrontScreen" value="Перемкнути на передній екран"/>
 		<node name="networkLibrary" value="Мережева бібліотека"/>
 		<node name="navigate" value="Перехід">
 			<node name="toc" value="Зміст"/>
@@ -411,10 +409,6 @@
 			<node name="fullscreenMode" value="На весь екран">
 				<node name="summaryOn" value="Приховати навігацію"/>
 				<node name="summaryOff" value="Показати навігацію"/>
-			</node>
-			<node name="disableButtonLights" value="Підсвічування апаратних клавіш">
-				<node name="summaryOn" value="Вимкнути підсвічування (не для всіх пристроїв)"/>
-				<node name="summaryOff" value="Не намагатись вимикати підсвічування"/>
 			</node>
 			<node name="twoColumnView" value="Вигляд двома колонками">
 				<node name="summaryOn" value="Розбивати текст на дві колонки під час ландшафтної орієнтації"/>
@@ -885,14 +879,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="Дисплей E-ink">
-			<node name="summary" value="Параметри специфічні для e-ink дисплеїв"/>
-			<node name="enableFastRefresh" value="Режим швидкого оновлення">
-				<node name="summaryOn" value="Використовувати швидке (але не дуже акуратне) оновлення екрану"/>
-				<node name="summaryOff" value="Використовувати повне (акуратне але повільне) оновлення екрану"/>
-			</node>
-			<node name="interval" value="Кількість швидких оновлень перед повним оновленням"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1183,10 +1169,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Секція шифрування"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Поверніть пристрій аби читати книгу. Аби вивести текст на цей екран, натисніть кнопку нижче."/>
-		<node name="frontScreenButton" value="Перемкнутись на цей екран"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Кшталту: 20px, 10pt, 0.8em, 1ex, 120%"/>

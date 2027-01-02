@@ -49,7 +49,6 @@ public abstract class FBReaderIntents {
 		String PLUGIN_CRASH                     = ACTION_PREFIX + ".PLUGIN_CRASH";
 		String EDIT_STYLES                      = ACTION_PREFIX + ".EDIT_STYLES";
 		String EDIT_BOOKMARK                    = ACTION_PREFIX + ".EDIT_BOOKMARK";
-		String SWITCH_YOTA_SCREEN               = ACTION_PREFIX + ".SWITCH_YOTA_SCREEN";
 
 		String SYNC_START                       = ACTION_PREFIX + ".sync.START";
 		String SYNC_STOP                        = ACTION_PREFIX + ".sync.STOP";

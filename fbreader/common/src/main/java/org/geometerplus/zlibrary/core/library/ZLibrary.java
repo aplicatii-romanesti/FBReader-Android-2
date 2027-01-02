@@ -62,6 +62,10 @@ public abstract class ZLibrary {
 	abstract public List<String> defaultLanguageCodes();
 
 	abstract public boolean supportsAllOrientations();
+
+	public boolean isSystemNightMode() {
+		return false;
+	}
 	public String[] allOrientations() {
 		return supportsAllOrientations()
 			? new String[] {

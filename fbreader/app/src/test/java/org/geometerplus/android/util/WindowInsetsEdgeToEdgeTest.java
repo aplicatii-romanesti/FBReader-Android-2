@@ -110,13 +110,13 @@ public class WindowInsetsEdgeToEdgeTest {
 				 Robolectric.buildActivity(BookmarksActivity.class).create()) {
 			final BookmarksActivity activity = controller.get();
 			final View tabHost = activity.findViewById(R.id.bookmarks_tabhost);
-			final ListView thisBookList = activity.findViewById(R.id.bookmarks_this_book);
+			final View thisBookList = activity.getThisBookRecyclerViewForTesting();
 			assertNotNull(tabHost);
 			assertNotNull(thisBookList);
 
 			tabHost.dispatchApplyWindowInsets(insets);
 			assertTrue("Bookmarks tabs container top padding must be >= 88, was " + tabHost.getPaddingTop(), tabHost.getPaddingTop() >= TEST_CUTOUT_TOP);
-			assertTrue("Bookmarks ListView bottom padding must be >= 132, was " + thisBookList.getPaddingBottom(), thisBookList.getPaddingBottom() >= TEST_NAV_BOTTOM);
+			assertTrue("Bookmarks RecyclerView bottom padding must be >= 132, was " + thisBookList.getPaddingBottom(), thisBookList.getPaddingBottom() >= TEST_NAV_BOTTOM);
 
 			controller.destroy();
 		}

@@ -21,31 +21,39 @@ package org.geometerplus.android.util;
 
 import java.util.ArrayList;
 
-import android.app.AlertDialog;
-import android.app.ListActivity;
-import android.content.*;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
-import android.view.*;
-import android.widget.*;
-import android.text.InputType;
-import android.view.inputmethod.EditorInfo;
-import android.widget.AdapterView.OnItemLongClickListener;
-import android.content.DialogInterface.OnClickListener;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 import org.geometerplus.zlibrary.ui.android.R;
 
-public abstract class EditListDialogActivity extends ListActivity {
-	public static final int REQ_CODE = 001;
+public abstract class EditListDialogActivity extends AppCompatActivity {
+	public static final int REQ_CODE = 1;
+
 	public interface Key {
-		final String LIST					= "edit_list.list";
-		final String ALL_ITEMS_LIST			= "edit_list.all_items_list";
-		final String ACTIVITY_TITLE         = "edit_list.title";
+		String LIST           = "edit_list.list";
+		String ALL_ITEMS_LIST = "edit_list.all_items_list";
+		String ACTIVITY_TITLE = "edit_list.title";
 	}
 
 	protected ArrayList<String> myEditList;
-	private ArrayList<String> myContextMenuItems = new ArrayList<String>();
+	private final ArrayList<String> myContextMenuItems = new ArrayList<>();
 	protected ZLResource myResource;
+	private RecyclerView myRecyclerView;
+	private EditListAdapter myAdapter;
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -53,18 +61,27 @@ public abstract class EditListDialogActivity extends ListActivity {
 
 		final Intent intent = getIntent();
 		myEditList = intent.getStringArrayListExtra(Key.LIST);
+		if (myEditList == null) {
+			myEditList = new ArrayList<>();
+		}
 		setTitle(intent.getStringExtra(Key.ACTIVITY_TITLE));
 		setResult(RESULT_CANCELED);
 
-		ZLResource editListResource = ZLResource.resource("dialog").getResource("editList");
+		final ZLResource editListResource = ZLResource.resource("dialog").getResource("editList");
 		myContextMenuItems.add(editListResource.getResource("edit").getValue());
 		myContextMenuItems.add(editListResource.getResource("remove").getValue());
 	}
-	
-	protected void parseUIElements(){
+
+	protected void parseUIElements() {
+		myRecyclerView = (RecyclerView)findViewById(android.R.id.list);
+		if (myRecyclerView != null) {
+			myRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+			myRecyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+		}
+
 		final ZLResource buttonResource = ZLResource.resource("dialog").getResource("button");
 		final Button okButton = (Button)findViewById(R.id.edit_dialog_button_ok);
-		if(okButton != null){
+		if (okButton != null) {
 			okButton.setText(buttonResource.getResource("ok").getValue());
 			okButton.setOnClickListener(new View.OnClickListener() {
 				public void onClick(View v) {
@@ -74,7 +91,7 @@ public abstract class EditListDialogActivity extends ListActivity {
 			});
 		}
 		final Button cancelButton = (Button)findViewById(R.id.edit_dialog_button_cancel);
-		if(cancelButton != null){
+		if (cancelButton != null) {
 			cancelButton.setText(buttonResource.getResource("cancel").getValue());
 			cancelButton.setOnClickListener(new View.OnClickListener() {
 				public void onClick(View v) {
@@ -84,62 +101,89 @@ public abstract class EditListDialogActivity extends ListActivity {
 			});
 		}
 	}
-	
-	protected void showItemContextMenuDialog(final int position){
+
+	protected void setEditListAdapter(EditListAdapter adapter) {
+		myAdapter = adapter;
+		if (myRecyclerView != null) {
+			myRecyclerView.setAdapter(adapter);
+		}
+	}
+
+	protected EditListAdapter getEditListAdapter() {
+		return myAdapter;
+	}
+
+	protected void showItemContextMenuDialog(final int position) {
 		new AlertDialog.Builder(EditListDialogActivity.this)
 			.setTitle(myEditList.get(position))
-			.setItems(myContextMenuItems.toArray(new String[myContextMenuItems.size()]), new DialogInterface.OnClickListener() {
+			.setItems(myContextMenuItems.toArray(new String[0]), new DialogInterface.OnClickListener() {
 				public void onClick(DialogInterface dialog, int which) {
 					onChooseContextMenu(which, position);
 				}
 			}).create().show();
 	}
-	
-	abstract protected void onChooseContextMenu(int index, int itemPosition);
 
-	protected void onClick(int position){
+	protected abstract void onChooseContextMenu(int index, int itemPosition);
+
+	protected void onClick(int position) {
 		showItemContextMenuDialog(position);
 	}
-	
-	protected void onLongClick(int position){
-		//can be overriden in children
+
+	protected void onLongClick(int position) {
+		// can be overridden in children
 	}
-	
-	protected class EditListAdapter extends BaseAdapter implements AdapterView.OnItemClickListener,AdapterView.OnItemLongClickListener {
+
+	protected class EditListAdapter extends RecyclerView.Adapter<EditListAdapter.ViewHolder> {
+		class ViewHolder extends RecyclerView.ViewHolder {
+			final TextView titleView;
+			final View deleteButton;
+
+			ViewHolder(@NonNull View itemView) {
+				super(itemView);
+				titleView = (TextView)itemView.findViewById(R.id.edit_item_title);
+				deleteButton = itemView.findViewById(R.id.edit_item_remove);
+			}
+		}
+
 		@Override
-		public int getCount() {
+		public int getItemCount() {
 			return myEditList.size();
 		}
 
-		@Override
-		public long getItemId(int position) {
-			return position;
-		}
-
-		@Override
 		public String getItem(int position) {
 			return myEditList.get(position);
 		}
 
+		@NonNull
 		@Override
-		public View getView(final int position, View convertView, ViewGroup parent) {
-			final View view = convertView != null
-				? convertView
-				: LayoutInflater.from(EditListDialogActivity.this).inflate(R.layout.edit_list_dialog_item, parent, false);
-
-			((TextView)view.findViewById(R.id.edit_item_title)).setText(getItem(position));
-			return view;
+		public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+			final View view = LayoutInflater.from(EditListDialogActivity.this)
+				.inflate(R.layout.edit_list_dialog_item, parent, false);
+			return new ViewHolder(view);
 		}
 
 		@Override
-		public void onItemClick(AdapterView<?> parent, final View view, int position, long id) {
-			onClick(position);
-		}
-
-		@Override
-		public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id){
-			onLongClick(position);
-			return true;
+		public void onBindViewHolder(@NonNull final ViewHolder holder, int position) {
+			holder.titleView.setText(getItem(position));
+			holder.itemView.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					final int pos = holder.getBindingAdapterPosition();
+					if (pos != RecyclerView.NO_POSITION) {
+						EditListDialogActivity.this.onClick(pos);
+					}
+				}
+			});
+			holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+				@Override
+				public boolean onLongClick(View v) {
+					final int pos = holder.getBindingAdapterPosition();
+					if (pos != RecyclerView.NO_POSITION) {
+						EditListDialogActivity.this.onLongClick(pos);
+					}
+					return true;
+				}
+			});
 		}
 	}
 }

@@ -312,8 +312,6 @@
 		<node name="day" value="Día"/>
 		<node name="night" value="Noche"/>
 		<node name="dayNight" value="Day/Night" toBeTranslated="true"/>
-		<node name="yotaSwitchToBackScreen" value="Cambiar a pantalla trasera"/>
-		<node name="yotaSwitchToFrontScreen" value="Cambiar a pantalla frontal"/>
 		<node name="networkLibrary" value="Biblioteca en red"/>
 		<node name="navigate" value="Navegar">
 			<node name="toc" value="Tabla de contenido"/>
@@ -427,10 +425,6 @@
 			<node name="fullscreenMode" value="Modo a pantalla completa">
 				<node name="summaryOn" value="Ocultar controles de navegación"/>
 				<node name="summaryOff" value="Mostrar controles de navegación"/>
-			</node>
-			<node name="disableButtonLights" value="Deshabilitar luz de botones durante la lectura">
-				<node name="summaryOn" value="Deshabilitar luz de botones (no funciona para algunos dispositivos)"/>
-				<node name="summaryOff" value="No intentar deshabilitar luz de botones"/>
 			</node>
 			<node name="twoColumnView" value="Vista de dos columnas">
 				<node name="summaryOn" value="Mostrar el texto en dos columnas cuando el dispositivo se sostiene horizontalmente"/>
@@ -901,14 +895,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="Pantalla de tinta electrónico">
-			<node name="summary" value="Opciones específicas para pantallas de tinta electrónica"/>
-			<node name="enableFastRefresh" value="Modo de refresco rápido">
-				<node name="summaryOn" value="Usar modo rápido (pero no muy limpio) de refresco de la pantalla"/>
-				<node name="summaryOff" value="Usar modo completo (limpio, pero lento) de refresco de la pantalla"/>
-			</node>
-			<node name="interval" value="Número de refrescos rápidos entre refrescos completos"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1199,10 +1185,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Sección encriptada"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Dé la vuelta a su dispositivo para leer su libro. Para volver a esta pantalla, presione el botón de abajo."/>
-		<node name="frontScreenButton" value="Volver a esta pantalla"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Ej.: 20px, 10pt, 0.8em, 1ex, 120%"/>

@@ -306,8 +306,6 @@
 		<node name="day" value="주간"/>
 		<node name="night" value="야간"/>
 		<node name="dayNight" value="Day/Night" toBeTranslated="true"/>
-		<node name="yotaSwitchToBackScreen" value="후면으로 전환"/>
-		<node name="yotaSwitchToFrontScreen" value="전면으로 전환"/>
 		<node name="networkLibrary" value="네트워크 라이브러리"/>
 		<node name="navigate" value="탐색">
 			<node name="toc" value="목차"/>
@@ -421,10 +419,6 @@
 			<node name="fullscreenMode" value="전체화면 모드">
 				<node name="summaryOn" value="탐색 조종 숨김"/>
 				<node name="summaryOff" value="탐색 조종 표시"/>
-			</node>
-			<node name="disableButtonLights" value="독서중에 버튼 불빛 해제">
-				<node name="summaryOn" value="버튼 불빛을 해제합니다 (일부 기기에서는 작동 안함)"/>
-				<node name="summaryOff" value="버튼 불빛을 해제하지 않습니다"/>
 			</node>
 			<node name="twoColumnView" value="2중 세로단으로 보기">
 				<node name="summaryOn" value="기기가 가로 화면 상태일때 텍스트를 2개의 세로단으로 표시합니다"/>
@@ -895,14 +889,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="전자잉크(E-ink) 화면">
-			<node name="summary" value="전자잉크 화면을 위한 별도의 옵션들"/>
-			<node name="enableFastRefresh" value="빠른 새로고침 모드">
-				<node name="summaryOn" value="빠르지만 깨끗하지 않은 화면 새로고침 사용"/>
-				<node name="summaryOff" value="깨끗하지만 빠르지 않은 화면 새로고침 사용"/>
-			</node>
-			<node name="interval" value="완전히 깨끗한 새로고침 사이에 사용할 빠른 새로고침 횟수"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1193,10 +1179,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="암호화된 구역"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="책을 읽으려면 기기를 뒤집으세요. 이 화면으로 텍스트를 되돌리려면 아래 버튼을 누르세요."/>
-		<node name="frontScreenButton" value="이 화면으로 전환"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="예시: 20px, 10pt, 0.8em, 1ex, 120%"/>

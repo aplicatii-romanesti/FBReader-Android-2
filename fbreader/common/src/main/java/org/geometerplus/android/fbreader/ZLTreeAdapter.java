@@ -21,35 +21,44 @@ package org.geometerplus.android.fbreader;
 
 import java.util.HashSet;
 
-import android.view.*;
-import android.widget.*;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.geometerplus.zlibrary.core.tree.ZLTree;
 
 import org.fbreader.common.R;
 
-public abstract class ZLTreeAdapter extends BaseAdapter implements AdapterView.OnItemClickListener, View.OnCreateContextMenuListener {
-	private final ListView myParent;
-	private final ZLTree<?> Root;
-	private ZLTree<?>[] myItems;
-	private final HashSet<ZLTree<?>> myOpenItems = new HashSet<ZLTree<?>>();
+public abstract class ZLTreeAdapter extends RecyclerView.Adapter<ZLTreeAdapter.ViewHolder> {
+	public static class ViewHolder extends RecyclerView.ViewHolder {
+		public ViewHolder(@NonNull View itemView) {
+			super(itemView);
+		}
+	}
 
-	protected ZLTreeAdapter(ListView parent, ZLTree<?> root) {
+	private final RecyclerView myParent;
+	private final ZLTree<?> Root;
+	private final ZLTree<?>[] myItems;
+	private final HashSet<ZLTree<?>> myOpenItems = new HashSet<>();
+
+	protected ZLTreeAdapter(RecyclerView parent, ZLTree<?> root) {
 		myParent = parent;
 		Root = root;
-		myItems = new ZLTree[root.getSize() - 1];
+		myItems = new ZLTree[Math.max(0, root.getSize() - 1)];
 		myOpenItems.add(root);
 
+		setHasStableIds(true);
 		parent.setAdapter(this);
-		parent.setOnItemClickListener(this);
-		parent.setOnCreateContextMenuListener(this);
 	}
 
 	protected final void openTree(ZLTree<?> tree) {
 		if (tree == null) {
 			return;
 		}
-		while (!myOpenItems.contains(tree)) {
+		while (tree != null && !myOpenItems.contains(tree)) {
 			myOpenItems.add(tree);
 			tree = tree.Parent;
 		}
@@ -64,8 +73,6 @@ public abstract class ZLTreeAdapter extends BaseAdapter implements AdapterView.O
 		} else {
 			myOpenItems.add(tree);
 		}
-		//myParent.invalidateViews();
-		//myParent.requestLayout();
 		notifyDataSetChanged();
 	}
 
@@ -80,7 +87,7 @@ public abstract class ZLTreeAdapter extends BaseAdapter implements AdapterView.O
 		openTree(tree.Parent);
 		int index = 0;
 		while (true) {
-			ZLTree<?> parent = tree.Parent;
+			final ZLTree<?> parent = tree.Parent;
 			if (parent == null) {
 				break;
 			}
@@ -93,10 +100,10 @@ public abstract class ZLTreeAdapter extends BaseAdapter implements AdapterView.O
 			tree = parent;
 			++index;
 		}
+		notifyDataSetChanged();
 		if (index > 0) {
-			myParent.setSelection(index - 1);
+			myParent.scrollToPosition(index - 1);
 		}
-		myParent.invalidateViews();
 	}
 
 	private int getCount(ZLTree<?> tree) {
@@ -109,18 +116,19 @@ public abstract class ZLTreeAdapter extends BaseAdapter implements AdapterView.O
 		return count;
 	}
 
-	public final int getCount() {
-		return getCount(Root) - 1;
+	@Override
+	public final int getItemCount() {
+		return Math.max(0, getCount(Root) - 1);
 	}
 
-	private final int indexByPosition(int position, ZLTree<?> tree) {
+	private int indexByPosition(int position, ZLTree<?> tree) {
 		if (position == 0) {
 			return 0;
 		}
 		--position;
 		int index = 1;
 		for (ZLTree<?> subtree : tree.subtrees()) {
-			int count = getCount(subtree);
+			final int count = getCount(subtree);
 			if (count <= position) {
 				position -= count;
 				index += subtree.getSize();
@@ -141,14 +149,7 @@ public abstract class ZLTreeAdapter extends BaseAdapter implements AdapterView.O
 		return item;
 	}
 
-	public final boolean areAllItemsEnabled() {
-		return true;
-	}
-
-	public final boolean isEnabled(int position) {
-		return true;
-	}
-
+	@Override
 	public final long getItemId(int position) {
 		return indexByPosition(position + 1, Root);
 	}
@@ -161,14 +162,37 @@ public abstract class ZLTreeAdapter extends BaseAdapter implements AdapterView.O
 		return true;
 	}
 
-	public final void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-		runTreeItem(getItem(position));
+	protected boolean onTreeItemLongClick(ZLTree<?> tree, View anchorView) {
+		return false;
 	}
 
-	public void onCreateContextMenu(ContextMenu menu, View view, ContextMenu.ContextMenuInfo menuInfo) {
+	protected abstract View createItemView(ViewGroup parent);
+
+	protected abstract void bindItemView(View view, ZLTree<?> tree);
+
+	@NonNull
+	@Override
+	public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+		return new ViewHolder(createItemView(parent));
 	}
 
-	public abstract View getView(int position, View convertView, ViewGroup parent);
+	@Override
+	public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+		final ZLTree<?> tree = getItem(position);
+		bindItemView(holder.itemView, tree);
+		holder.itemView.setOnClickListener(new View.OnClickListener() {
+			@Override
+			public void onClick(View v) {
+				runTreeItem(tree);
+			}
+		});
+		holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+			@Override
+			public boolean onLongClick(View v) {
+				return onTreeItemLongClick(tree, v);
+			}
+		});
+	}
 
 	protected final void setIcon(ImageView imageView, ZLTree<?> tree) {
 		if (tree.hasChildren()) {

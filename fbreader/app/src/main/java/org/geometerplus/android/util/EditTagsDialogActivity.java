@@ -21,23 +21,29 @@ package org.geometerplus.android.util;
 
 import java.util.ArrayList;
 
-import android.app.AlertDialog;
-import android.app.ListActivity;
-import android.content.*;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
-import android.view.*;
-import android.widget.*;
-import android.text.InputType;
+import android.view.KeyEvent;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 import org.geometerplus.zlibrary.ui.android.R;
 
 public class EditTagsDialogActivity extends EditListDialogActivity {
-	public static final int REQ_CODE = 001;
+	public static final int REQ_CODE = 1;
 
-	private final String TAG_NAME_FILTER = "[\\p{L}0-9_\\-& ]*";
+	private static final String TAG_NAME_FILTER = "[\\p{L}0-9_\\-& ]*";
 	private AutoCompleteTextView myInputField;
 	private int myEditPosition = -1;
 
@@ -47,15 +53,18 @@ public class EditTagsDialogActivity extends EditListDialogActivity {
 		setContentView(R.layout.edit_tags_dialog);
 
 		myResource = ZLResource.resource("dialog").getResource("editTags");
-		
+
 		final Intent intent = getIntent();
 		ArrayList<String> allTagsList = intent.getStringArrayListExtra(Key.ALL_ITEMS_LIST);
+		if (allTagsList == null) {
+			allTagsList = new ArrayList<>();
+		}
 
 		myInputField = (AutoCompleteTextView)findViewById(R.id.edit_tags_input_field);
 		myInputField.setHint(myResource.getResource("addTag").getValue());
-		myInputField.setOnEditorActionListener(new TextView.OnEditorActionListener(){
-			public boolean onEditorAction (TextView v, int actionId, KeyEvent event){
-				if(actionId == EditorInfo.IME_ACTION_DONE){
+		myInputField.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+			public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+				if (actionId == EditorInfo.IME_ACTION_DONE) {
 					addTag(myInputField.getText().toString(), myEditPosition);
 					myInputField.setText("");
 					myEditPosition = -1;
@@ -64,78 +73,76 @@ public class EditTagsDialogActivity extends EditListDialogActivity {
 				return true;
 			}
 		});
-		myInputField.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_dropdown_item_1line, allTagsList));
-	
-		parseUIElements();		
+		myInputField.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, allTagsList));
 
-		final TagsAdapter adapter = new TagsAdapter();
-		setListAdapter(adapter);
-		getListView().setOnItemClickListener(adapter);
-		getListView().setOnItemLongClickListener(adapter);
-
+		parseUIElements();
+		setEditListAdapter(new TagsAdapter());
 		setResult(RESULT_CANCELED);
 	}
 
-	private void addTag(String tag, int position){
-		if(tag.length() != 0){
-			String[] tags = tag.split(",");
-			if(position < 0){
-				for(String s : tags){
+	private void addTag(String tag, int position) {
+		if (tag.length() != 0) {
+			final String[] tags = tag.split(",");
+			if (position < 0) {
+				for (String s : tags) {
 					s = s.trim();
-					if(!myEditList.contains(s) && s.matches(TAG_NAME_FILTER)){
+					if (!myEditList.contains(s) && s.matches(TAG_NAME_FILTER)) {
 						myEditList.add(s);
 					}
 				}
-			}else{
-				String s = tags[0].trim();
-				if(s.matches(TAG_NAME_FILTER)){
+			} else {
+				final String s = tags[0].trim();
+				if (s.matches(TAG_NAME_FILTER)) {
 					myEditList.set(position, s);
 				}
 			}
-			((BaseAdapter)getListAdapter()).notifyDataSetChanged();
+			if (getEditListAdapter() != null) {
+				getEditListAdapter().notifyDataSetChanged();
+			}
 		}
 	}
-	
+
 	@Override
-	protected void onChooseContextMenu(int index, int itemPosition){
-		switch(index){
+	protected void onChooseContextMenu(int index, int itemPosition) {
+		switch (index) {
 			case 0:
 				editTag(itemPosition);
 				break;
 			case 1:
 				showTagRemoveDialog(itemPosition);
-				break; 
+				break;
 		}
 	}
-	
-	private void editTag(int position){
+
+	private void editTag(int position) {
 		myEditPosition = position;
-		String s = (String)getListAdapter().getItem(position);
+		final String s = getEditListAdapter().getItem(position);
 		myInputField.setText(s);
 		myInputField.setSelection(myInputField.getText().length());
 		myInputField.requestFocus();
-		InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-		imm.showSoftInput(myInputField, InputMethodManager.SHOW_IMPLICIT);
+		final InputMethodManager imm = (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
+		if (imm != null) {
+			imm.showSoftInput(myInputField, InputMethodManager.SHOW_IMPLICIT);
+		}
 	}
-	
+
 	private class TagsAdapter extends EditListAdapter {
 		@Override
-		public View getView(final int position, View convertView, ViewGroup parent) {
-			final View view = super.getView(position, convertView, parent);
-
-			final View deleteButton = view.findViewById(R.id.edit_item_remove);
-			deleteButton.setOnClickListener(new View.OnClickListener() {
-				public void onClick(final View v) {
-					showTagRemoveDialog(position);
+		public void onBindViewHolder(@NonNull final ViewHolder holder, int position) {
+			super.onBindViewHolder(holder, position);
+			holder.deleteButton.setOnClickListener(new View.OnClickListener() {
+				public void onClick(View v) {
+					final int pos = holder.getBindingAdapterPosition();
+					if (pos != RecyclerView.NO_POSITION) {
+						showTagRemoveDialog(pos);
+					}
 				}
 			});
-
-			return view;
 		}
 	}
 
 	protected void showTagRemoveDialog(final int index) {
-		if (index < 0 || myResource == null) {
+		if (index < 0 || index >= myEditList.size() || myResource == null) {
 			return;
 		}
 
@@ -148,8 +155,8 @@ public class EditTagsDialogActivity extends EditListDialogActivity {
 			.setPositiveButton(buttonResource.getResource("yes").getValue(), new DialogInterface.OnClickListener() {
 				public void onClick(DialogInterface dialog, int id) {
 					myEditList.remove(index);
-					if (getListAdapter() != null) {
-						((BaseAdapter)getListAdapter()).notifyDataSetChanged();
+					if (getEditListAdapter() != null) {
+						getEditListAdapter().notifyDataSetChanged();
 					}
 				}
 			})

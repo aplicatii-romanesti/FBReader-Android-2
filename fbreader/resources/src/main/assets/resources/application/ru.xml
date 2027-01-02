@@ -311,8 +311,6 @@
 		<node name="day" value="День"/>
 		<node name="night" value="Ночь"/>
 		<node name="dayNight" value="День/ночь"/>
-		<node name="yotaSwitchToBackScreen" value="Читать на заднем экране"/>
-		<node name="yotaSwitchToFrontScreen" value="Читать на переднем экране"/>
 		<node name="networkLibrary" value="Сетевая библиотека"/>
 		<node name="navigate" value="Переход">
 			<node name="toc" value="Оглавление"/>
@@ -426,10 +424,6 @@
 			<node name="fullscreenMode" value="Полноэкранный режим">
 				<node name="summaryOn" value="Скрывать кнопки навигации"/>
 				<node name="summaryOff" value="Оставлять кнопки навигации на экране"/>
-			</node>
-			<node name="disableButtonLights" value="Выключать подсветку кнопок во время чтения">
-				<node name="summaryOn" value="Выключать подсветку (работает не на всех устройствах)"/>
-				<node name="summaryOff" value="Не пытаться выключать подсветку"/>
 			</node>
 			<node name="twoColumnView" value="Текст в две колонки">
 				<node name="summaryOn" value="Показывать текст в две колонки, когда экран горизонтален"/>
@@ -900,14 +894,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="Экран e-ink">
-			<node name="summary" value="Настройки для экрана с электронными чернилами"/>
-			<node name="enableFastRefresh" value="Режим быстрого обновления">
-				<node name="summaryOn" value="Быстрое (но не очень чистое) обновление экрана"/>
-				<node name="summaryOff" value="Полное (чистое, но медленное) обновление экрана"/>
-			</node>
-			<node name="interval" value="После скольки быстрых перерисовок обновлять экран полностью"/>
-		</node>
 		<node name="lockedOption" value="Эта опция доступна только в FBReader Premium"/>
 	</node>
 	<node name="dialog">
@@ -1202,10 +1188,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Этот раздел зашифрован"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Переверните телефон, чтобы увидеть текст книги. Если вы хотите читать на этом экране, нажмите на кнопку."/>
-		<node name="frontScreenButton" value="Читать здесь"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Например: 20px, 10pt, 0.8em, 1ex, 120%"/>

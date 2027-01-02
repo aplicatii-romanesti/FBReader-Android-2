@@ -19,12 +19,21 @@
 
 package org.geometerplus.android.fbreader.preferences.background;
 
-import android.app.ListActivity;
+import java.util.List;
+
 import android.content.Intent;
 import android.graphics.drawable.BitmapDrawable;
+import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.*;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.geometerplus.zlibrary.core.filesystem.ZLFile;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
@@ -32,49 +41,77 @@ import org.geometerplus.zlibrary.ui.android.R;
 
 import org.geometerplus.fbreader.fbreader.WallpapersUtil;
 
-public class PredefinedImages extends ListActivity implements AdapterView.OnItemClickListener {
+public class PredefinedImages extends AppCompatActivity {
 	private final ZLResource myResource = ZLResource.resource("Preferences").getResource("colors").getResource("background");
 
 	@Override
-	protected void onStart() {
-		super.onStart();
+	protected void onCreate(Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
 		setTitle(myResource.getValue());
-		final ArrayAdapter<ZLFile> adapter = new ArrayAdapter<ZLFile>(
-			this, R.layout.background_predefined_item, R.id.background_predefined_item_title
-		) {
-			public View getView(int position, View convertView, final ViewGroup parent) {
-				final View view = super.getView(position, convertView, parent);
 
-				final TextView titleView =
-					(TextView)view.findViewById(R.id.background_predefined_item_title);
-				final String name = getItem(position).getShortName();
-				final String key = name.substring(0, name.indexOf("."));
-				titleView.setText(myResource.getResource(key).getValue());
+		final RecyclerView recyclerView = new RecyclerView(this);
+		recyclerView.setId(android.R.id.list);
+		recyclerView.setLayoutManager(new LinearLayoutManager(this));
+		recyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+		setContentView(recyclerView);
 
-				final View previewWidget =
-					view.findViewById(R.id.background_predefined_item_preview);
-				try {
-					previewWidget.setBackgroundDrawable(
-						new BitmapDrawable(getResources(), getItem(position).getInputStream())
-					);
-				} catch (Throwable t) {
-				}
-
-				return view;
-			}
-		};
-		for (ZLFile file : WallpapersUtil.predefinedWallpaperFiles()) {
-			adapter.add(file);
-		}
-		setListAdapter(adapter);
-		getListView().setOnItemClickListener(this);
+		recyclerView.setAdapter(new PredefinedImagesAdapter(WallpapersUtil.predefinedWallpaperFiles()));
 	}
 
-	public final void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-		setResult(RESULT_OK, new Intent().putExtra(
-			BackgroundPreference.VALUE_KEY,
-			((ZLFile)getListAdapter().getItem(position)).getPath()
-		));
-		finish();
+	private class PredefinedImagesAdapter extends RecyclerView.Adapter<PredefinedImagesAdapter.ViewHolder> {
+		private final List<ZLFile> myFiles;
+
+		class ViewHolder extends RecyclerView.ViewHolder {
+			final TextView titleView;
+			final View previewWidget;
+
+			ViewHolder(@NonNull View itemView) {
+				super(itemView);
+				titleView = (TextView)itemView.findViewById(R.id.background_predefined_item_title);
+				previewWidget = itemView.findViewById(R.id.background_predefined_item_preview);
+			}
+		}
+
+		PredefinedImagesAdapter(List<ZLFile> files) {
+			myFiles = files;
+		}
+
+		@Override
+		public int getItemCount() {
+			return myFiles.size();
+		}
+
+		@NonNull
+		@Override
+		public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+			final View view = LayoutInflater.from(parent.getContext())
+				.inflate(R.layout.background_predefined_item, parent, false);
+			return new ViewHolder(view);
+		}
+
+		@Override
+		public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+			final ZLFile file = myFiles.get(position);
+			final String name = file.getShortName();
+			final int dotIndex = name.indexOf('.');
+			final String key = dotIndex > 0 ? name.substring(0, dotIndex) : name;
+			holder.titleView.setText(myResource.getResource(key).getValue());
+			try {
+				holder.previewWidget.setBackground(
+					new BitmapDrawable(getResources(), file.getInputStream())
+				);
+			} catch (Throwable ignored) {
+			}
+			holder.itemView.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					setResult(RESULT_OK, new Intent().putExtra(
+						BackgroundPreference.VALUE_KEY,
+						file.getPath()
+					));
+					finish();
+				}
+			});
+		}
 	}
 }

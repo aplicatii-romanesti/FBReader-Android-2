@@ -20,7 +20,8 @@
 package org.geometerplus.android.fbreader.preferences;
 
 import android.content.Context;
-import android.preference.CheckBoxPreference;
+
+import androidx.preference.CheckBoxPreference;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
@@ -29,6 +30,8 @@ public abstract class ZLCheckBoxPreference extends CheckBoxPreference {
 
 	protected ZLCheckBoxPreference(Context context, ZLResource resource) {
 		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
 
 		Resource = resource;
 		setTitle(resource.getValue());

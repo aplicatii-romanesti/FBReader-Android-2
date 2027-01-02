@@ -19,11 +19,19 @@
 
 package org.geometerplus.android.fbreader;
 
-import android.app.ListActivity;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.*;
-import android.widget.*;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.fbreader.util.android.ViewUtil;
 
@@ -37,8 +45,9 @@ import org.geometerplus.fbreader.bookmodel.TOCTree;
 import org.geometerplus.fbreader.fbreader.FBReaderApp;
 
 import org.geometerplus.android.util.OrientationUtil;
+import org.geometerplus.android.util.WindowInsetsUtil;
 
-public class TOCActivity extends ListActivity {
+public class TOCActivity extends AppCompatActivity {
 	private TOCAdapter myAdapter;
 	private ZLTree<?> mySelectedItem;
 
@@ -46,16 +55,29 @@ public class TOCActivity extends ListActivity {
 	protected void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
 
-		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this));
+		Thread.setDefaultUncaughtExceptionHandler(
+			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
+		);
 
-		requestWindowFeature(Window.FEATURE_NO_TITLE);
-		// FBReader-Android-2: Apply SDK 36+ system-bar & display-cutout insets to TOC ListView (T08)
-		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), true, false);
+		supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
+
+		final RecyclerView recyclerView = new RecyclerView(this);
+		recyclerView.setId(android.R.id.list);
+		recyclerView.setLayoutManager(new LinearLayoutManager(this));
+		recyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+		setContentView(recyclerView);
+
+		// FBReader-Android-2: Apply SDK 36+ system-bar & display-cutout insets to TOC RecyclerView (T08, T21)
+		WindowInsetsUtil.applyListViewInsets(recyclerView, true, false);
 
 		final FBReaderApp fbreader = (FBReaderApp)ZLApplication.Instance();
+		if (fbreader == null || fbreader.Model == null) {
+			finish();
+			return;
+		}
 		final TOCTree root = fbreader.Model.TOCTree;
-		myAdapter = new TOCAdapter(root);
-		TOCTree treeToSelect = fbreader.getCurrentTOCElement();
+		myAdapter = new TOCAdapter(recyclerView, root);
+		final TOCTree treeToSelect = fbreader.getCurrentTOCElement();
 		myAdapter.selectItem(treeToSelect);
 		mySelectedItem = treeToSelect;
 	}
@@ -68,53 +90,53 @@ public class TOCActivity extends ListActivity {
 
 	@Override
 	protected void onNewIntent(Intent intent) {
+		super.onNewIntent(intent);
 		OrientationUtil.setOrientation(this, intent);
 	}
 
-	private static final int PROCESS_TREE_ITEM_ID = 0;
-	private static final int READ_BOOK_ITEM_ID = 1;
-
-	@Override
-	public boolean onContextItemSelected(MenuItem item) {
-		final int position = ((AdapterView.AdapterContextMenuInfo)item.getMenuInfo()).position;
-		final TOCTree tree = (TOCTree)myAdapter.getItem(position);
-		switch (item.getItemId()) {
-			case PROCESS_TREE_ITEM_ID:
-				myAdapter.runTreeItem(tree);
-				return true;
-			case READ_BOOK_ITEM_ID:
-				myAdapter.openBookText(tree);
-				return true;
-		}
-		return super.onContextItemSelected(item);
-	}
-
 	private final class TOCAdapter extends ZLTreeAdapter {
-		TOCAdapter(TOCTree root) {
-			super(getListView(), root);
+		TOCAdapter(RecyclerView parent, TOCTree root) {
+			super(parent, root);
 		}
 
 		@Override
-		public void onCreateContextMenu(ContextMenu menu, View view, ContextMenu.ContextMenuInfo menuInfo) {
-			final int position = ((AdapterView.AdapterContextMenuInfo)menuInfo).position;
-			final TOCTree tree = (TOCTree)getItem(position);
-			if (tree.hasChildren()) {
-				menu.setHeaderTitle(tree.getText());
-				final ZLResource resource = ZLResource.resource("tocView");
-				menu.add(0, PROCESS_TREE_ITEM_ID, 0, resource.getResource(isOpen(tree) ? "collapseTree" : "expandTree").getValue());
-				menu.add(0, READ_BOOK_ITEM_ID, 0, resource.getResource("readText").getValue());
-			}
+		protected View createItemView(ViewGroup parent) {
+			return LayoutInflater.from(parent.getContext()).inflate(R.layout.toc_tree_item, parent, false);
 		}
 
 		@Override
-		public View getView(int position, View convertView, ViewGroup parent) {
-			final View view = (convertView != null) ? convertView :
-				LayoutInflater.from(parent.getContext()).inflate(R.layout.toc_tree_item, parent, false);
-			final TOCTree tree = (TOCTree)getItem(position);
-			view.setBackgroundColor(tree == mySelectedItem ? 0xff808080 : 0);
+		protected void bindItemView(View view, ZLTree<?> rawTree) {
+			final TOCTree tree = (TOCTree)rawTree;
+			view.setBackgroundColor(tree == mySelectedItem ? 0x40808080 : 0);
 			setIcon(ViewUtil.findImageView(view, R.id.toc_tree_item_icon), tree);
 			ViewUtil.findTextView(view, R.id.toc_tree_item_text).setText(tree.getText());
-			return view;
+		}
+
+		@Override
+		protected boolean onTreeItemLongClick(final ZLTree<?> rawTree, View anchorView) {
+			final TOCTree tree = (TOCTree)rawTree;
+			if (!tree.hasChildren()) {
+				return false;
+			}
+			final ZLResource resource = ZLResource.resource("tocView");
+			final String[] items = new String[] {
+				resource.getResource(isOpen(tree) ? "collapseTree" : "expandTree").getValue(),
+				resource.getResource("readText").getValue()
+			};
+			new AlertDialog.Builder(TOCActivity.this)
+				.setTitle(tree.getText())
+				.setItems(items, new DialogInterface.OnClickListener() {
+					@Override
+					public void onClick(DialogInterface dialog, int which) {
+						if (which == 0) {
+							runTreeItem(tree);
+						} else if (which == 1) {
+							openBookText(tree);
+						}
+					}
+				})
+				.show();
+			return true;
 		}
 
 		void openBookText(TOCTree tree) {

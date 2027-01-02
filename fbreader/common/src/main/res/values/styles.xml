@@ -1,11 +1,11 @@
 <resources>
-  <style name="FBReader.Activity" parent="android:Theme">
+  <style name="FBReader.Activity" parent="Theme.MaterialComponents.DayNight">
   </style>
-  <style name="FBReader.Activity.NoActionBar" parent="android:Theme">
+  <style name="FBReader.Activity.NoActionBar" parent="Theme.MaterialComponents.DayNight.NoActionBar">
   </style>
-  <style name="FBReader.Dialog" parent="android:Theme.Dialog">
-	</style>
-	<color name="transparent">#00000000</color>
+  <style name="FBReader.Dialog" parent="Theme.MaterialComponents.DayNight.Dialog">
+  </style>
+  <color name="transparent">#00000000</color>
   <style name="FBReader.Transparent" parent="android:Theme.Translucent.NoTitleBar">
     <item name="android:windowBackground">@color/transparent</item>
   </style>

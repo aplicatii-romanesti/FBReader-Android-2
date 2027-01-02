@@ -306,8 +306,6 @@
 		<node name="day" value="Dag"/>
 		<node name="night" value="Nacht"/>
 		<node name="dayNight" value="Dag/Nacht"/>
-		<node name="yotaSwitchToBackScreen" value="Schakel naar achter-scherm"/>
-		<node name="yotaSwitchToFrontScreen" value="Schakel naar voor-scherm"/>
 		<node name="networkLibrary" value="Netwerkbibliotheek"/>
 		<node name="navigate" value="Navigeer">
 			<node name="toc" value="Inhoudsopgave"/>
@@ -421,10 +419,6 @@
 			<node name="fullscreenMode" value="Volledig scherm">
 				<node name="summaryOn" value="Toon navigatie controls"/>
 				<node name="summaryOff" value="Verberg navigatie controls"/>
-			</node>
-			<node name="disableButtonLights" value="Verlichting van hardwareknoppen uitschakelen tijdens lezen">
-				<node name="summaryOn" value="Verlichting proberen uit te schakelen (werkt niet op alle apparaten)"/>
-				<node name="summaryOff" value="Probeer niet verlichting uit te schakelen"/>
 			</node>
 			<node name="twoColumnView" value="Twee kolommen">
 				<node name="summaryOn" value="Toon tekst in twee kolommen als apparaat horizontaal wordt gehouden"/>
@@ -895,14 +889,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-inkt scherm">
-			<node name="summary" value="Specifieke opties voor e-inkt schermen"/>
-			<node name="enableFastRefresh" value="Snel verversen">
-				<node name="summaryOn" value="Ververs het scherm snel (maar niet heel schoon)"/>
-				<node name="summaryOff" value="Ververs het scherm compleet (schoon, naar niet snel)"/>
-			</node>
-			<node name="interval" value="Aantal keer snel verversen tussen complete verversing"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1193,10 +1179,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Versleutelde sectie"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Draai het apparaat om om je boek te lezen. Om terug te gaan naar dit scherm, druk op de knop hieronder."/>
-		<node name="frontScreenButton" value="Schakel naar dit scherm"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Bijv.: 20px, 10pt, 0.8em, 1ex, 120%"/>

@@ -2,7 +2,7 @@ apply plugin: 'com.android.library'
 
 dependencies {
 	api project(':api')
-	testImplementation 'junit:junit:4.13.2'
+	testImplementation libs.junit
 }
 
 android {

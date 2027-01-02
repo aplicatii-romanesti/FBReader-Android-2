@@ -301,8 +301,6 @@
 		<node name="day" value="Mod Zi"/>
 		<node name="night" value="Mod Noapte"/>
 		<node name="dayNight" value="Zi/Noapte"/>
-		<node name="yotaSwitchToBackScreen" value="Treci la ecranul din spate"/>
-		<node name="yotaSwitchToFrontScreen" value="Treci la ecranul din față"/>
 		<node name="networkLibrary" value="Biblioteca din rețea"/>
 		<node name="navigate" value="Navigați prin carte">
 			<node name="toc" value="Cuprins"/>
@@ -418,10 +416,6 @@
 			<node name="fullscreenMode" value="Afișează pe tot ecranul">
 				<node name="summaryOn" value="Acum se ascunde butoanele de navigare"/>
 				<node name="summaryOff" value="Acum se afișează butoanele de navigare"/>
-			</node>
-			<node name="disableButtonLights" value="Dezactivează lumina butoanelor hardware în timpul lecturii">
-				<node name="summaryOn" value="Se va dezactiva lumina butonului (nu functioneaă pe unele dispozitive)"/>
-				<node name="summaryOff" value="Nu se va dezactiva lumina butonului"/>
 			</node>
 			<node name="twoColumnView" value="Afișează pe două coloane">
 				<node name="summaryOn" value="Acum se afișează pe două coloane doar când dispozitivul este pe orizontală"/>
@@ -896,14 +890,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="Ecran tip E-ink">
-			<node name="summary" value="Opțiuni specifice ecranelor tip E-ink"/>
-			<node name="enableFastRefresh" value="Mod împrospatare rapidă">
-				<node name="summaryOn" value="Folosește modul rapid (dar nu perfect) de împrospătare a ecranului"/>
-				<node name="summaryOff" value="Folosește modul complet (curat dar incet) de împrospătare a ecranului"/>
-			</node>
-			<node name="interval" value="Numarul (intervalul) de împrospătari rapide între împrospătarile complete"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1194,10 +1180,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Sectiune criptată"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Întoarceti aparatul pe pentru a citi cartea. Pentru a reveni la acest ecran, apasati butonul de mai jos."/>
-		<node name="frontScreenButton" value="Comutare la acest ecran"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="E.g.: 20px, 10pt, 0.8em, 1ex, 120%"/>

@@ -306,8 +306,6 @@
 		<node name="day" value="日中モード"/>
 		<node name="night" value="夜間モード"/>
 		<node name="dayNight" value="日中/夜間"/>
-		<node name="yotaSwitchToBackScreen" value="背面スクリーンに切替"/>
-		<node name="yotaSwitchToFrontScreen" value="前面スクリーンに切替"/>
 		<node name="networkLibrary" value="ネットワークライブラリ"/>
 		<node name="navigate" value="移動">
 			<node name="toc" value="目次"/>
@@ -421,10 +419,6 @@
 			<node name="fullscreenMode" value="全画面モード">
 				<node name="summaryOn" value="移動ナビを隠す"/>
 				<node name="summaryOff" value="移動ナビを表示"/>
-			</node>
-			<node name="disableButtonLights" value="読書中はボタン照明を無効化">
-				<node name="summaryOn" value="ボタンのライトを消す (一部機器では動作しません)"/>
-				<node name="summaryOff" value="ボタンのライトを消そうとしない"/>
 			</node>
 			<node name="twoColumnView" value="二段組み">
 				<node name="summaryOn" value="本体がヨコ持ちのとき本文を二段組みで表示"/>
@@ -943,14 +937,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-ink 画面">
-			<node name="summary" value="E-ink 画面の専用オプション"/>
-			<node name="enableFastRefresh" value="ファストリフレッシュ">
-				<node name="summaryOn" value="速い (あまり綺麗ではない) 画面更新を使う"/>
-				<node name="summaryOff" value="完全な (綺麗だが遅い) 画面更新を使う"/>
-			</node>
-			<node name="interval" value="ファスト更新を何回したら完全な更新をするか"/>
-		</node>
 		<node name="lockedOption" value="プレミアム版をインストールして、このオプションのロックを解除"/>
 	</node>
 	<node name="dialog">
@@ -1241,10 +1227,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="暗号化されたセクション"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="本体を裏返して本をお読みください。この画面に本文を戻すには下のボタンを押してください"/>
-		<node name="frontScreenButton" value="この画面に切替"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="例: 20px, 10pt, 0.8em, 1ex, 120%"/>

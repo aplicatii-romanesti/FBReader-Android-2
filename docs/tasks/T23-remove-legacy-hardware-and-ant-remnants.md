@@ -10,7 +10,7 @@ adrs: ["ADR-0005"]
 blocked_by: ["T20"]
 unblocks: []
 regime: "clean-core-plus-pbrand"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T23] Remove Legacy Hardware Support (`DeviceType`, Nook, YotaPhone, Trackball, Button Lights, Telephony & Ant Remnants)
@@ -84,8 +84,8 @@ status: "TODO"
    - `./gradlew -Pbrand=Molitfelnic -PallowEmptyBooks=true :app:assembleFatDebug && ./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] `DeviceType`, `EInkUtil`, `EInkOptions`, `Nook2Util`, `keymap-nook.xml`, `SWITCH_YOTA_SCREEN`, `DisableButtonLightsOption`, `onTrackballEvent`/`onTrackballRotated`, `TelephonyManager` imports/lookups, and root `build.xml`/`ant.properties`/`project.properties` are cleanly removed.
-- [ ] All 37 locale XML files under `fbreader/resources/src/main/assets/resources/application/` parse cleanly with zero `eink`/`yota`/`disableButtonLights` remnants.
-- [ ] DO-NOT-DELETE guardrails verified intact (`x86_64` ABI, volume/DPad keys, MOBI/AZW3 `EncryptionMethod.KINDLE`).
-- [ ] All unit tests, lint, and Clean Core + White-Label contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T23-remove-legacy-hardware-and-ant-remnants.md` and `docs/tasks/README.md`.
+- [x] `DeviceType`, `EInkUtil`, `EInkOptions`, `Nook2Util`, `keymap-nook.xml`, `SWITCH_YOTA_SCREEN`, `DisableButtonLightsOption`, `onTrackballEvent`/`onTrackballRotated`, `TelephonyManager` imports/lookups, and root `build.xml`/`ant.properties`/`project.properties` are cleanly removed.
+- [x] All 37 locale XML files under `fbreader/resources/src/main/assets/resources/application/` parse cleanly with zero `eink`/`yota`/`disableButtonLights` remnants.
+- [x] DO-NOT-DELETE guardrails verified intact (`x86_64` ABI, volume/DPad keys, MOBI/AZW3 `EncryptionMethod.KINDLE`).
+- [x] All unit tests, lint, and Clean Core + White-Label contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T23-remove-legacy-hardware-and-ant-remnants.md` and `docs/tasks/README.md`.

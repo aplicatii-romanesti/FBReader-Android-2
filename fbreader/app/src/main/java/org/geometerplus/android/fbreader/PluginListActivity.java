@@ -26,13 +26,19 @@ import java.util.List;
 import org.xml.sax.Attributes;
 import org.xml.sax.helpers.DefaultHandler;
 
-import android.app.ListActivity;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
-import android.widget.*;
-import android.view.*;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.fbreader.util.android.ViewUtil;
 
@@ -42,17 +48,24 @@ import org.geometerplus.zlibrary.core.util.XmlUtil;
 import org.geometerplus.zlibrary.ui.android.R;
 
 import org.geometerplus.android.util.PackageUtil;
+import org.geometerplus.android.util.WindowInsetsUtil;
 
-public class PluginListActivity extends ListActivity {
+public class PluginListActivity extends AppCompatActivity {
 	private final ZLResource myResource = ZLResource.resource("plugins");
 
 	@Override
 	protected void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
 		setTitle(myResource.getValue());
-		final PluginListAdapter adapter = new PluginListAdapter();
-		setListAdapter(adapter);
-		getListView().setOnItemClickListener(adapter);
+
+		final RecyclerView recyclerView = new RecyclerView(this);
+		recyclerView.setId(android.R.id.list);
+		recyclerView.setLayoutManager(new LinearLayoutManager(this));
+		recyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+		setContentView(recyclerView);
+		WindowInsetsUtil.applyListViewInsets(recyclerView, false, false);
+
+		recyclerView.setAdapter(new PluginListAdapter());
 	}
 
 	private static class Plugin {
@@ -76,17 +89,10 @@ public class PluginListActivity extends ListActivity {
 		@Override
 		public void startElement(String uri, String localName, String qName, Attributes attributes) {
 			if ("plugin".equals(localName)) {
-				try {
-					if (Integer.valueOf(attributes.getValue("min-api")) > Build.VERSION.SDK_INT) {
-						return;
-					}
-				} catch (Throwable t) {
-					// ignore
-				}
 				final String id = attributes.getValue("id");
 				final String packageName = attributes.getValue("package");
 				try {
-      				myPackageManager.getPackageInfo(packageName, PackageManager.GET_ACTIVITIES);
+					myPackageManager.getPackageInfo(packageName, PackageManager.GET_ACTIVITIES);
 				} catch (PackageManager.NameNotFoundException e) {
 					myPlugins.add(new Plugin(id, packageName));
 				}
@@ -94,8 +100,21 @@ public class PluginListActivity extends ListActivity {
 		}
 	}
 
-	private class PluginListAdapter extends BaseAdapter implements AdapterView.OnItemClickListener {
-		private final List<Plugin> myPlugins = new LinkedList<Plugin>();
+	private class PluginListAdapter extends RecyclerView.Adapter<PluginListAdapter.ViewHolder> {
+		private final List<Plugin> myPlugins = new LinkedList<>();
+
+		class ViewHolder extends RecyclerView.ViewHolder {
+			final ImageView iconView;
+			final TextView titleView;
+			final TextView summaryView;
+
+			ViewHolder(@NonNull View itemView) {
+				super(itemView);
+				iconView = (ImageView)itemView.findViewById(R.id.plugin_item_icon);
+				titleView = ViewUtil.findTextView(itemView, R.id.plugin_item_title);
+				summaryView = ViewUtil.findTextView(itemView, R.id.plugin_item_summary);
+			}
+		}
 
 		PluginListAdapter() {
 			XmlUtil.parseQuietly(
@@ -104,30 +123,27 @@ public class PluginListActivity extends ListActivity {
 			);
 		}
 
-		public final int getCount() {
+		@Override
+		public int getItemCount() {
 			return myPlugins.isEmpty() ? 1 : myPlugins.size();
 		}
 
-		public final Plugin getItem(int position) {
-			return myPlugins.isEmpty() ? null : myPlugins.get(position);
+		@NonNull
+		@Override
+		public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+			final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.plugin_item, parent, false);
+			return new ViewHolder(view);
 		}
 
-		public final long getItemId(int position) {
-			return position;
-		}
-
-		public View getView(int position, View convertView, final ViewGroup parent) {
-			final View view = convertView != null
-				? convertView
-				: LayoutInflater.from(parent.getContext()).inflate(R.layout.plugin_item, parent, false);
-			final ImageView iconView = (ImageView)view.findViewById(R.id.plugin_item_icon);
-			final TextView titleView = ViewUtil.findTextView(view, R.id.plugin_item_title);
-			final TextView summaryView = ViewUtil.findTextView(view, R.id.plugin_item_summary);
-			final Plugin plugin = getItem(position);
+		@Override
+		public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+			final Plugin plugin = myPlugins.isEmpty() ? null : myPlugins.get(position);
 			if (plugin != null) {
 				final ZLResource resource = myResource.getResource(plugin.Id);
-				titleView.setText(resource.getValue());
-				summaryView.setText(resource.getResource("summary").getValue());
+				holder.titleView.setText(resource.getValue());
+				holder.summaryView.setVisibility(View.VISIBLE);
+				holder.summaryView.setText(resource.getResource("summary").getValue());
+				holder.iconView.setVisibility(View.VISIBLE);
 				int iconId = R.drawable.fbreader;
 				try {
 					final Field f = R.drawable.class.getField("plugin_" + plugin.Id);
@@ -135,25 +151,20 @@ public class PluginListActivity extends ListActivity {
 				} catch (Throwable t) {
 					t.printStackTrace();
 				}
-				iconView.setImageResource(iconId);
-			} else {
-				final ZLResource resource = myResource.getResource("noMorePlugins");
-				titleView.setText(resource.getValue());
-				summaryView.setVisibility(View.GONE);
-				iconView.setVisibility(View.GONE);
-			}
-			return view;
-		}
-
-		public final void onItemClick(AdapterView<?> parent, View view, final int position, long id) {
-			final Plugin plugin = getItem(position);
-			if (plugin != null) {
-				runOnUiThread(new Runnable() {
-					public void run() {
+				holder.iconView.setImageResource(iconId);
+				holder.itemView.setOnClickListener(new View.OnClickListener() {
+					@Override
+					public void onClick(View v) {
 						finish();
 						PackageUtil.installFromMarket(PluginListActivity.this, plugin.PackageName);
 					}
 				});
+			} else {
+				final ZLResource resource = myResource.getResource("noMorePlugins");
+				holder.titleView.setText(resource.getValue());
+				holder.summaryView.setVisibility(View.GONE);
+				holder.iconView.setVisibility(View.GONE);
+				holder.itemView.setOnClickListener(null);
 			}
 		}
 	}

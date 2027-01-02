@@ -33,8 +33,6 @@ import org.geometerplus.zlibrary.core.util.XmlUtil;
 
 import org.geometerplus.fbreader.Paths;
 
-import org.geometerplus.android.util.DeviceType;
-
 public final class ZLKeyBindings {
 	private static final String ACTION = "Action";
 	private static final String LONG_PRESS_ACTION = "LongPressAction";
@@ -57,14 +55,7 @@ public final class ZLKeyBindings {
 		public void run() {
 			final Set<String> keys = new TreeSet<String>();
 
-			final DeviceType deviceType = DeviceType.Instance();
-			final String keymapFilename;
-			if (deviceType == DeviceType.NOOK || deviceType == DeviceType.NOOK12) {
-				keymapFilename = "keymap-nook.xml";
-			} else {
-				keymapFilename = "keymap.xml";
-			}
-			new Reader(keys).readQuietly("default/" + keymapFilename);
+			new Reader(keys).readQuietly("default/keymap.xml");
 			new Reader(keys).readQuietly(Paths.systemShareDirectory() + "/keymap.xml");
 			new Reader(keys).readQuietly(Paths.bookPath().get(0) + "/keymap.xml");
 			myKeysOption = new ZLStringListOption(myName, "KeyList", new ArrayList<String>(keys), ",");

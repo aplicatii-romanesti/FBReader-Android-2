@@ -23,7 +23,6 @@ import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
-import org.fbreader.common.options.SyncOptions;
 import org.fbreader.util.ComparisonUtil;
 
 import org.geometerplus.zlibrary.core.application.*;
@@ -39,15 +38,10 @@ import org.geometerplus.fbreader.book.*;
 import org.geometerplus.fbreader.bookmodel.*;
 import org.geometerplus.fbreader.fbreader.options.*;
 import org.geometerplus.fbreader.formats.*;
-import org.geometerplus.fbreader.network.sync.SyncData;
 import org.geometerplus.fbreader.util.*;
 public final class FBReaderApp extends ZLApplication implements IBookCollection.Listener<Book> {
 	public interface ExternalFileOpener {
 		public void openFile(ExternalFormatPlugin plugin, Book book, Bookmark bookmark);
-	}
-
-	public static interface Notifier {
-		void showMissingBookNotification(SyncData.ServerBookInfo info);
 	}
 
 	private ExternalFileOpener myExternalFileOpener;
@@ -60,7 +54,6 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 	public final ImageOptions ImageOptions = new ImageOptions();
 	public final ViewOptions ViewOptions = new ViewOptions();
 	public final PageTurningOptions PageTurningOptions = new PageTurningOptions();
-	public final SyncOptions SyncOptions = new SyncOptions();
 
 	private final ZLKeyBindings myBindings = new ZLKeyBindings();
 
@@ -76,8 +69,6 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 	private Date myJumpTimeStamp;
 
 	public final IBookCollection<Book> Collection;
-
-	private final SyncData mySyncData = new SyncData();
 
 	public FBReaderApp(SystemInfo systemInfo, final IBookCollection<Book> collection) {
 		super(systemInfo);
@@ -119,28 +110,10 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 	}
 
 	public void openHelpBook() {
-		openBook(Collection.getBookByFile(BookUtil.getHelpFile().getPath()), null, null, null);
+		openBook(Collection.getBookByFile(BookUtil.getHelpFile().getPath()), null, null);
 	}
 
-	public Book getCurrentServerBook(Notifier notifier) {
-		final SyncData.ServerBookInfo info = mySyncData.getServerBookInfo();
-		if (info == null) {
-			return null;
-		}
-
-		for (String hash : info.Hashes) {
-			final Book book = Collection.getBookByHash(hash);
-			if (book != null) {
-				return book;
-			}
-		}
-		if (notifier != null) {
-			notifier.showMissingBookNotification(info);
-		}
-		return null;
-	}
-
-	public void openBook(Book book, final Bookmark bookmark, Runnable postAction, Notifier notifier) {
+	public void openBook(Book book, final Bookmark bookmark, Runnable postAction) {
 		if (Model != null) {
 			if (book == null || bookmark == null && Collection.sameBook(book, Model.Book)) {
 				return;
@@ -148,10 +121,7 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 		}
 
 		if (book == null) {
-			book = getCurrentServerBook(notifier);
-			if (book == null) {
-				book = Collection.getRecentBook(0);
-			}
+			book = Collection.getRecentBook(0);
 			if (book == null || !BookUtil.fileByBook(book).exists()) { //FBReader-Android-2
 				book = Collection.getBookByFile(BookUtil.getFirstFile().getPath());
 			}
@@ -341,20 +311,8 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 
 				final ZLTextPositionWithTimestamp local =
 					myPositionManager.getLocallyStoredPosition(book);
-				final ZLTextPositionWithTimestamp remote =
-					mySyncData.getAndCleanPosition(Collection.getHash(book, true));
-
-				if (remote == null) {
-					if (local != null) {
-						BookTextView.gotoPosition(local.Position);
-					}
-				} else {
-					if (local == null || local.Timestamp < remote.Timestamp) {
-						BookTextView.gotoPosition(remote.Position);
-						savePosition(book, remote, BookTextView.getProgress());
-					} else {
-						BookTextView.gotoPosition(local.Position);
-					}
+				if (local != null) {
+					BookTextView.gotoPosition(local.Position);
 				}
 			} finally {
 				myOpenInProgress = false;
@@ -504,34 +462,6 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 		}
 	}
 
-	public void useSyncInfo(boolean openOtherBook, Notifier notifier) {
-		if (openOtherBook && SyncOptions.ChangeCurrentBook.getValue()) {
-			final Book fromServer = getCurrentServerBook(notifier);
-			if (fromServer != null && !Collection.sameBook(fromServer, Collection.getRecentBook(0))) {
-				openBook(fromServer, null, null, notifier);
-				return;
-			}
-		}
-
-		final Book book = Model != null ? Model.Book : null;
-		if (book == null) {
-			return;
-		}
-
-		final ZLTextPositionWithTimestamp remote =
-			mySyncData.getAndCleanPosition(Collection.getHash(book, true));
-		if (remote == null) {
-			return;
-		}
-
-		final ZLTextPositionWithTimestamp local =
-			myPositionManager.getLocallyStoredPosition(book);
-		if (local == null || local.Timestamp < remote.Timestamp) {
-			BookTextView.gotoPosition(remote.Position);
-			savePosition(book, remote, BookTextView.getProgress());
-		}
-	}
-
 	private final ExecutorService mySaver = Executors.newSingleThreadExecutor();
 
 	private class PositionManager {
@@ -579,19 +509,10 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 	final PositionManager myPositionManager = new PositionManager();
 
 	private ZLTextPositionWithTimestamp getStoredPosition(Book book) {
-		final ZLTextPositionWithTimestamp fromServer =
-			mySyncData.getAndCleanPosition(Collection.getHash(book, true));
 		final ZLTextPositionWithTimestamp local =
 			myPositionManager.getLocallyStoredPosition(book);
 		myPositionManager.resetPositionCache(book);
-
-		if (local == null) {
-			return fromServer != null ? fromServer : new ZLTextPositionWithTimestamp(0, 0, 0, System.currentTimeMillis());
-		} else if (fromServer == null) {
-			return local;
-		} else {
-			return fromServer.Timestamp >= local.Timestamp ? fromServer : local;
-		}
+		return local != null ? local : new ZLTextPositionWithTimestamp(0, 0, 0, System.currentTimeMillis());
 	}
 
 	public void storePosition() {
@@ -630,14 +551,11 @@ public final class FBReaderApp extends ZLApplication implements IBookCollection.
 			case library:
 				runAction(ActionCode.SHOW_LIBRARY);
 				break;
-			case networkLibrary:
-				runAction(ActionCode.SHOW_NETWORK_LIBRARY);
-				break;
             case searchLocalLibrary:
                 runAction(ActionCode.SEARCH_LOCAL_LIBRARY);
                 break;
 			case previousBook:
-				openBook(Collection.getRecentBook(1), null, null, null);
+				openBook(Collection.getRecentBook(1), null, null);
 				break;
 			case returnTo:
 				Collection.deleteBookmark(bookmark);

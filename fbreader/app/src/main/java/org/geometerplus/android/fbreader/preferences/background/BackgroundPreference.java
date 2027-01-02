@@ -23,9 +23,12 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.BitmapDrawable;
-import android.preference.Preference;
 import android.view.View;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceViewHolder;
 
 import org.geometerplus.zlibrary.core.filesystem.ZLFile;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
@@ -45,7 +48,9 @@ public class BackgroundPreference extends Preference {
 
 	public BackgroundPreference(Context context, ColorProfile profile, ZLResource resource, int requestCode) {
 		super(context);
-		setWidgetLayoutResource(R.layout.background_preference);
+		setPersistent(false);
+		setIconSpaceReserved(false);
+		setLayoutResource(R.layout.background_preference);
 
 		myResource = resource;
 		myProfile = profile;
@@ -53,39 +58,47 @@ public class BackgroundPreference extends Preference {
 	}
 
 	@Override
-	protected void onBindView(View view) {
-		super.onBindView(view);
+	public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+		super.onBindViewHolder(holder);
 
-		final TextView titleView =
-			(TextView)view.findViewById(R.id.background_preference_title);
-		titleView.setText(myResource.getValue());
+		final TextView titleView = (TextView)holder.findViewById(R.id.background_preference_title);
+		if (titleView != null) {
+			titleView.setText(myResource.getValue());
+		}
 
-		final TextView summaryView =
-			(TextView)view.findViewById(R.id.background_preference_summary);
-		final View previewWidget = view.findViewById(R.id.background_preference_widget);
+		final TextView summaryView = (TextView)holder.findViewById(R.id.background_preference_summary);
+		final View previewWidget = holder.findViewById(R.id.background_preference_widget);
 		final String value = myProfile.WallpaperOption.getValue();
 		if (value.length() == 0) {
-			summaryView.setText(myResource.getResource("solidColor").getValue());
-			previewWidget.setBackgroundColor(
-				ZLAndroidColorUtil.rgb(myProfile.BackgroundOption.getValue())
-			);
-		} else {
-			if (value.startsWith("/")) {
-				summaryView.setText(value.substring(value.lastIndexOf("/") + 1));
-			} else {
-				final String key =
-					value.substring(value.lastIndexOf("/") + 1, value.lastIndexOf("."));
-				summaryView.setText(myResource.getResource(key).getValue());
+			if (summaryView != null) {
+				summaryView.setText(myResource.getResource("solidColor").getValue());
 			}
-			try {
-				previewWidget.setBackgroundDrawable(
-					new BitmapDrawable(
-						getContext().getResources(),
-						ZLFile.createFileByPath(value).getInputStream()
-					)
+			if (previewWidget != null) {
+				previewWidget.setBackgroundColor(
+					ZLAndroidColorUtil.rgb(myProfile.BackgroundOption.getValue())
 				);
-			} catch (Throwable t) {
-				// ignore
+			}
+		} else {
+			if (summaryView != null) {
+				if (value.startsWith("/")) {
+					summaryView.setText(value.substring(value.lastIndexOf("/") + 1));
+				} else {
+					final String key =
+						value.substring(value.lastIndexOf("/") + 1, value.lastIndexOf("."));
+					summaryView.setText(myResource.getResource(key).getValue());
+				}
+			}
+			if (previewWidget != null) {
+				try {
+					previewWidget.setBackground(
+						new BitmapDrawable(
+							getContext().getResources(),
+							ZLFile.createFileByPath(value).getInputStream()
+						)
+					);
+				} catch (Throwable t) {
+					// ignore
+				}
 			}
 		}
 	}
@@ -100,7 +113,9 @@ public class BackgroundPreference extends Preference {
 			call.putExtra(COLOR_KEY, ZLAndroidColorUtil.rgb(color));
 		}
 
-		((Activity)getContext()).startActivityForResult(call, myRequestCode);
+		if (getContext() instanceof Activity) {
+			((Activity)getContext()).startActivityForResult(call, myRequestCode);
+		}
 	}
 
 	public void update(Intent data) {

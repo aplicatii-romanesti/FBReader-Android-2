@@ -19,31 +19,44 @@
 
 package org.geometerplus.android.fbreader.bookmark;
 
-import android.app.Activity;
+import java.util.ArrayList;
+import java.util.List;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.AdapterView;
-import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ListView;
-import android.widget.TabHost;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
-import java.util.ArrayList;
-import java.util.List;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
+
+import yuku.ambilwarna.widget.AmbilWarnaPrefWidgetView;
+
 import org.fbreader.util.android.ViewUtil;
 import org.geometerplus.android.fbreader.api.FBReaderIntents;
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
+import org.geometerplus.android.util.WindowInsetsUtil;
 import org.geometerplus.fbreader.book.Book;
 import org.geometerplus.fbreader.book.BookEvent;
 import org.geometerplus.fbreader.book.Bookmark;
@@ -53,25 +66,20 @@ import org.geometerplus.fbreader.book.IBookCollection;
 import org.geometerplus.zlibrary.core.options.ZLStringOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 import org.geometerplus.zlibrary.ui.android.R;
-import yuku.ambilwarna.widget.AmbilWarnaPrefWidgetView;
 
-public class EditBookmarkActivity extends Activity implements IBookCollection.Listener<Book> {
+public class EditBookmarkActivity extends AppCompatActivity implements IBookCollection.Listener<Book> {
+	private static final String[] TAB_IDS = { "text", "style", "delete" };
+
 	private final ZLResource myResource = ZLResource.resource("editBookmark");
 	private final BookCollectionShadow myCollection = new BookCollectionShadow();
 	private Bookmark myBookmark;
 	private StyleListAdapter myStylesAdapter;
-
-	private void addTab(TabHost host, String id, int content) {
-		final TabHost.TabSpec spec = host.newTabSpec(id);
-		spec.setIndicator(myResource.getResource(id).getValue());
-		spec.setContent(content);
-        host.addTab(spec);
-	}
+	private RecyclerView myStylesList;
 
 	@Override
 	public void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
-		requestWindowFeature(Window.FEATURE_NO_TITLE);
+		supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
 		setContentView(R.layout.edit_bookmark);
 
 		myBookmark = FBReaderIntents.getBookmarkExtra(getIntent());
@@ -90,34 +98,124 @@ public class EditBookmarkActivity extends Activity implements IBookCollection.Li
 			dm.heightPixels * 9 / 10
 		);
 
-        final TabHost tabHost = (TabHost)findViewById(R.id.edit_bookmark_tabhost);
-		tabHost.setLayoutParams(new FrameLayout.LayoutParams(
+		final View rootContainer = findViewById(R.id.edit_bookmark_tabhost);
+		rootContainer.setLayoutParams(new FrameLayout.LayoutParams(
 			new ViewGroup.LayoutParams(width, height)
 		));
-		org.geometerplus.android.util.WindowInsetsUtil.applyBottomOverlayPadding(tabHost);
-		tabHost.setup();
+		WindowInsetsUtil.applyBottomOverlayPadding(rootContainer);
 
-		addTab(tabHost, "text", R.id.edit_bookmark_content_text);
-		addTab(tabHost, "style", R.id.edit_bookmark_content_style);
-		addTab(tabHost, "delete", R.id.edit_bookmark_content_delete);
+		// Build the 3 tab page views cleanly
+		final View textTabView = buildTextTabView();
+		myStylesList = new RecyclerView(this);
+		myStylesList.setId(R.id.edit_bookmark_content_style);
+		myStylesList.setLayoutParams(new ViewGroup.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT,
+			ViewGroup.LayoutParams.MATCH_PARENT
+		));
+		myStylesList.setLayoutManager(new LinearLayoutManager(this));
+		myStylesList.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+		final View deleteTabView = buildDeleteTabView();
+
+		final List<View> pages = new ArrayList<>();
+		pages.add(textTabView);
+		pages.add(myStylesList);
+		pages.add(deleteTabView);
+
+		final TabLayout tabLayout = (TabLayout)findViewById(R.id.edit_bookmark_tabs);
+		final ViewPager2 pager = (ViewPager2)findViewById(R.id.edit_bookmark_pager);
+		pager.setOffscreenPageLimit(pages.size());
+		pager.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+			@NonNull
+			@Override
+			public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+				final FrameLayout container = new FrameLayout(parent.getContext());
+				container.setLayoutParams(new ViewGroup.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT,
+					ViewGroup.LayoutParams.MATCH_PARENT
+				));
+				return new RecyclerView.ViewHolder(container) { };
+			}
+
+			@Override
+			public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+				final FrameLayout container = (FrameLayout)holder.itemView;
+				container.removeAllViews();
+				final View page = pages.get(position);
+				if (page.getParent() instanceof ViewGroup) {
+					((ViewGroup)page.getParent()).removeView(page);
+				}
+				container.addView(page);
+			}
+
+			@Override
+			public int getItemCount() {
+				return pages.size();
+			}
+		});
+
+		new TabLayoutMediator(tabLayout, pager, new TabLayoutMediator.TabConfigurationStrategy() {
+			@Override
+			public void onConfigureTab(@NonNull TabLayout.Tab tab, int position) {
+				tab.setText(myResource.getResource(TAB_IDS[position]).getValue());
+			}
+		}).attach();
 
 		final ZLStringOption currentTabOption =
 			new ZLStringOption("LookNFeel", "EditBookmark", "text");
-		tabHost.setCurrentTabByTag(currentTabOption.getValue());
-		tabHost.setOnTabChangedListener(new TabHost.OnTabChangeListener() {
-			public void onTabChanged(String tag) {
+		final String savedTab = currentTabOption.getValue();
+		int initialIndex = 0;
+		for (int i = 0; i < TAB_IDS.length; i++) {
+			if (TAB_IDS[i].equals(savedTab)) {
+				initialIndex = i;
+				break;
+			}
+		}
+		pager.setCurrentItem(initialIndex, false);
+		pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+			@Override
+			public void onPageSelected(int position) {
+				final String tag = TAB_IDS[position];
 				if (!"delete".equals(tag)) {
 					currentTabOption.setValue(tag);
 				}
 			}
 		});
+	}
 
-		final EditText editor = (EditText)findViewById(R.id.edit_bookmark_text);
+	private View buildTextTabView() {
+		final LinearLayout layout = new LinearLayout(this);
+		layout.setId(R.id.edit_bookmark_content_text);
+		layout.setOrientation(LinearLayout.VERTICAL);
+		layout.setLayoutParams(new ViewGroup.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT,
+			ViewGroup.LayoutParams.MATCH_PARENT
+		));
+
+		final int margin = Math.round(8 * getResources().getDisplayMetrics().density);
+		final EditText editor = new EditText(this);
+		editor.setId(R.id.edit_bookmark_text);
+		final LinearLayout.LayoutParams editorLp = new LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT,
+			ViewGroup.LayoutParams.WRAP_CONTENT
+		);
+		editorLp.setMargins(margin, margin, margin, margin);
+		editor.setLayoutParams(editorLp);
+		editor.setSingleLine(false);
+		editor.setGravity(Gravity.START | Gravity.TOP);
 		editor.setText(myBookmark.getText());
 		final int len = editor.getText().length();
 		editor.setSelection(len, len);
+		layout.addView(editor);
 
-		final Button saveTextButton = (Button)findViewById(R.id.edit_bookmark_save_text_button);
+		final Button saveTextButton = new Button(this);
+		saveTextButton.setId(R.id.edit_bookmark_save_text_button);
+		final LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+			ViewGroup.LayoutParams.WRAP_CONTENT,
+			ViewGroup.LayoutParams.WRAP_CONTENT
+		);
+		btnLp.gravity = Gravity.CENTER_HORIZONTAL;
+		saveTextButton.setLayoutParams(btnLp);
+		saveTextButton.setSingleLine(true);
 		saveTextButton.setEnabled(false);
 		saveTextButton.setText(myResource.getResource("saveText").getValue());
 		saveTextButton.setOnClickListener(new View.OnClickListener() {
@@ -147,8 +245,26 @@ public class EditBookmarkActivity extends Activity implements IBookCollection.Li
 			public void afterTextChanged(Editable s) {
 			}
 		});
+		layout.addView(saveTextButton);
+		return layout;
+	}
 
-		final Button deleteButton = (Button)findViewById(R.id.edit_bookmark_delete_button);
+	private View buildDeleteTabView() {
+		final RelativeLayout layout = new RelativeLayout(this);
+		layout.setId(R.id.edit_bookmark_content_delete);
+		layout.setLayoutParams(new ViewGroup.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT,
+			ViewGroup.LayoutParams.MATCH_PARENT
+		));
+
+		final Button deleteButton = new Button(this);
+		deleteButton.setId(R.id.edit_bookmark_delete_button);
+		final RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(
+			ViewGroup.LayoutParams.WRAP_CONTENT,
+			ViewGroup.LayoutParams.WRAP_CONTENT
+		);
+		lp.addRule(RelativeLayout.CENTER_IN_PARENT);
+		deleteButton.setLayoutParams(lp);
 		deleteButton.setText(myResource.getResource("deleteBookmark").getValue());
 		deleteButton.setOnClickListener(new View.OnClickListener() {
 			@Override
@@ -161,6 +277,8 @@ public class EditBookmarkActivity extends Activity implements IBookCollection.Li
 				});
 			}
 		});
+		layout.addView(deleteButton);
+		return layout;
 	}
 
 	@Override
@@ -169,16 +287,18 @@ public class EditBookmarkActivity extends Activity implements IBookCollection.Li
 
 		myCollection.bindToService(this, new Runnable() {
 			public void run() {
+				if (isFinishing() || isDestroyed() || myBookmark == null) {
+					return;
+				}
 				final List<HighlightingStyle> styles = myCollection.highlightingStyles();
 				if (styles.isEmpty()) {
 					finish();
 					return;
 				}
 				myStylesAdapter = new StyleListAdapter(styles);
-				final ListView stylesList =
-					(ListView)findViewById(R.id.edit_bookmark_content_style);
-				stylesList.setAdapter(myStylesAdapter);
-				stylesList.setOnItemClickListener(myStylesAdapter);
+				if (myStylesList != null) {
+					myStylesList.setAdapter(myStylesAdapter);
+				}
 				myCollection.addListener(EditBookmarkActivity.this);
 			}
 		});
@@ -190,22 +310,42 @@ public class EditBookmarkActivity extends Activity implements IBookCollection.Li
 		super.onDestroy();
 	}
 
-	// method from IBookCollection.Listener
+	@Override
 	public void onBookEvent(BookEvent event, Book book) {
-		if (event == BookEvent.BookmarkStyleChanged) {
-			myStylesAdapter.setStyleList(myCollection.highlightingStyles());
+		if (event == BookEvent.BookmarkStyleChanged && myStylesAdapter != null) {
+			runOnUiThread(new Runnable() {
+				@Override
+				public void run() {
+					myStylesAdapter.setStyleList(myCollection.highlightingStyles());
+				}
+			});
 		}
 	}
 
-	// method from IBookCollection.Listener
+	@Override
 	public void onBuildEvent(IBookCollection.Status status) {
 	}
 
-	private class StyleListAdapter extends BaseAdapter implements AdapterView.OnItemClickListener {
+	private class StyleListAdapter extends RecyclerView.Adapter<StyleListAdapter.ViewHolder> {
 		private final List<HighlightingStyle> myStyles;
 
+		class ViewHolder extends RecyclerView.ViewHolder {
+			final CheckBox checkBox;
+			final AmbilWarnaPrefWidgetView colorView;
+			final TextView titleView;
+			final Button editButton;
+
+			ViewHolder(@NonNull View itemView) {
+				super(itemView);
+				checkBox = (CheckBox)ViewUtil.findView(itemView, R.id.style_item_checkbox);
+				colorView = (AmbilWarnaPrefWidgetView)ViewUtil.findView(itemView, R.id.style_item_color);
+				titleView = ViewUtil.findTextView(itemView, R.id.style_item_title);
+				editButton = (Button)ViewUtil.findView(itemView, R.id.style_item_edit_button);
+			}
+		}
+
 		StyleListAdapter(List<HighlightingStyle> styles) {
-			myStyles = new ArrayList<HighlightingStyle>(styles);
+			myStyles = new ArrayList<>(styles);
 		}
 
 		public synchronized void setStyleList(List<HighlightingStyle> styles) {
@@ -214,40 +354,33 @@ public class EditBookmarkActivity extends Activity implements IBookCollection.Li
 			notifyDataSetChanged();
 		}
 
-		public final synchronized int getCount() {
+		@Override
+		public synchronized int getItemCount() {
 			return myStyles.size();
 		}
 
-		public final synchronized HighlightingStyle getItem(int position) {
-			return myStyles.get(position);
+		@NonNull
+		@Override
+		public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+			final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.style_item, parent, false);
+			return new ViewHolder(view);
 		}
 
-		public final long getItemId(int position) {
-			return position;
-		}
+		@Override
+		public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+			final HighlightingStyle style;
+			synchronized (this) {
+				style = myStyles.get(position);
+			}
 
-		public final synchronized View getView(int position, View convertView, final ViewGroup parent) {
-			final View view = convertView != null
-				? convertView
-				: LayoutInflater.from(parent.getContext()).inflate(R.layout.style_item, parent, false);
-			final HighlightingStyle style = getItem(position);
+			holder.checkBox.setChecked(style.Id == myBookmark.getStyleId());
+			holder.colorView.setVisibility(View.VISIBLE);
+			BookmarksUtil.setupColorView(holder.colorView, style);
+			holder.titleView.setText(BookmarkUtil.getStyleName(style));
 
-			final CheckBox checkBox = (CheckBox)ViewUtil.findView(view, R.id.style_item_checkbox);
-			final AmbilWarnaPrefWidgetView colorView =
-				(AmbilWarnaPrefWidgetView)ViewUtil.findView(view, R.id.style_item_color);
-			final TextView titleView = ViewUtil.findTextView(view, R.id.style_item_title);
-			final Button button = (Button)ViewUtil.findView(view, R.id.style_item_edit_button);
-
-			checkBox.setChecked(style.Id == myBookmark.getStyleId());
-
-			colorView.setVisibility(View.VISIBLE);
-			BookmarksUtil.setupColorView(colorView, style);
-
-			titleView.setText(BookmarkUtil.getStyleName(style));
-
-			button.setVisibility(View.VISIBLE);
-			button.setText(myResource.getResource("editStyle").getValue());
-			button.setOnClickListener(new Button.OnClickListener() {
+			holder.editButton.setVisibility(View.VISIBLE);
+			holder.editButton.setText(myResource.getResource("editStyle").getValue());
+			holder.editButton.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View view) {
 					startActivity(
@@ -257,19 +390,19 @@ public class EditBookmarkActivity extends Activity implements IBookCollection.Li
 				}
 			});
 
-			return view;
-		}
-
-		public final synchronized void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-			final HighlightingStyle style = getItem(position);
-			myCollection.bindToService(EditBookmarkActivity.this, new Runnable() {
-				public void run() {
-					myBookmark.setStyleId(style.Id);
-					myCollection.setDefaultHighlightingStyleId(style.Id);
-					myCollection.saveBookmark(myBookmark);
+			holder.itemView.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					myCollection.bindToService(EditBookmarkActivity.this, new Runnable() {
+						public void run() {
+							myBookmark.setStyleId(style.Id);
+							myCollection.setDefaultHighlightingStyleId(style.Id);
+							myCollection.saveBookmark(myBookmark);
+						}
+					});
+					notifyDataSetChanged();
 				}
 			});
-			notifyDataSetChanged();
 		}
 	}
 }

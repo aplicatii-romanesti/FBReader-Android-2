@@ -312,8 +312,6 @@
 		<node name="day" value="Ден"/>
 		<node name="night" value="Нощ"/>
 		<node name="dayNight" value="Day/Night" toBeTranslated="true"/>
-		<node name="yotaSwitchToBackScreen" value="Превключи към заден екран"/>
-		<node name="yotaSwitchToFrontScreen" value="Превключи към преден екран"/>
 		<node name="networkLibrary" value="Мрежова библиотека"/>
 		<node name="navigate" value="Напред">
 			<node name="toc" value="Заглавие"/>
@@ -427,10 +425,6 @@
 			<node name="fullscreenMode" value="Режим цял екран">
 				<node name="summaryOn" value="Скрий навигационните контроли"/>
 				<node name="summaryOff" value="Покажи навигационните контроли"/>
-			</node>
-			<node name="disableButtonLights" value="Изключване на светещите бутони по време на четене">
-				<node name="summaryOn" value="Изключване на светещите бутони (не работи на всички устройства)"/>
-				<node name="summaryOff" value="Не изключвай светещите бутони"/>
 			</node>
 			<node name="twoColumnView" value="Изглед в две колони">
 				<node name="summaryOn" value="Показвай текста в две колони когато устройството е хоризонтално"/>
@@ -901,14 +895,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-ink екран">
-			<node name="summary" value="Специфични настройки за e-ink екрани"/>
-			<node name="enableFastRefresh" value="Режим за бързо опресняване">
-				<node name="summaryOn" value="Използвай бързо (но не много чисто) опресняване на екрана"/>
-				<node name="summaryOff" value="Използвай пълно (чисто, но бавно) опресняване на екрана"/>
-			</node>
-			<node name="interval" value="Брой бързи опреснявания между пълните"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1199,10 +1185,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Криптирана секция"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Обърнете устройството за да четете книгата си. За да върнете текста до този екран, натиснете бутона отдолу."/>
-		<node name="frontScreenButton" value="Превключи към този екран"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Например: 20px, 10pt, 0.8em, 1ex, 120%"/>

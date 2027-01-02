@@ -3,7 +3,8 @@
 	android:layout_width="fill_parent"
 	android:layout_height="wrap_content"
 	android:minHeight="?android:attr/listPreferredItemHeight"
-	android:paddingRight="10dip"
+	android:paddingStart="16dp"
+	android:paddingEnd="16dp"
 	android:paddingTop="10dip"
 	android:paddingBottom="10dip"
 	android:orientation="horizontal"
@@ -29,7 +30,7 @@
 			android:layout_height="wrap_content"
 			android:singleLine="true"
 			android:textAppearance="?android:attr/textAppearanceMedium"
-			android:textColor="#FFFFFF"
+			android:textColor="?android:attr/textColorPrimary"
 		/>
 		<TextView
 			android:id="@+id/background_preference_summary"

@@ -10,7 +10,7 @@ adrs: ["ADR-0005"]
 blocked_by: ["T20"]
 unblocks: ["T22"]
 regime: "clean-core-plus-pbrand"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T21] Modernize Deprecated UI Framework Surfaces (`PreferenceFragmentCompat`, `RecyclerView`, `ViewPager2`, `Snackbar`)
@@ -56,6 +56,6 @@ status: "TODO"
    - `./scripts/verify_release_contracts.sh CleanCore fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] Zero deprecated `PreferenceActivity`, `ListActivity`, `TabHost`, `ProgressDialog`, `:SuperToasts` dependencies, or obsolete `drawable-ldpi`/`values-v11`/`values-v14`/`<supports-screens>`/`installLocation` remnants remain (module count drops from 9 -> 8 modules; update `docs/ARCHITECTURE.md` & `AGENTS.md`).
-- [ ] All activity lifecycle & rotation tests, lint, and binary contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T21-modernize-deprecated-ui-components.md` and `docs/tasks/README.md`.
+- [x] Zero deprecated `PreferenceActivity`, `ListActivity`, `TabHost`, `ProgressDialog`, `:SuperToasts` dependencies, or obsolete `drawable-ldpi`/`values-v11`/`values-v14`/`<supports-screens>`/`installLocation` remnants remain (module count drops from 9 -> 8 modules; update `docs/ARCHITECTURE.md` & `AGENTS.md`).
+- [x] All activity lifecycle & rotation tests, lint, and binary contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T21-modernize-deprecated-ui-components.md` and `docs/tasks/README.md`.

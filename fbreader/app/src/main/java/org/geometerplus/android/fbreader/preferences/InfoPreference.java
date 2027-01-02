@@ -20,11 +20,14 @@
 package org.geometerplus.android.fbreader.preferences;
 
 import android.content.Context;
-import android.preference.Preference;
+
+import androidx.preference.Preference;
 
 class InfoPreference extends Preference {
 	InfoPreference(Context context, String title, String value) {
 		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
 		setTitle(title);
 		setSummary(value);
 		setEnabled(false);

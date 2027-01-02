@@ -306,8 +306,6 @@
 		<node name="day" value="Eguna"/>
 		<node name="night" value="Gaua"/>
 		<node name="dayNight" value="Eguna/Gaua"/>
-		<node name="yotaSwitchToBackScreen" value="Aldatu atzeko pantailara"/>
-		<node name="yotaSwitchToFrontScreen" value="Aldatu aurreko pantailara"/>
 		<node name="networkLibrary" value="Sareko liburutegia"/>
 		<node name="navigate" value="Nabigatu">
 			<node name="toc" value="Aurkibidea"/>
@@ -421,10 +419,6 @@
 			<node name="fullscreenMode" value="Pantaila osoa">
 				<node name="summaryOn" value="Ezkutatu nabigazio-aukerak"/>
 				<node name="summaryOff" value="Erakutsi nabigazio-aukerak"/>
-			</node>
-			<node name="disableButtonLights" value="Ezgaitu botoien argia irakurtzerakoan">
-				<node name="summaryOn" value="Ezgaitu botoien argiak (gailu gehienetan)"/>
-				<node name="summaryOff" value="Ez saiatu botoien argiak ezgaitzen"/>
 			</node>
 			<node name="twoColumnView" value="Zutabe biko bista">
 				<node name="summaryOn" value="Testua zutabe bitan aurkeztu gailua horizontalean eusterakoan"/>
@@ -895,14 +889,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-ink pantaila">
-			<node name="summary" value="E-ink pantailentzako aukera bereziak"/>
-			<node name="enableFastRefresh" value="Berritze azkarra">
-				<node name="summaryOn" value="Erabili pantailaren berritze azkarra (azkarra baina ez oso garbia)"/>
-				<node name="summaryOff" value="Erabili pantailaren berritze osoa (garbia baina motela)"/>
-			</node>
-			<node name="interval" value="Berritze osoen arteko berritze azkarren kopurua"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1193,10 +1179,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Enkriptatutako atala"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Eman buelta gailuari liburua irakurtzeko. Testua berriro pantailaratzeko sakatu beheko botoia."/>
-		<node name="frontScreenButton" value="Aldatu pantaila honetara"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Adib.: 20px, 10pt, 0.8em, 1ex, 120%"/>

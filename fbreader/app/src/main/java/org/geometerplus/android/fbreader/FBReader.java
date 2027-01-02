@@ -23,7 +23,6 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.*;
 
-import android.annotation.TargetApi;
 import android.app.SearchManager;
 import android.content.*;
 import android.net.Uri;
@@ -59,13 +58,10 @@ import org.geometerplus.fbreader.fbreader.options.CancelMenuHelper;
 import org.geometerplus.fbreader.fbreader.options.ColorProfile;
 import org.geometerplus.fbreader.formats.ExternalFormatPlugin;
 import org.geometerplus.fbreader.formats.PluginCollection;
-import org.geometerplus.fbreader.tips.TipsManager;
 
 import org.geometerplus.android.fbreader.api.*;
-import org.geometerplus.android.fbreader.dict.DictionaryUtil;
 import org.geometerplus.android.fbreader.formatPlugin.PluginUtil;
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
-import org.geometerplus.android.fbreader.tips.TipsActivity;
 
 import org.geometerplus.android.util.*;
 import org.geometerplus.zlibrary.ui.android.view.ZLAndroidWidget;
@@ -117,8 +113,6 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 			}
 		}
 	};
-
-	private final FBReaderApp.Notifier myNotifier = new AppNotifier(this);
 
 	static final String PLUGIN_ACTION_PREFIX = "___";
 	private final List<PluginApi.ActionInfo> myPluginActions =
@@ -177,7 +171,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		}
 		Config.Instance().runOnConnect(new Runnable() {
 			public void run() {
-				myFBReaderApp.openBook(myBook, bookmark, action, myNotifier);
+				myFBReaderApp.openBook(myBook, bookmark, action);
 				AndroidFontUtil.clearFontCache();
 			}
 		});
@@ -201,7 +195,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 				NotificationUtil.drop(FBReader.this, book);
 				Config.Instance().runOnConnect(new Runnable() {
 					public void run() {
-						myFBReaderApp.openBook(book, bookmark, action, myNotifier);
+						myFBReaderApp.openBook(book, bookmark, action);
 						AndroidFontUtil.clearFontCache();
 					}
 				});
@@ -240,10 +234,6 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 			public void run() {
 				runOnUiThread(new Runnable() {
 					public void run() {
-						if (BrandConfig.enableTips()) {
-							new TipRunner().start();
-						}
-						DictionaryUtil.init(FBReader.this, null);
 						final Intent intent = getIntent();
 						if (intent != null && FBReaderIntents.Action.PLUGIN.equals(intent.getAction())) {
 							new RunPluginAction(FBReader.this, myFBReaderApp, intent.getData()).run();
@@ -338,9 +328,6 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		myFBReaderApp.addAction(ActionCode.SHOW_BOOK_INFO, new ShowBookInfoAction(this, myFBReaderApp));
 		myFBReaderApp.addAction(ActionCode.SHOW_TOC, new ShowTOCAction(this, myFBReaderApp));
 		myFBReaderApp.addAction(ActionCode.SHOW_BOOKMARKS, new ShowBookmarksAction(this, myFBReaderApp));
-		if (BrandConfig.enableNetworkLibrary()) {
-			myFBReaderApp.addAction(ActionCode.SHOW_NETWORK_LIBRARY, new ShowNetworkLibraryAction(this, myFBReaderApp));
-		}
 
 		myFBReaderApp.addAction(ActionCode.SHOW_MENU, new ShowMenuAction(this, myFBReaderApp));
 		myFBReaderApp.addAction(ActionCode.SHOW_NAVIGATION, new ShowNavigationAction(this, myFBReaderApp));
@@ -369,9 +356,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		myFBReaderApp.addAction(ActionCode.SELECTION_TRANSLATE, new SelectionTranslateAction(this, myFBReaderApp));
 		myFBReaderApp.addAction(ActionCode.SELECTION_BOOKMARK, new SelectionBookmarkAction(this, myFBReaderApp));
 
-		myFBReaderApp.addAction(ActionCode.DISPLAY_BOOK_POPUP, new DisplayBookPopupAction(this, myFBReaderApp));
 		myFBReaderApp.addAction(ActionCode.PROCESS_HYPERLINK, new ProcessHyperlinkAction(this, myFBReaderApp));
-		myFBReaderApp.addAction(ActionCode.OPEN_VIDEO, new OpenVideoAction(this, myFBReaderApp));
 		myFBReaderApp.addAction(ActionCode.HIDE_TOAST, new HideToastAction(this, myFBReaderApp));
 
 		myFBReaderApp.addAction(ActionCode.SHOW_CANCEL_MENU, new ShowCancelMenuAction(this, myFBReaderApp));
@@ -406,7 +391,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 				myOpenBookIntent = null;
 				getCollection().bindToService(this, new Runnable() {
 					public void run() {
-						myFBReaderApp.openBook(null, null, null, myNotifier);
+						myFBReaderApp.openBook(null, null, null);
 					}
 				});
 			}
@@ -530,7 +515,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		    // this is the action sent by the local search (and it includes the book id)
 			final BookCollectionShadow collection = getCollection();
 			Book book = collection.getBookById(Long.parseLong(data.getFragment()));
-			myFBReaderApp.openBook(book, null, null, null);
+			myFBReaderApp.openBook(book, null, null);
 		} else if (FBReaderIntents.Action.PLUGIN.equals(action)) {
 			new RunPluginAction(this, myFBReaderApp, data).run();
 		} else if (Intent.ACTION_SEARCH.equals(action)) {
@@ -571,7 +556,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 					if (collection.sameBook(b, book)) {
 						b = collection.getRecentBook(1);
 					}
-					myFBReaderApp.openBook(b, null, null, myNotifier);
+					myFBReaderApp.openBook(b, null, null);
 				}
 			});
 		} else {
@@ -653,33 +638,6 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 		);
 	}
 
-	private class TipRunner extends Thread {
-		TipRunner() {
-			setPriority(MIN_PRIORITY);
-		}
-
-		public void run() {
-			final TipsManager manager = new TipsManager(Paths.systemInfo(FBReader.this));
-			switch (manager.requiredAction()) {
-				case Initialize:
-					startActivity(new Intent(
-						TipsActivity.INITIALIZE_ACTION, null, FBReader.this, TipsActivity.class
-					));
-					break;
-				case Show:
-					startActivity(new Intent(
-						TipsActivity.SHOW_TIP_ACTION, null, FBReader.this, TipsActivity.class
-					));
-					break;
-				case Download:
-					manager.startDownloading();
-					break;
-				case None:
-					break;
-			}
-		}
-	}
-
 	@Override
 	protected void onResume() {
 		super.onResume();
@@ -693,9 +651,6 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 					getViewWidget().setScreenBrightness(brightnessLevel);
 				} else {
 					setScreenBrightnessAuto();
-				}
-				if (getZLibrary().DisableButtonLightsOption.getValue()) {
-					setButtonLight(false);
 				}
 
 				getCollection().bindToService(FBReader.this, new Runnable() {
@@ -750,22 +705,10 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 					);
 				}
 			});
-		} else if (myFBReaderApp.getCurrentServerBook(null) != null) {
-			getCollection().bindToService(this, new Runnable() {
-				public void run() {
-					myFBReaderApp.useSyncInfo(true, myNotifier);
-				}
-			});
 		} else if (myFBReaderApp.Model == null && myFBReaderApp.ExternalBook != null) {
 			getCollection().bindToService(this, new Runnable() {
 				public void run() {
-					myFBReaderApp.openBook(myFBReaderApp.ExternalBook, null, null, myNotifier);
-				}
-			});
-		} else {
-			getCollection().bindToService(this, new Runnable() {
-				public void run() {
-					myFBReaderApp.useSyncInfo(true, myNotifier);
+					myFBReaderApp.openBook(myFBReaderApp.ExternalBook, null, null);
 				}
 			});
 		}
@@ -787,9 +730,6 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 
 		myFBReaderApp.stopTimer();
 		switchWakeLock(false);
-		if (getZLibrary().DisableButtonLightsOption.getValue()) {
-			setButtonLight(true);
-		}
 		myFBReaderApp.onWindowClosing();
 
 		super.onPause();
@@ -823,8 +763,8 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 	public boolean onSearchRequested() {
 		final FBReaderApp.PopupPanel popup = myFBReaderApp.getActivePopup();
 		myFBReaderApp.hideActivePopup();
-		if (DeviceType.Instance().hasStandardSearchDialog()) {
-			final SearchManager manager = (SearchManager)getSystemService(SEARCH_SERVICE);
+		final SearchManager manager = (SearchManager)getSystemService(SEARCH_SERVICE);
+		if (manager != null) {
 			manager.setOnCancelListener(new SearchManager.OnCancelListener() {
 				public void onCancel() {
 					if (popup != null) {
@@ -833,19 +773,8 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 					manager.setOnCancelListener(null);
 				}
 			});
-			startSearch(myFBReaderApp.MiscOptions.TextSearchPattern.getValue(), true, null, false);
-		} else {
-			SearchDialogUtil.showDialog(
-				this, FBReader.class, myFBReaderApp.MiscOptions.TextSearchPattern.getValue(), new DialogInterface.OnCancelListener() {
-					@Override
-					public void onCancel(DialogInterface di) {
-						if (popup != null) {
-							myFBReaderApp.showPopup(popup.getId());
-						}
-					}
-				}
-			);
 		}
+		startSearch(myFBReaderApp.MiscOptions.TextSearchPattern.getValue(), true, null, false);
 		return true;
 	}
 
@@ -1008,7 +937,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 			public void run() {
 				final Book recent = collection.getRecentBook(0);
 				if (recent != null && !collection.sameBook(recent, book)) {
-					myFBReaderApp.openBook(recent, null, null, null);
+					myFBReaderApp.openBook(recent, null, null);
 				} else {
 					myFBReaderApp.openHelpBook();
 				}
@@ -1017,7 +946,7 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 	}
 
 	private void setStatusBarVisible(boolean visible) {
-		if (DeviceType.Instance() != DeviceType.KINDLE_FIRE_1ST_GENERATION && !myShowStatusBarFlag) {
+		if (!myShowStatusBarFlag) {
 			WindowInsetsUtil.configureSystemBars(getWindow(), !visible);
 		}
 	}
@@ -1140,19 +1069,6 @@ public final class FBReader extends FBReaderMainActivity implements ZLApplicatio
 	@Override
 	public boolean onKeyUp(int keyCode, KeyEvent event) {
 		return (myMainView != null && myMainView.onKeyUp(keyCode, event)) || super.onKeyUp(keyCode, event);
-	}
-
-	private void setButtonLight(boolean enabled) {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.FROYO) {
-			setButtonLightInternal(enabled);
-		}
-	}
-
-	@TargetApi(Build.VERSION_CODES.FROYO)
-	private void setButtonLightInternal(boolean enabled) {
-		final WindowManager.LayoutParams attrs = getWindow().getAttributes();
-		attrs.buttonBrightness = enabled ? -1.0f : 0.0f;
-		getWindow().setAttributes(attrs);
 	}
 
 	private boolean myKeepScreenOn;

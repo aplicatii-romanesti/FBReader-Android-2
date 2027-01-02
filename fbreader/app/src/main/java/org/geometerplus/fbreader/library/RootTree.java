@@ -21,8 +21,7 @@ package org.geometerplus.fbreader.library;
 
 import java.util.List;
 
-import org.fbreader.common.options.SyncOptions;
-
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.book.IBookCollection;
 import org.geometerplus.fbreader.formats.PluginCollection;
 import org.geometerplus.fbreader.tree.FBTree;
@@ -31,17 +30,20 @@ public class RootTree extends LibraryTree {
 	public RootTree(IBookCollection collection, PluginCollection pluginCollection) {
 		super(collection, pluginCollection);
 
-		//new ExternalViewTree(this);
+		// FBReader-Android-2: Place FileFirstLevelTree at index 0 when configured via BrandConfig (T22 / F-UX-01)
+		final boolean fileTreeFirst = BrandConfig.libraryFileTreeFirst();
+		if (fileTreeFirst) {
+			new FileFirstLevelTree(this);
+		}
 		new FavoritesTree(this);
 		new RecentBooksTree(this);
 		new AuthorListTree(this);
 		new TitleListTree(this);
 		new SeriesListTree(this);
 		new TagListTree(this);
-		if (new SyncOptions().Enabled.getValue()) {
-			new SyncTree(this);
+		if (!fileTreeFirst) {
+			new FileFirstLevelTree(this);
 		}
-		new FileFirstLevelTree(this);
 	}
 
 	public LibraryTree getLibraryTree(LibraryTree.Key key) {

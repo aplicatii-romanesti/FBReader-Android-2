@@ -313,8 +313,6 @@
 		<node name="day" value="Ցերեկային ռեժիմ"/>
 		<node name="night" value="Գիշերային ռեժիմ"/>
 		<node name="dayNight" value="Ցերեկ/Գիշեր"/>
-		<node name="yotaSwitchToBackScreen" value="Կարդալ դարձէկրանին"/>
-		<node name="yotaSwitchToFrontScreen" value="Կարդալ դիմէկրանին"/>
 		<node name="networkLibrary" value="Ցանցային գրադարան"/>
 		<node name="navigate" value="Ընտրել էջը">
 			<node name="toc" value="Բովանդակություն"/>
@@ -428,10 +426,6 @@
 			<node name="fullscreenMode" value="Ամբողջ էկրանով">
 				<node name="summaryOn" value="Թաքցնել նավարկման ստեղնը"/>
 				<node name="summaryOff" value="Ցուցադրել նավարկման ստեղնը"/>
-			</node>
-			<node name="disableButtonLights" value="Անջատել ստեղների ետնալույսը ընթերցելիս">
-				<node name="summaryOn" value="Անջատել ետնալույսը (ոչ բոլոր սարքերն են աջակցում)"/>
-				<node name="summaryOff" value="Թողնել ետնալույսը"/>
 			</node>
 			<node name="twoColumnView" value="Երկսյունակ գրվածք">
 				<node name="summaryOn" value="Երկսյունակ գրվածք՝ երբ էկրանը հորիզոնական է"/>
@@ -902,14 +896,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-ink էկրան">
-			<node name="summary" value="E-ink էկրանների կարգավորումներ"/>
-			<node name="enableFastRefresh" value="Էկրանի արագ վերաբեռնում">
-				<node name="summaryOn" value="Էկրանի արագ (մասնակի) վերաբեռնում"/>
-				<node name="summaryOff" value="Էկրանի դանդաղ (ամբողջական) վերաբեռնում"/>
-			</node>
-			<node name="interval" value="Էկրանի ամբողջական վերաբեռնում՝ ըստ թերթվող էջերի քանակի"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1200,10 +1186,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Այս բաժինն այլագրված է"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Գիրքը տեսնելու համար շրջեք սարքը։ Եթե ուզում եք կարդալ այս էկրանին, սեղմեք T ստեղնը։"/>
-		<node name="frontScreenButton" value="Կարդալ այս էկրանին"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Օր.՝ 20px, 10pt, 0.8em, 1ex, 120%"/>

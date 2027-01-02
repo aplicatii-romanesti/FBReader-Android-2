@@ -356,12 +356,6 @@ public class LibraryService extends Service {
 		}
 
 		@Override
-		public String getCoverUrl(String path) {
-			// FBReader-Android-2: DataService is disabled in manifest; avoid binding ghost service (T06)
-			return null;
-		}
-
-		@Override
 		public String getDescription(String book) {
 			return BookUtil.getAnnotation(SerializerUtil.deserializeBook(book, myCollection), myCollection.PluginCollection);
 		}
@@ -640,11 +634,6 @@ public class LibraryService extends Service {
 		@Override
 		public void markHyperlinkAsVisitedDirect(Book book, String linkId) {
 			myCollection.markHyperlinkAsVisited(toDbBook(book), linkId);
-		}
-
-		@Override
-		public String getCoverUrlDirect(String path) {
-			return getCoverUrl(path);
 		}
 
 		@Override

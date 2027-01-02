@@ -115,25 +115,25 @@
   },
   "T20": {
     "number": 25,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T20] Prune Dead Subsystems (HTTPD, Legacy Network/Sync, DragSort, FileChooser), Vendored JARs & SDK < 36 Shims",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/25"
   },
   "T21": {
     "number": 26,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T21] Modernize Deprecated UI Framework Surfaces (PreferenceFragmentCompat, RecyclerView, ViewPager2, Snackbar)",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/26"
   },
   "T22": {
     "number": 27,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T22] Deliver Pending Reader & Library UX Enhancements (RootTree Folder Top, Direct Book Tap, System Dark Mode & Theme Colors)",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/27"
   },
   "T23": {
     "number": 34,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[T23] Remove Legacy Hardware Support (DeviceType, Nook, YotaPhone, Trackball, Button Lights, Telephony & Ant Remnants)",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/34"
   },
@@ -193,7 +193,7 @@
   },
   "EPIC-5": {
     "number": 33,
-    "state": "OPEN",
+    "state": "CLOSED",
     "title": "[EPIC-5] Dead-Code & JAR Pruning, AndroidX UI Refresh & Reader/Library UX Backlog",
     "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/33"
   },

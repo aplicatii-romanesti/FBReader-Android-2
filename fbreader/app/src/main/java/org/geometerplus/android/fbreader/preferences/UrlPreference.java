@@ -22,7 +22,8 @@ package org.geometerplus.android.fbreader.preferences;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.preference.Preference;
+
+import androidx.preference.Preference;
 
 import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
@@ -32,6 +33,8 @@ class UrlPreference extends Preference implements Preference.OnPreferenceClickLi
 
 	UrlPreference(Context context, ZLResource resource, String resourceKey) {
 		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
 		resource = resource.getResource(resourceKey);
 		String configuredUrl = resource.getResource("url").getValue();
 		if ("site".equals(resourceKey) && !BrandConfig.aboutWebsiteUrl().isEmpty()) {

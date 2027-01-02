@@ -21,60 +21,70 @@ package org.geometerplus.android.fbreader.preferences;
 
 import android.content.Context;
 import android.content.DialogInterface;
-import android.graphics.*;
-import android.graphics.drawable.*;
-import android.preference.DialogPreference;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.SeekBar;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.preference.Preference;
+
 import org.geometerplus.zlibrary.core.options.ZLIntegerRangeOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
-
 import org.geometerplus.zlibrary.ui.android.R;
 
-class AnimationSpeedPreference extends DialogPreference {
+class AnimationSpeedPreference extends Preference {
 	private final ZLIntegerRangeOption myOption;
 	private final ZLResource myResource;
-
-	private SeekBar mySlider;
+	private final String myTitle;
 
 	AnimationSpeedPreference(Context context, ZLResource resource, String resourceKey, ZLIntegerRangeOption option) {
-		super(context, null);
+		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
 		myOption = option;
 		myResource = resource.getResource(resourceKey);
-		final String title = myResource.getValue();
-		setTitle(title);
-		setDialogTitle(title);
-		setDialogLayoutResource(R.layout.animation_speed_dialog);
+		myTitle = myResource.getValue();
+		setTitle(myTitle);
+	}
+
+	@Override
+	protected void onClick() {
+		final View view = LayoutInflater.from(getContext()).inflate(R.layout.animation_speed_dialog, null);
+		final SeekBar slider = (SeekBar)view.findViewById(R.id.animation_speed_slider);
+		slider.setMax(myOption.MaxValue - myOption.MinValue);
+		slider.setProgress(myOption.getValue() - myOption.MinValue);
+		slider.setProgressDrawable(new SeekBarDrawable(slider));
 
 		final ZLResource buttonResource = ZLResource.resource("dialog").getResource("button");
-		setPositiveButtonText(buttonResource.getResource("ok").getValue());
-		setNegativeButtonText(buttonResource.getResource("cancel").getValue());
-	}
-
-	@Override
-	protected void onBindDialogView(View view) {
-		mySlider = (SeekBar)view.findViewById(R.id.animation_speed_slider);
-		mySlider.setMax(myOption.MaxValue - myOption.MinValue);
-		mySlider.setProgress(myOption.getValue() - myOption.MinValue);
-		mySlider.setProgressDrawable(new SeekBarDrawable());
-
-		super.onBindDialogView(view);
-	}
-
-	@Override
-	public void onClick(DialogInterface dialog, int which) {
-		if (which == DialogInterface.BUTTON_POSITIVE) {
-			myOption.setValue(myOption.MinValue + mySlider.getProgress());
-		}
+		new AlertDialog.Builder(getContext())
+			.setTitle(myTitle)
+			.setView(view)
+			.setPositiveButton(buttonResource.getResource("ok").getValue(), new DialogInterface.OnClickListener() {
+				@Override
+				public void onClick(DialogInterface dialog, int which) {
+					myOption.setValue(myOption.MinValue + slider.getProgress());
+				}
+			})
+			.setNegativeButton(buttonResource.getResource("cancel").getValue(), null)
+			.show();
 	}
 
 	private class SeekBarDrawable extends Drawable {
+		private final SeekBar mySlider;
 		private final Drawable myBase;
 		private final Paint myPaint;
 		private final Paint myOutlinePaint;
 
-		public SeekBarDrawable() {
+		SeekBarDrawable(SeekBar slider) {
+			mySlider = slider;
 			myBase = mySlider.getProgressDrawable();
 
 			myPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -120,13 +130,12 @@ class AnimationSpeedPreference extends DialogPreference {
 
 			final Rect textBounds = new Rect();
 			myPaint.getTextBounds("a", 0, 1, textBounds);
-			final float y = bounds.height() / 2 + textBounds.height();
+			final float y = bounds.height() / 2f + textBounds.height();
 
 			final int progress = mySlider.getProgress();
 			final int max = mySlider.getMax();
 			if (progress >= max / 3) {
 				final String text = myResource.getResource("slow").getValue();
-				//final float textWidth = myOutlinePaint.measureText(text);
 				final float x = 6;
 				canvas.drawText(text, x, y, myOutlinePaint);
 				canvas.drawText(text, x, y, myPaint);

@@ -45,7 +45,7 @@
 				android:layout_alignParentTop="true"
 				android:singleLine="false"
 				android:textAppearance="?android:attr/textAppearanceMedium"
-				android:textColor="#FFFFFF"
+				android:textColor="?android:attr/textColorPrimary"
 				android:ellipsize="marquee"
 				android:marqueeRepeatLimit="marquee_forever"
 			/>

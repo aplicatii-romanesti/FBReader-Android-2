@@ -20,35 +20,43 @@
 package org.geometerplus.android.fbreader.preferences;
 
 import android.content.Context;
-import android.preference.ListPreference;
 
-import org.geometerplus.zlibrary.core.resources.ZLResource;
+import androidx.preference.ListPreference;
+import androidx.preference.Preference;
+
 import org.geometerplus.zlibrary.core.options.ZLIntegerRangeOption;
+import org.geometerplus.zlibrary.core.resources.ZLResource;
 
 class ZLIntegerRangePreference extends ListPreference {
 	private final ZLIntegerRangeOption myOption;
 
 	ZLIntegerRangePreference(Context context, ZLResource resource, ZLIntegerRangeOption option) {
 		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
 		myOption = option;
 		setTitle(resource.getValue());
-		String[] entries = new String[option.MaxValue - option.MinValue + 1];
+		setDialogTitle(resource.getValue());
+		final String[] entries = new String[option.MaxValue - option.MinValue + 1];
 		for (int i = 0; i < entries.length; ++i) {
-			entries[i] = ((Integer)(i + option.MinValue)).toString();
+			entries[i] = Integer.toString(i + option.MinValue);
 		}
 		setEntries(entries);
 		setEntryValues(entries);
 		setValueIndex(option.getValue() - option.MinValue);
 		setSummary(getValue());
-	}
 
-	@Override
-	protected void onDialogClosed(boolean result) {
-		super.onDialogClosed(result);
-		if (result) {
-			final String value = getValue();
-			setSummary(value);
-			myOption.setValue(myOption.MinValue + findIndexOfValue(value));
-		}
+		setOnPreferenceChangeListener(new OnPreferenceChangeListener() {
+			@Override
+			public boolean onPreferenceChange(Preference preference, Object newValue) {
+				final String value = newValue != null ? newValue.toString() : null;
+				if (value != null) {
+					setValue(value);
+					setSummary(value);
+					myOption.setValue(myOption.MinValue + findIndexOfValue(value));
+				}
+				return false;
+			}
+		});
 	}
 }

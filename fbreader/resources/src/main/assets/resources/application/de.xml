@@ -311,8 +311,6 @@
 		<node name="day" value="Tag Modus"/>
 		<node name="night" value="Nacht Modus"/>
 		<node name="dayNight" value="Tag/Nacht"/>
-		<node name="yotaSwitchToBackScreen" value="Auf den Rückseitenbildschirm umschalten"/>
-		<node name="yotaSwitchToFrontScreen" value="Auf den Frontseitenbildschirm umschalten"/>
 		<node name="networkLibrary" value="Netzwerk-Bibliothek"/>
 		<node name="navigate" value="Seite auswählen">
 			<node name="toc" value="Inhaltsverzeichnis zeigen"/>
@@ -426,10 +424,6 @@
 			<node name="fullscreenMode" value="Vollbildmodus">
 				<node name="summaryOn" value="Navigationsleiste verstecken"/>
 				<node name="summaryOff" value="Navigationsleiste anzeigen"/>
-			</node>
-			<node name="disableButtonLights" value="Beleuchtung der Hardware-Tasten">
-				<node name="summaryOn" value="Tastenbeleuchtung abschalten (Funktioniert auf einigen Geräten nicht)"/>
-				<node name="summaryOff" value="Tastenbeleuchtung nicht abschalten"/>
 			</node>
 			<node name="twoColumnView" value="Zwei Spalten Ansicht">
 				<node name="summaryOn" value="Zeige Text in zwei Spalten wenn das Gerät horizontal gehalten wird"/>
@@ -900,14 +894,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-ink Bildschirm">
-			<node name="summary" value="Spezielle Einstellungen für E-ink Bildschirme"/>
-			<node name="enableFastRefresh" value="Seitenaufbau">
-				<node name="summaryOn" value="Schnelle (aber unsaubere) Aktualisierung verwenden"/>
-				<node name="summaryOff" value="Kompletter (sauberer, aber langsamer) Seitenaufbau verwenden"/>
-			</node>
-			<node name="interval" value="Anzahl der schnellen Aktualisierungen bis zu einem komplette neuen Seitenaufbau"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1198,10 +1184,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Verschlüsselter Bereich"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Bitte das Gerät wenden um das Buch zu lesen. Um auf diesen Bildschirm zurückzukehren, die untere Schaltfläche betätigen."/>
-		<node name="frontScreenButton" value="Auf diesen Bildschirm wechseln"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="z.B.: 20px, 10pt, 0.8em, 1ex, 120%"/>

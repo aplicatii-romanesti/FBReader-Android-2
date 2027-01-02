@@ -307,8 +307,6 @@
 		<node name="day" value="Dia"/>
 		<node name="night" value="Noite"/>
 		<node name="dayNight" value="Dia/Noite"/>
-		<node name="yotaSwitchToBackScreen" value="Enviar para trás"/>
-		<node name="yotaSwitchToFrontScreen" value="Enviar para a frente"/>
 		<node name="networkLibrary" value="Rede de bibliotecas"/>
 		<node name="navigate" value="Navegar">
 			<node name="toc" value="Índice do conteúdo"/>
@@ -422,10 +420,6 @@
 			<node name="fullscreenMode" value="Modo ecrã inteiro">
 				<node name="summaryOn" value="Esconder controlos de navegação"/>
 				<node name="summaryOff" value="Mostrar controlos de navegação"/>
-			</node>
-			<node name="disableButtonLights" value="Desativar luzes das teclas durante a leitura">
-				<node name="summaryOn" value="Desativar luzes das teclas (não funciona em alguns dispositivos)"/>
-				<node name="summaryOff" value="Não tente desabilitar as luzes das teclas"/>
 			</node>
 			<node name="twoColumnView" value="Vista de duas colunas">
 				<node name="summaryOn" value="Apresentar texto em duas colunas quando o dispositivo está na horizontal"/>
@@ -896,14 +890,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="Ecrãs de tinta digital">
-			<node name="summary" value="Especificar opções para os ecrãs de tinta digital"/>
-			<node name="enableFastRefresh" value="Modo de refrescamento rápido">
-				<node name="summaryOn" value="Usar refrescamento rápido de ecrã (não é muito limpo)"/>
-				<node name="summaryOff" value="Usar refrescamento completo de ecrã (limpo mas lenta)"/>
-			</node>
-			<node name="interval" value="Número de refrescamentos rápidos entre as atualizações completas"/>
-		</node>
 		<node name="lockedOption" value="Instalar edição Premium para ativar esta opção"/>
 	</node>
 	<node name="dialog">
@@ -1194,10 +1180,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Secção encriptada"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Rode o dispositivo para ler o seu livro. Para regressar a este ecrã, pressione o botão abaixo."/>
-		<node name="frontScreenButton" value="Mudar para este ecrã"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Exemplo: 20px, 10pt, 0.8em, 1ex, 120%"/>

@@ -45,7 +45,6 @@ import android.content.pm.PackageInfo;
 import android.content.res.AssetManager;
 
 import org.geometerplus.zlibrary.ui.android.R;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -102,12 +101,7 @@ public final class BundledBooksSyncManager {
 			final PackageInfo pinfo = context.getPackageManager().getPackageInfo(
 				context.getPackageName(), 0
 			);
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-				return (int)pinfo.getLongVersionCode();
-			}
-			@SuppressWarnings("deprecation")
-			final int legacyCode = pinfo.versionCode;
-			return legacyCode;
+			return (int)pinfo.getLongVersionCode();
 		} catch (Exception e) {
 			Log.e(TAG, "Failed to read package versionCode", e);
 			return 0;

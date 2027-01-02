@@ -296,8 +296,6 @@
 		<node name="day" value="กลางวัน"/>
 		<node name="night" value="กลางคืน"/>
 		<node name="dayNight" value="Day/Night" toBeTranslated="true"/>
-		<node name="yotaSwitchToBackScreen" value="Switch to back screen" toBeTranslated="true"/>
-		<node name="yotaSwitchToFrontScreen" value="Switch to front screen" toBeTranslated="true"/>
 		<node name="networkLibrary" value="คลังหนังสือบนระบบเครือข่าย"/>
 		<node name="navigate" value="ตัวนำทาง">
 			<node name="toc" value="สารบัญ"/>
@@ -411,10 +409,6 @@
 			<node name="fullscreenMode" value="Fullscreen mode" toBeTranslated="true">
 				<node name="summaryOn" value="Hide navigation controls" toBeTranslated="true"/>
 				<node name="summaryOff" value="Show navigation controls" toBeTranslated="true"/>
-			</node>
-			<node name="disableButtonLights" value="Disable button lights while reading" toBeTranslated="true">
-				<node name="summaryOn" value="Disable button lights (most devices)" toBeTranslated="true"/>
-				<node name="summaryOff" value="Don't disable button lights" toBeTranslated="true"/>
 			</node>
 			<node name="twoColumnView" value="Two column view" toBeTranslated="true">
 				<node name="summaryOn" value="Display text in two columns when viewed horizontally" toBeTranslated="true"/>
@@ -885,14 +879,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-ink screen" toBeTranslated="true">
-			<node name="summary" value="Specific options for e-ink screens" toBeTranslated="true"/>
-			<node name="enableFastRefresh" value="Fast refresh mode" toBeTranslated="true">
-				<node name="summaryOn" value="Use fast (but not very clean) screen update" toBeTranslated="true"/>
-				<node name="summaryOff" value="Use complete (clean, but slow) screen update" toBeTranslated="true"/>
-			</node>
-			<node name="interval" value="Number of fast updates between complete refreshes" toBeTranslated="true"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1183,10 +1169,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Encrypted section" toBeTranslated="true"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Turn the device over to read your book. To return text to this screen, press the button below." toBeTranslated="true"/>
-		<node name="frontScreenButton" value="Switch to this screen" toBeTranslated="true"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="E.g.: 20px, 10pt, 0.8em, 1ex, 120%" toBeTranslated="true"/>

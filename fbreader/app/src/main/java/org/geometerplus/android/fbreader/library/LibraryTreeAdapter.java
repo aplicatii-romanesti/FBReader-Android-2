@@ -20,21 +20,35 @@
 package org.geometerplus.android.fbreader.library;
 
 import android.text.Html;
-import android.view.*;
-import android.widget.*;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import org.fbreader.util.android.ViewUtil;
 
 import org.geometerplus.zlibrary.core.filesystem.ZLFile;
-
 import org.geometerplus.zlibrary.ui.android.R;
 
-import org.geometerplus.fbreader.library.*;
 import org.geometerplus.fbreader.book.Book;
+import org.geometerplus.fbreader.library.AuthorListTree;
+import org.geometerplus.fbreader.library.AuthorTree;
+import org.geometerplus.fbreader.library.ExternalViewTree;
+import org.geometerplus.fbreader.library.FavoritesTree;
+import org.geometerplus.fbreader.library.FileFirstLevelTree;
+import org.geometerplus.fbreader.library.FileTree;
+import org.geometerplus.fbreader.library.LibraryTree;
+import org.geometerplus.fbreader.library.RecentBooksTree;
+import org.geometerplus.fbreader.library.SearchResultsTree;
+import org.geometerplus.fbreader.library.TagListTree;
+import org.geometerplus.fbreader.library.TagTree;
+import org.geometerplus.fbreader.library.TitleListTree;
+import org.geometerplus.fbreader.tree.FBTree;
 
+import org.geometerplus.android.fbreader.covers.CoverManager;
 import org.geometerplus.android.fbreader.tree.TreeActivity;
 import org.geometerplus.android.fbreader.tree.TreeAdapter;
-import org.geometerplus.android.fbreader.covers.CoverManager;
 
 class LibraryTreeAdapter extends TreeAdapter {
 	private CoverManager myCoverManager;
@@ -43,53 +57,47 @@ class LibraryTreeAdapter extends TreeAdapter {
 		super(activity);
 	}
 
-	private View createView(View convertView, ViewGroup parent, LibraryTree tree) {
-		final View view = (convertView != null) ? convertView :
-			LayoutInflater.from(parent.getContext()).inflate(R.layout.library_tree_item, parent, false);
+	@Override
+	protected View createItemView(ViewGroup parent) {
+		return LayoutInflater.from(parent.getContext()).inflate(R.layout.library_tree_item, parent, false);
+	}
 
+	@Override
+	protected void bindItemView(View view, FBTree rawTree, int position) {
+		final LibraryTree tree = (LibraryTree)rawTree;
 		final boolean unread =
 			tree.getBook() != null && !tree.getBook().hasLabel(Book.READ_LABEL);
 
 		final TextView nameView = ViewUtil.findTextView(view, R.id.library_tree_item_name);
 		if (unread) {
-			nameView.setText(Html.fromHtml("<b>" + tree.getName()));
+			nameView.setText(Html.fromHtml("<b>" + tree.getName() + "</b>", Html.FROM_HTML_MODE_LEGACY));
 		} else {
 			nameView.setText(tree.getName());
 		}
 
 		final TextView summaryView = ViewUtil.findTextView(view, R.id.library_tree_item_childrenlist);
 		if (unread) {
-			summaryView.setText(Html.fromHtml("<b>" + tree.getSummary()));
+			summaryView.setText(Html.fromHtml("<b>" + tree.getSummary() + "</b>", Html.FROM_HTML_MODE_LEGACY));
 		} else {
 			summaryView.setText(tree.getSummary());
 		}
 
-		return view;
-	}
-
-	public View getView(int position, View convertView, final ViewGroup parent) {
-		final LibraryTree tree = (LibraryTree)getItem(position);
-		final View view = createView(convertView, parent, tree);
 		if (getActivity().isTreeSelected(tree)) {
-			view.setBackgroundColor(0xff555555);
+			view.setBackgroundColor(0x40555555);
 		} else {
 			view.setBackgroundColor(0);
 		}
 
 		if (myCoverManager == null) {
-			view.measure(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-			final int coverHeight = view.getMeasuredHeight();
-			final TreeActivity activity = getActivity();
+			final int coverHeight = Math.round(64 * view.getResources().getDisplayMetrics().density);
+			final TreeActivity<?> activity = getActivity();
 			myCoverManager = new CoverManager(activity, activity.ImageSynchronizer, coverHeight * 15 / 32, coverHeight);
-			view.requestLayout();
 		}
 
 		final ImageView coverView = ViewUtil.findImageView(view, R.id.library_tree_item_icon);
 		if (!myCoverManager.trySetCoverImage(coverView, tree)) {
 			coverView.setImageResource(getCoverResourceId(tree));
 		}
-
-		return view;
 	}
 
 	private int getCoverResourceId(LibraryTree tree) {
@@ -99,7 +107,7 @@ class LibraryTreeAdapter extends TreeAdapter {
 			return R.drawable.plugin_bookshelf;
 		} else if (tree instanceof FavoritesTree) {
 			return R.drawable.ic_list_library_favorites;
-		} else if (tree instanceof RecentBooksTree || tree instanceof SyncTree) {
+		} else if (tree instanceof RecentBooksTree) {
 			return R.drawable.ic_list_library_recent;
 		} else if (tree instanceof AuthorListTree) {
 			return R.drawable.ic_list_library_authors;

@@ -11,11 +11,5 @@
 			android:configChanges="orientation|keyboardHidden|screenSize"
 			android:exported="false"
 		/>
-		<activity
-			android:name="org.geometerplus.android.fbreader.dict.DictionaryNotInstalledActivity"
-			android:theme="@style/FBReader.Dialog"
-			android:configChanges="orientation|keyboardHidden|screenSize"
-			android:exported="false"
-		/>
 	</application>
 </manifest>

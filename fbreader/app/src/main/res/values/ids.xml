@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<item type="id" name="bookmarks_this_book" />
+	<item type="id" name="bookmarks_all_books" />
+	<item type="id" name="bookmarks_search_results" />
+	<item type="id" name="edit_bookmark_content_text" />
+	<item type="id" name="edit_bookmark_text" />
+	<item type="id" name="edit_bookmark_save_text_button" />
+	<item type="id" name="edit_bookmark_content_style" />
+	<item type="id" name="edit_bookmark_content_delete" />
+	<item type="id" name="edit_bookmark_delete_button" />
+</resources>

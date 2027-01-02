@@ -296,8 +296,6 @@
 		<node name="day" value="白底黑字"/>
 		<node name="night" value="黑底白字"/>
 		<node name="dayNight" value="白天/夜间"/>
-		<node name="yotaSwitchToBackScreen" value="切换到下一屏幕"/>
-		<node name="yotaSwitchToFrontScreen" value="切换到上一屏幕"/>
 		<node name="networkLibrary" value="在线书库"/>
 		<node name="navigate" value="快速翻看">
 			<node name="toc" value="内容目录"/>
@@ -411,10 +409,6 @@
 			<node name="fullscreenMode" value="全屏模式">
 				<node name="summaryOn" value="隐藏导航控制"/>
 				<node name="summaryOff" value="显示导航控制"/>
-			</node>
-			<node name="disableButtonLights" value="阅读时禁用系统按键发亮">
-				<node name="summaryOn" value="禁用设备系统按键发亮 (对某些设备无效)"/>
-				<node name="summaryOff" value="不要尝试禁用系统按键发亮"/>
 			</node>
 			<node name="twoColumnView" value="双列试图">
 				<node name="summaryOn" value="水平方向手持设备时使用双列显示文字"/>
@@ -885,14 +879,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="电子墨水屏">
-			<node name="summary" value="电子墨水屏的具体选项"/>
-			<node name="enableFastRefresh" value="快速刷新模式">
-				<node name="summaryOn" value="使用快速 (但不很干净) 屏幕更新"/>
-				<node name="summaryOff" value="使用完全 (干净, 但慢) 屏幕更新"/>
-			</node>
-			<node name="interval" value="完全刷新中间快速更新的次数"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1183,10 +1169,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="加密部分"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Turn the device over to read your book. To return text to this screen, press the button below." toBeTranslated="true"/>
-		<node name="frontScreenButton" value="切换到该屏幕"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="如: 20px, 10pt, 0.8em, 1ex, 120%"/>

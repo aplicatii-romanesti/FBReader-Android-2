@@ -296,8 +296,6 @@
 		<node name="day" value="Dzień"/>
 		<node name="night" value="Noc"/>
 		<node name="dayNight" value="Dzień/Noc"/>
-		<node name="yotaSwitchToBackScreen" value="Przełącz na ekran tylny"/>
-		<node name="yotaSwitchToFrontScreen" value="Przełącz na ekran przedni"/>
 		<node name="networkLibrary" value="Biblioteka sieciowa"/>
 		<node name="navigate" value="Nawigacja">
 			<node name="toc" value="Spis treści"/>
@@ -411,10 +409,6 @@
 			<node name="fullscreenMode" value="Pełny ekran">
 				<node name="summaryOn" value="Ukrywa przyciski nawigacji"/>
 				<node name="summaryOff" value="Wyświetla przyciski nawigacji"/>
-			</node>
-			<node name="disableButtonLights" value="Wyłącz podświetlenie przycisków podczas czytania">
-				<node name="summaryOn" value="Nie podświetla przycisków (nie wszystkie urządzenia są wspierane)"/>
-				<node name="summaryOff" value="Podświetlenie przycisków jest aktywne"/>
 			</node>
 			<node name="twoColumnView" value="Widok dwukolumnowy">
 				<node name="summaryOn" value="Wyświetla tekst w dwóch kolumnach przy poziomej orientacji ekranu"/>
@@ -885,14 +879,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="Ekran E-ink">
-			<node name="summary" value="Ustawienia charakterystyczne dla ekranów e-ink"/>
-			<node name="enableFastRefresh" value="Tryb szybkiego odświeżania">
-				<node name="summaryOn" value="Używa szybkiego (ale nie czystego) odświeżania ekranu"/>
-				<node name="summaryOff" value="Używa całościowego (czysty, ale wolniejszy) odświeżania ekranu"/>
-			</node>
-			<node name="interval" value="Liczba szybkich odświeżań pomiędzy odświeżaniem całościowym"/>
-		</node>
 		<node name="lockedOption" value="Zainstaluj wersję Premium, aby odblokować tę opcję"/>
 	</node>
 	<node name="dialog">
@@ -1183,10 +1169,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Sekcja szyfrowania"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Obróć urządzenie na drugą stronę aby przeczytać książkę. Aby przywrócić tekst na ten ekran naciśnij przycisk poniżej."/>
-		<node name="frontScreenButton" value="Czytaj na tym ekranie"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Np.: 20px, 10pt, 0.8em, 1ex, 120%"/>

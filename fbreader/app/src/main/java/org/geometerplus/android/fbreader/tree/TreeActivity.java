@@ -19,27 +19,35 @@
 
 package org.geometerplus.android.fbreader.tree;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import org.fbreader.util.Pair;
 
-import android.app.ListActivity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.*;
+import android.view.KeyEvent;
+import android.view.View;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import org.geometerplus.android.util.OrientationUtil;
 import org.geometerplus.android.util.UIMessageUtil;
 import org.geometerplus.android.util.UIUtil;
+import org.geometerplus.android.util.WindowInsetsUtil;
 
 import org.geometerplus.fbreader.tree.FBTree;
 
 import org.geometerplus.android.fbreader.api.FBReaderIntents;
 import org.geometerplus.android.fbreader.util.AndroidImageSynchronizer;
-import org.geometerplus.android.util.OrientationUtil;
 
-public abstract class TreeActivity<T extends FBTree> extends ListActivity {
+public abstract class TreeActivity<T extends FBTree> extends AppCompatActivity {
 	private static final String OPEN_TREE_ACTION = FBReaderIntents.ACTION_PREFIX + ".OPEN_TREE";
 
 	public static final String TREE_KEY_KEY = "TreeKey";
@@ -47,6 +55,9 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 	public static final String HISTORY_KEY = "HistoryKey";
 
 	public final AndroidImageSynchronizer ImageSynchronizer = new AndroidImageSynchronizer(this);
+
+	private RecyclerView myRecyclerView;
+	private TreeAdapter myTreeAdapter;
 
 	private T myCurrentTree;
 	// we store the key separately because
@@ -69,9 +80,18 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 	@Override
 	protected void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
-		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this));
-		// FBReader-Android-2: Apply bottom nav-bar/IME and horizontal display-cutout insets on SDK 36+ (T08)
-		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), false, true);
+		Thread.setDefaultUncaughtExceptionHandler(
+			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
+		);
+
+		myRecyclerView = new RecyclerView(this);
+		myRecyclerView.setId(android.R.id.list);
+		myRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+		myRecyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+		setContentView(myRecyclerView);
+
+		// FBReader-Android-2: Apply bottom nav-bar/IME and horizontal display-cutout insets on SDK 36+ (T08, T21)
+		WindowInsetsUtil.applyListViewInsets(myRecyclerView, false, true);
 		updateBackInvokedCallbackState();
 	}
 
@@ -89,8 +109,32 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 		super.onDestroy();
 	}
 
+	public RecyclerView getRecyclerView() {
+		return myRecyclerView;
+	}
+
+	public void setTreeAdapter(TreeAdapter adapter) {
+		myTreeAdapter = adapter;
+		if (myRecyclerView != null) {
+			myRecyclerView.setAdapter(adapter);
+		}
+	}
+
 	public TreeAdapter getTreeAdapter() {
-		return (TreeAdapter)super.getListAdapter();
+		return myTreeAdapter;
+	}
+
+	protected void setSelection(int position) {
+		if (myRecyclerView != null && position >= 0) {
+			myRecyclerView.scrollToPosition(position);
+		}
+	}
+
+	protected void onTreeItemClick(View view, int position) {
+	}
+
+	protected boolean onTreeItemLongClick(View view, int position) {
+		return false;
 	}
 
 	protected T getCurrentTree() {
@@ -178,7 +222,6 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 		return super.onKeyDown(keyCode, event);
 	}
 
-	// TODO: change to protected
 	public void openTree(final FBTree tree) {
 		openTree(tree, null, true);
 	}
@@ -195,7 +238,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 	protected void onCurrentTreeChanged() {
 	}
 
-	protected void openTree(final FBTree tree, final FBTree treeToSelect, final boolean storeInHistory) {//FBReader-Android-2 private to protected for OpenBooksFolder Hack
+	protected void openTree(final FBTree tree, final FBTree treeToSelect, final boolean storeInHistory) {
 		switch (tree.getOpeningStatus()) {
 			case WAIT_FOR_OPEN:
 			case ALWAYS_RELOAD_BEFORE_OPENING:
@@ -224,7 +267,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 		}
 	}
 
-	private void setTitleAndSubtitle(Pair<String,String> pair) {
+	private void setTitleAndSubtitle(Pair<String, String> pair) {
 		if (pair.Second != null) {
 			setTitle(pair.First + " - " + pair.Second);
 		} else {
@@ -232,12 +275,12 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 		}
 	}
 
+	@SuppressWarnings("unchecked")
 	protected void init(Intent intent) {
 		final FBTree.Key key = (FBTree.Key)intent.getSerializableExtra(TREE_KEY_KEY);
 		final FBTree.Key selectedKey = (FBTree.Key)intent.getSerializableExtra(SELECTED_TREE_KEY_KEY);
 		myCurrentTree = getTreeByKey(key);
-		// not myCurrentKey = key
-		// because key might be null
+		// not myCurrentKey = key because key might be null
 		myCurrentKey = myCurrentTree.getUniqueKey();
 		final TreeAdapter adapter = getTreeAdapter();
 		adapter.replaceAll(myCurrentTree.subtrees(), false);
@@ -247,7 +290,7 @@ public abstract class TreeActivity<T extends FBTree> extends ListActivity {
 		final int index = adapter.getIndex(selectedTree);
 		if (index != -1) {
 			setSelection(index);
-			getListView().post(new Runnable() {
+			myRecyclerView.post(new Runnable() {
 				public void run() {
 					setSelection(index);
 				}

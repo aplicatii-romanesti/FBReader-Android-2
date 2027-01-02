@@ -29,8 +29,8 @@ import org.fbreader.common.R;
 
 /**
  * Declarative brand and feature configuration loaded from {@code res/values/brand_config.xml}
- * (ADR-0006, T14). Uses compile-time {@code R} references so R8 resource shrinking preserves all
- * brand resources cleanly and overrides from {@code :app} / {@code -Pbrand} apply automatically.
+ * (ADR-0006, T14, T22). Uses compile-time {@code R} references so R8 resource shrinking preserves
+ * all brand resources cleanly and overrides from {@code :app} / {@code -Pbrand} apply automatically.
  */
 public final class BrandConfig {
 	public static final class Values {
@@ -46,6 +46,8 @@ public final class BrandConfig {
 		public final boolean enableNetworkLibrary;
 		public final boolean enableTips;
 		public final boolean enableExternalFileIntents;
+		public final boolean libraryFileTreeFirst;
+		public final boolean openBookDirectlyFromLibrary;
 
 		public Values(
 			String firstBundledBookPath,
@@ -60,6 +62,40 @@ public final class BrandConfig {
 			boolean enableNetworkLibrary,
 			boolean enableTips,
 			boolean enableExternalFileIntents
+		) {
+			this(
+				firstBundledBookPath,
+				forcedLocale,
+				crashReportEmail,
+				aboutWebsiteUrl,
+				defaultFingerScrolling,
+				defaultFontScale,
+				defaultScreenBrightness,
+				enableImmersiveSticky,
+				enableClutterFreeMenu,
+				enableNetworkLibrary,
+				enableTips,
+				enableExternalFileIntents,
+				false,
+				true
+			);
+		}
+
+		public Values(
+			String firstBundledBookPath,
+			String forcedLocale,
+			String crashReportEmail,
+			String aboutWebsiteUrl,
+			String defaultFingerScrolling,
+			double defaultFontScale,
+			int defaultScreenBrightness,
+			boolean enableImmersiveSticky,
+			boolean enableClutterFreeMenu,
+			boolean enableNetworkLibrary,
+			boolean enableTips,
+			boolean enableExternalFileIntents,
+			boolean libraryFileTreeFirst,
+			boolean openBookDirectlyFromLibrary
 		) {
 			this.firstBundledBookPath = firstBundledBookPath != null ? firstBundledBookPath.trim() : "";
 			this.forcedLocale = forcedLocale != null ? forcedLocale.trim() : "";
@@ -76,6 +112,8 @@ public final class BrandConfig {
 			this.enableNetworkLibrary = enableNetworkLibrary;
 			this.enableTips = enableTips;
 			this.enableExternalFileIntents = enableExternalFileIntents;
+			this.libraryFileTreeFirst = libraryFileTreeFirst;
+			this.openBookDirectlyFromLibrary = openBookDirectlyFromLibrary;
 		}
 	}
 
@@ -90,6 +128,8 @@ public final class BrandConfig {
 		false,
 		false,
 		false,
+		false,
+		true,
 		false,
 		true
 	);
@@ -123,6 +163,8 @@ public final class BrandConfig {
 		final boolean networkLibrary = readBool(res, R.bool.enable_network_library, DEFAULTS.enableNetworkLibrary);
 		final boolean tips = readBool(res, R.bool.enable_tips, DEFAULTS.enableTips);
 		final boolean externalFileIntents = readBool(res, R.bool.enable_external_file_intents, DEFAULTS.enableExternalFileIntents);
+		final boolean libraryFileTreeFirst = readBool(res, R.bool.library_file_tree_first, DEFAULTS.libraryFileTreeFirst);
+		final boolean openBookDirectly = readBool(res, R.bool.open_book_directly_from_library, DEFAULTS.openBookDirectlyFromLibrary);
 
 		ourValues = new Values(
 			firstBundledBookPath,
@@ -136,7 +178,9 @@ public final class BrandConfig {
 			clutterFreeMenu,
 			networkLibrary,
 			tips,
-			externalFileIntents
+			externalFileIntents,
+			libraryFileTreeFirst,
+			openBookDirectly
 		);
 		ourVersion.incrementAndGet();
 	}
@@ -239,6 +283,14 @@ public final class BrandConfig {
 
 	public static boolean enableExternalFileIntents() {
 		return ourValues.enableExternalFileIntents;
+	}
+
+	public static boolean libraryFileTreeFirst() {
+		return ourValues.libraryFileTreeFirst;
+	}
+
+	public static boolean openBookDirectlyFromLibrary() {
+		return ourValues.openBookDirectlyFromLibrary;
 	}
 
 	private static String readString(Resources res, int id, String fallback) {

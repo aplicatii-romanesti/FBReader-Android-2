@@ -19,23 +19,36 @@
 
 package org.geometerplus.android.fbreader.tree;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 
-import android.widget.BaseAdapter;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.geometerplus.fbreader.tree.FBTree;
 
-public abstract class TreeAdapter extends BaseAdapter {
-	private final TreeActivity myActivity;
-	private final List<FBTree> myItems;
-
-	protected TreeAdapter(TreeActivity activity) {
-		myActivity = activity;
-		myItems = Collections.synchronizedList(new ArrayList<FBTree>());
-		activity.setListAdapter(this);
+public abstract class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
+	public static class ViewHolder extends RecyclerView.ViewHolder {
+		public ViewHolder(@NonNull View itemView) {
+			super(itemView);
+		}
 	}
 
-	protected TreeActivity getActivity() {
+	private final TreeActivity<?> myActivity;
+	private final List<FBTree> myItems;
+
+	protected TreeAdapter(TreeActivity<?> activity) {
+		myActivity = activity;
+		myItems = Collections.synchronizedList(new ArrayList<FBTree>());
+		activity.setTreeAdapter(this);
+	}
+
+	protected TreeActivity<?> getActivity() {
 		return myActivity;
 	}
 
@@ -74,11 +87,13 @@ public abstract class TreeAdapter extends BaseAdapter {
 					myItems.addAll(items);
 				}
 				notifyDataSetChanged();
-				if (invalidateViews) {
-					myActivity.getListView().invalidateViews();
-				}
 			}
 		});
+	}
+
+	@Override
+	public int getItemCount() {
+		return myItems.size();
 	}
 
 	public int getCount() {
@@ -89,6 +104,7 @@ public abstract class TreeAdapter extends BaseAdapter {
 		return myItems.get(position);
 	}
 
+	@Override
 	public long getItemId(int position) {
 		return position;
 	}
@@ -106,5 +122,37 @@ public abstract class TreeAdapter extends BaseAdapter {
 			}
 		}
 		return null;
+	}
+
+	protected abstract View createItemView(ViewGroup parent);
+
+	protected abstract void bindItemView(View view, FBTree tree, int position);
+
+	@NonNull
+	@Override
+	public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+		return new ViewHolder(createItemView(parent));
+	}
+
+	@Override
+	public void onBindViewHolder(@NonNull final ViewHolder holder, int position) {
+		final FBTree tree = getItem(position);
+		bindItemView(holder.itemView, tree, position);
+		holder.itemView.setOnClickListener(new View.OnClickListener() {
+			@Override
+			public void onClick(View v) {
+				final int pos = holder.getBindingAdapterPosition();
+				if (pos != RecyclerView.NO_POSITION) {
+					myActivity.onTreeItemClick(v, pos);
+				}
+			}
+		});
+		holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+			@Override
+			public boolean onLongClick(View v) {
+				final int pos = holder.getBindingAdapterPosition();
+				return pos != RecyclerView.NO_POSITION && myActivity.onTreeItemLongClick(v, pos);
+			}
+		});
 	}
 }

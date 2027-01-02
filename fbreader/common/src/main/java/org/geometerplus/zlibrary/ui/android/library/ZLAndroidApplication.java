@@ -40,13 +40,6 @@ public abstract class ZLAndroidApplication extends Application { //MultiDexAppli
 		BrandConfig.init(this);
 		Paths.init(this);
 
-		// this is a workaround for strange issue on some devices:
-		//    NoClassDefFoundError for android.os.AsyncTask
-		try {
-			Class.forName("android.os.AsyncTask");
-		} catch (Throwable t) {
-		}
-
 		myConfig = createConfig();
 		new ZLAndroidImageManager();
 		myLibrary = new ZLAndroidLibrary(this);

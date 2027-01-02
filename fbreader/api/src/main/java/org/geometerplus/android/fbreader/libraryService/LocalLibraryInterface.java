@@ -74,7 +74,6 @@ public interface LocalLibraryInterface {
 	boolean isHyperlinkVisitedDirect(Book book, String linkId);
 	void markHyperlinkAsVisitedDirect(Book book, String linkId);
 
-	String getCoverUrlDirect(String path);
 	String getDescriptionDirect(Book book);
 
 	List<Bookmark> bookmarksDirect(BookmarkQuery query);

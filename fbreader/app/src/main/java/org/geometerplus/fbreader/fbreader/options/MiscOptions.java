@@ -20,6 +20,7 @@
 package org.geometerplus.fbreader.fbreader.options;
 
 import org.geometerplus.zlibrary.core.options.*;
+import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.fbreader.DurationEnum;
 
 public class MiscOptions {
@@ -40,6 +41,7 @@ public class MiscOptions {
 	}
 	public final ZLEnumOption<FootnoteToastEnum> ShowFootnoteToast;
 	public final ZLEnumOption<DurationEnum> FootnoteToastDuration;
+	public final ZLBooleanOption OpenBookDirectlyFromLibraryOption;
 
 	public MiscOptions() {
 		AllowScreenBrightnessAdjustment =
@@ -61,5 +63,7 @@ public class MiscOptions {
 			new ZLEnumOption<FootnoteToastEnum>("Options", "ShowFootnoteToast", FootnoteToastEnum.footnotesAndSuperscripts);
 		FootnoteToastDuration =
 			new ZLEnumOption<DurationEnum>("Options", "FootnoteToastDuration", DurationEnum.duration5);
+		OpenBookDirectlyFromLibraryOption =
+			new ZLBooleanOption("Options", "OpenBookDirectlyFromLibrary", BrandConfig.openBookDirectlyFromLibrary());
 	}
 }

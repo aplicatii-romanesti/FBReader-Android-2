@@ -26,7 +26,6 @@ import org.geometerplus.zlibrary.core.options.Config;
 import org.geometerplus.zlibrary.core.options.ZLBooleanOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
-import org.geometerplus.fbreader.BrandConfig;
 import org.geometerplus.fbreader.book.*;
 
 public class CancelMenuHelper {
@@ -34,8 +33,6 @@ public class CancelMenuHelper {
 
 	public final ZLBooleanOption ShowLibraryItemOption =
 		new ZLBooleanOption(GROUP_NAME, "library", true);
-	public final ZLBooleanOption ShowNetworkLibraryItemOption =
-		new ZLBooleanOption(GROUP_NAME, "networkLibrary", false);
 	public final ZLBooleanOption ShowSearchLocalLibraryItemOption =
 		new ZLBooleanOption(GROUP_NAME, "searchLocalLibrary", true);
 	public final ZLBooleanOption ShowPreviousBookItemOption =
@@ -49,7 +46,6 @@ public class CancelMenuHelper {
 
 	public static enum ActionType {
 		library,
-		networkLibrary,
 		searchLocalLibrary,
 		previousBook,
 		returnTo,
@@ -87,9 +83,6 @@ public class CancelMenuHelper {
 
 		if (ShowLibraryItemOption.getValue()) {
 			list.add(new ActionDescription(ActionType.library, null));
-		}
-		if (BrandConfig.enableNetworkLibrary() && ShowNetworkLibraryItemOption.getValue()) {
-			list.add(new ActionDescription(ActionType.networkLibrary, null));
 		}
 		if (ShowSearchLocalLibraryItemOption.getValue()) {
 			list.add(new ActionDescription(ActionType.searchLocalLibrary, null));

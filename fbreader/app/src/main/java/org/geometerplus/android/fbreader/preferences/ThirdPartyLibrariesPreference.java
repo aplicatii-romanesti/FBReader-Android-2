@@ -19,45 +19,58 @@
 
 package org.geometerplus.android.fbreader.preferences;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 
 import android.content.Context;
-import android.preference.DialogPreference;
 import android.text.Html;
 import android.text.method.LinkMovementMethod;
-import android.view.View;
+import android.widget.ScrollView;
 import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.preference.Preference;
 
 import org.geometerplus.zlibrary.core.filesystem.ZLFile;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
-class ThirdPartyLibrariesPreference extends DialogPreference {
-	ThirdPartyLibrariesPreference(Context context, ZLResource resource, String key) {
-		super(context, null);
+class ThirdPartyLibrariesPreference extends Preference {
+	private final String myTitle;
 
-		setTitle(resource.getResource(key).getValue());
-		setNegativeButtonText(null);
-		setPositiveButtonText(ZLResource.resource("dialog").getResource("button").getResource("ok").getValue());
+	ThirdPartyLibrariesPreference(Context context, ZLResource resource, String key) {
+		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
+		myTitle = resource.getResource(key).getValue();
+		setTitle(myTitle);
 	}
 
 	@Override
-	protected View onCreateDialogView() {
+	protected void onClick() {
 		final TextView textView = new TextView(getContext());
 		final StringBuilder html = new StringBuilder();
-		try {
-			final BufferedReader reader = new BufferedReader(new InputStreamReader(
-				ZLFile.createFileByPath("data/licences.html").getInputStream()
-			));
+		try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+			ZLFile.createFileByPath("data/licences.html").getInputStream()
+		))) {
 			String line;
 			while ((line = reader.readLine()) != null) {
 				html.append(line);
 			}
-			reader.close();
-		} catch (IOException e) {
+		} catch (IOException ignored) {
 		}
-		textView.setText(Html.fromHtml(html.toString()));
-		textView.setPadding(10, 10, 10, 10);
+		textView.setText(Html.fromHtml(html.toString(), Html.FROM_HTML_MODE_LEGACY));
+		final int pad = Math.round(16 * getContext().getResources().getDisplayMetrics().density);
+		textView.setPadding(pad, pad, pad, pad);
 		textView.setMovementMethod(new LinkMovementMethod());
-		return textView;
+
+		final ScrollView scrollView = new ScrollView(getContext());
+		scrollView.addView(textView);
+
+		new AlertDialog.Builder(getContext())
+			.setTitle(myTitle)
+			.setView(scrollView)
+			.setPositiveButton(ZLResource.resource("dialog").getResource("button").getResource("ok").getValue(), null)
+			.show();
 	}
 }

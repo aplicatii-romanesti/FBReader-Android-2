@@ -20,9 +20,15 @@
 package org.geometerplus.android.fbreader.bookmark;
 
 import android.os.Bundle;
-import android.preference.PreferenceActivity;
-import android.preference.PreferenceScreen;
+import android.view.View;
 import android.view.Window;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceScreen;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 import org.geometerplus.zlibrary.core.util.ZLColor;
@@ -31,28 +37,64 @@ import org.geometerplus.fbreader.book.BookmarkUtil;
 import org.geometerplus.fbreader.book.HighlightingStyle;
 
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
-import org.geometerplus.android.fbreader.preferences.*;
+import org.geometerplus.android.fbreader.preferences.ColorPreference;
+import org.geometerplus.android.fbreader.preferences.ZLCheckBoxPreference;
+import org.geometerplus.android.fbreader.preferences.ZLStringPreference;
+import org.geometerplus.android.util.WindowInsetsUtil;
 
-public class EditStyleActivity extends PreferenceActivity {
+public class EditStyleActivity extends AppCompatActivity {
 	static final String STYLE_ID_KEY = "style.id";
+	private static final String FRAGMENT_TAG = "edit_style_fragment";
 
 	private final ZLResource myRootResource = ZLResource.resource("editStyle");
 	private final BookCollectionShadow myCollection = new BookCollectionShadow();
 	private HighlightingStyle myStyle;
 	private BgColorPreference myBgColorPreference;
 
+	public static class EditStyleFragment extends PreferenceFragmentCompat {
+		@Override
+		public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
+			if (getActivity() instanceof EditStyleActivity) {
+				((EditStyleActivity)getActivity()).onPreferenceFragmentReady(this);
+			}
+		}
+
+		@Override
+		public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+			super.onViewCreated(view, savedInstanceState);
+			final RecyclerView listView = getListView();
+			if (listView != null) {
+				WindowInsetsUtil.applyListViewInsets(listView, false, true);
+			}
+		}
+	}
+
 	@Override
 	protected void onCreate(Bundle bundle) {
-		requestWindowFeature(Window.FEATURE_NO_TITLE);
+		supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
 
 		super.onCreate(bundle);
-		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this));
+		Thread.setDefaultUncaughtExceptionHandler(
+			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
+		);
 
-		final PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(this);
-		setPreferenceScreen(screen);
+		if (bundle == null) {
+			getSupportFragmentManager()
+				.beginTransaction()
+				.replace(android.R.id.content, new EditStyleFragment(), FRAGMENT_TAG)
+				.commitNow();
+		}
+	}
+
+	private void onPreferenceFragmentReady(final EditStyleFragment fragment) {
+		final PreferenceScreen screen = fragment.getPreferenceManager().createPreferenceScreen(this);
+		fragment.setPreferenceScreen(screen);
 
 		myCollection.bindToService(this, new Runnable() {
 			public void run() {
+				if (isFinishing() || isDestroyed()) {
+					return;
+				}
 				myStyle = myCollection.getHighlightingStyle(getIntent().getIntExtra(STYLE_ID_KEY, -1));
 				if (myStyle == null) {
 					finish();

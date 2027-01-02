@@ -10,7 +10,7 @@ adrs: ["ADR-0004", "ADR-0005"]
 blocked_by: ["T17", "T19"]
 unblocks: ["T21", "T23"]
 regime: "clean-core-plus-pbrand"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T20] Prune Dead Subsystems (`HTTPD`, Legacy Network/Sync, `DragSort`, `FileChooser`), Vendored JARs & SDK < 36 Shims
@@ -55,7 +55,7 @@ status: "TODO"
    - `./gradlew -Pbrand=Molitfelnic -PallowEmptyBooks=true :app:assembleFatDebug && ./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] All 6 legacy `.jar` files, `:drag-sort-listview`, `:android-filechooser`, `org.apache.http.legacy`, `legacy-support-v4`, and dead `httpd/`/`network/`/`sync/`/`tips/` code are removed cleanly.
-- [ ] Module count drops from 11 -> 9 modules (and `docs/ARCHITECTURE.md` + `AGENTS.md` module tables are updated in the same commit).
-- [ ] All unit tests, lint, and Clean Core + White-Label contract checks pass.
-- [ ] Task marked `DONE` in `docs/tasks/T20-prune-dead-subsystems-jars-and-legacy-shims.md` and `docs/tasks/README.md`.
+- [x] All 6 legacy `.jar` files, `:drag-sort-listview`, `:android-filechooser`, `org.apache.http.legacy`, `legacy-support-v4`, and dead `httpd/`/`network/`/`sync/`/`tips/` code are removed cleanly.
+- [x] Module count drops from 11 -> 9 modules (and `docs/ARCHITECTURE.md` + `AGENTS.md` module tables are updated in the same commit).
+- [x] All unit tests, lint, and Clean Core + White-Label contract checks pass.
+- [x] Task marked `DONE` in `docs/tasks/T20-prune-dead-subsystems-jars-and-legacy-shims.md` and `docs/tasks/README.md`.

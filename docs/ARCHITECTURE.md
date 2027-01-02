@@ -12,53 +12,44 @@ This document provides the complete technical map of the project: Gradle module 
 
 ## 1. Gradle Module Dependency Graph
 
-The project consists of **11 Gradle subprojects** (7 `fbreader/*` core modules + 4 `third-party/*` UI libraries) configured in `settings.gradle`.
+The project consists of **8 Gradle subprojects** (7 `fbreader/*` core modules + 1 `third-party/*` UI library) configured in `settings.gradle` with dependencies centralized in `gradle/libs.versions.toml` (Epic 5 / `T20`–`T21` retired `:drag-sort-listview`, `:android-filechooser`, `:SuperToasts`, and all vendored `.jar` files).
 
 ```mermaid
 graph TD
     app[":app<br/>(fbreader/app)<br/>Android App + libLineBreak-v2.so"]
     api[":api<br/>(fbreader/api)<br/>AIDL Contracts & Shadows"]
-    common[":common<br/>(fbreader/common)<br/>ZLibrary Core, FS, Views, Paths"]
+    common[":common<br/>(fbreader/common)<br/>ZLibrary Core, FS, Views, Paths, ReaderBanner"]
     resources[":resources<br/>(fbreader/resources)<br/>Localized XML String Trees"]
-    textFormats[":text-formats<br/>(fbreader/text-formats)<br/>Pure JNI: libNativeFormats-v4.so + expat"]
-    zipAmse[":zip-amse<br/>(fbreader/zip-amse)<br/>ZIP Reader + libDeflatingDecompressor-v3.so"]
+    textFormats[":text-formats<br/>(fbreader/text-formats)<br/>Pure JNI: libNativeFormats-v4.so + expat 2.11.0"]
+    zipAmse[":zip-amse<br/>(fbreader/zip-amse)<br/>Pure-Java ZIP Reader (java.util.zip.Inflater)"]
     util[":util<br/>(fbreader/util)<br/>Shared Utilities"]
 
     ambilWarna[":AmbilWarna<br/>(third-party/AmbilWarna)"]
-    superToasts[":SuperToasts<br/>(third-party/SuperToasts)"]
-    fileChooser[":android-filechooser<br/>(third-party/android-filechooser)"]
-    dragSort[":drag-sort-listview<br/>(third-party/drag-sort-listview)"]
 
     app -->|implementation| api
-    app -->|api| util
-    app -->|api| common
-    app -->|api| resources
-    app -->|api| textFormats
-    app -->|api| zipAmse
-    app -->|api| ambilWarna
-    app -->|api| superToasts
-    app -->|api| fileChooser
-    app -->|api| dragSort
+    app -->|implementation| util
+    app -->|implementation| common
+    app -->|implementation| resources
+    app -->|implementation| textFormats
+    app -->|implementation| zipAmse
+    app -->|implementation| ambilWarna
 
     resources -->|api| common
     common -->|api| api
-    common -->|api| superToasts
     common -->|api| zipAmse
     zipAmse -->|api| api
     api -->|api| util
-    fileChooser -->|api| util
 ```
 
-### External & Vendored Dependencies
-- **Maven**:
-  - `androidx.legacy:legacy-support-v4:1.0.0` (`:app`, `:drag-sort-listview` — legacy AndroidX umbrella; candidate for pruning)
-  - `com.googlecode.json-simple:json-simple:1.1.1` (`:app`, `:common` — only referenced by disabled Sync/OPDS code; note `fbreader/common/libs/json-simple-1.1.1.jar` is an unreferenced orphan on disk)
-  - `useLibrary 'org.apache.http.legacy'` (`:app` — only referenced by disabled `ZLNetworkManager` / `SQLiteCookieDatabase`)
+### External & Vendored Dependencies (`gradle/libs.versions.toml`)
+- **Maven (AndroidX & Material Components)**:
+  - `androidx.core:core:1.16.0`, `androidx.activity:activity:1.10.1`, `androidx.appcompat:appcompat:1.7.1`, `androidx.fragment:fragment:1.8.8`, `androidx.recyclerview:recyclerview:1.4.0`, `androidx.preference:preference:1.2.1`, `androidx.viewpager2:viewpager2:1.1.0`, `com.google.android.material:material:1.12.0`
+  - Legacy `androidx.legacy:legacy-support-v4`, `com.googlecode.json-simple:json-simple`, and `useLibrary 'org.apache.http.legacy'` were completely removed in `T20`.
 - **Local JARs**:
-  - `fbreader/app/libs/`: `nanohttpd-2.0.5.jar` (dead at runtime: `DataService` is commented out in manifest), `httpmime-4.2.5.jar` (dead at runtime: network disabled), `pdfparse.jar` (metadata parser for external PDF plugin)
-  - `fbreader/common/libs/`: `LingvoIntegration_2.5.2.12.jar`, `open-dictionary-api-1.2.1.jar` (legacy external dictionary SDKs; note `AndroidManifest.xml` lacks `<queries>` on API 30+ and `OpenDictionaryActivity` is commented out)
+  - **Zero** vendored `.jar` files remain (`nanohttpd-2.0.5.jar`, `httpmime-4.2.5.jar`, `pdfparse.jar`, `LingvoIntegration_2.5.2.12.jar`, and `open-dictionary-api-1.2.1.jar` were all deleted in `T20`; dictionary/translation lookup uses native `Intent.ACTION_PROCESS_TEXT`).
 - **Third-Party Modules (`third-party/*`)**:
-  - `:AmbilWarna` (live: color picker), `:SuperToasts` (live: `SuperActivityToast` footnote/bookmark bars), `:android-filechooser` (legacy `java.io.File` picker, broken outside app sandbox under Scoped Storage), `:drag-sort-listview` (**100% dead at runtime** — only referenced by commented-out `CatalogManagerActivity`)
+  - `:AmbilWarna` (live: color picker, polished in `T21` for zero draw-loop shader allocations and TalkBack accessibility).
+  - Retired in Epic 5: `:drag-sort-listview` (`T20`), `:android-filechooser` (replaced by zero-permission SAF `ACTION_OPEN_DOCUMENT` wallpaper import in `T20`), and `:SuperToasts` (replaced by in-Activity `ReaderBanner` in `T21`).
 
 ---
 

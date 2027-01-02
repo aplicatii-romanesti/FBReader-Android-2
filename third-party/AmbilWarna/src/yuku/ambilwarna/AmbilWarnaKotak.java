@@ -1,6 +1,5 @@
 package yuku.ambilwarna;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -14,9 +13,10 @@ import android.util.AttributeSet;
 import android.view.View;
 
 public class AmbilWarnaKotak extends View {
-	Paint paint;
-	Shader luar;
-	final float[] color = { 1.f, 1.f, 1.f };
+	private final Paint paint = new Paint();
+	private Shader luar;
+	private Shader cachedShader;
+	private final float[] color = { 1.f, 1.f, 1.f };
 
 	public AmbilWarnaKotak(Context context, AttributeSet attrs) {
 		super(context, attrs);
@@ -26,21 +26,46 @@ public class AmbilWarnaKotak extends View {
 		super(context, attrs, defStyle);
 	}
 
-	@SuppressLint("DrawAllocation") @Override protected void onDraw(Canvas canvas) {
-		super.onDraw(canvas);
-		if (paint == null) {
-			paint = new Paint();
-			luar = new LinearGradient(0.f, 0.f, 0.f, this.getMeasuredHeight(), 0xffffffff, 0xff000000, TileMode.CLAMP);
+	private void rebuildShaders(int width, int height) {
+		if (width <= 0 || height <= 0) {
+			cachedShader = null;
+			return;
 		}
-		int rgb = Color.HSVToColor(color);
-		Shader dalam = new LinearGradient(0.f, 0.f, this.getMeasuredWidth(), 0.f, 0xffffffff, rgb, TileMode.CLAMP);
-		ComposeShader shader = new ComposeShader(luar, dalam, PorterDuff.Mode.MULTIPLY);
-		paint.setShader(shader);
-		canvas.drawRect(0.f, 0.f, this.getMeasuredWidth(), this.getMeasuredHeight(), paint);
+		if (luar == null) {
+			luar = new LinearGradient(0.f, 0.f, 0.f, height, 0xffffffff, 0xff000000, TileMode.CLAMP);
+		}
+		final int rgb = Color.HSVToColor(color);
+		final Shader dalam = new LinearGradient(0.f, 0.f, width, 0.f, 0xffffffff, rgb, TileMode.CLAMP);
+		cachedShader = new ComposeShader(luar, dalam, PorterDuff.Mode.MULTIPLY);
+		paint.setShader(cachedShader);
+	}
+
+	@Override
+	protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+		super.onSizeChanged(w, h, oldw, oldh);
+		luar = null;
+		rebuildShaders(w, h);
+	}
+
+	@Override
+	protected void onDraw(Canvas canvas) {
+		super.onDraw(canvas);
+		if (cachedShader == null && getWidth() > 0 && getHeight() > 0) {
+			rebuildShaders(getWidth(), getHeight());
+		}
+		if (cachedShader != null) {
+			canvas.drawRect(0.f, 0.f, getWidth(), getHeight(), paint);
+		}
+	}
+
+	@Override
+	public boolean performClick() {
+		return super.performClick();
 	}
 
 	void setHue(float hue) {
 		color[0] = hue;
+		rebuildShaders(getWidth(), getHeight());
 		invalidate();
 	}
 }

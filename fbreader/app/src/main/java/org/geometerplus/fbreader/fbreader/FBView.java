@@ -45,13 +45,11 @@ import org.geometerplus.fbreader.util.TextSnippet;
 public final class FBView extends ZLTextView {
 	private final FBReaderApp myReader;
 	private final ViewOptions myViewOptions;
-	private final BookElementManager myBookElementManager;
 
 	FBView(FBReaderApp reader) {
 		super(reader);
 		myReader = reader;
 		myViewOptions = reader.ViewOptions;
-		myBookElementManager = new BookElementManager(this);
 	}
 
 	public void setModel(ZLTextModel model) {
@@ -94,21 +92,6 @@ public final class FBView extends ZLTextView {
 			myReader.getViewWidget().reset();
 			myReader.getViewWidget().repaint();
 			myReader.runAction(ActionCode.PROCESS_HYPERLINK);
-			return;
-		}
-
-		final ZLTextRegion bookRegion = findRegion(x, y, 0, ZLTextRegion.ExtensionFilter);
-		if (bookRegion != null) {
-			myReader.runAction(ActionCode.DISPLAY_BOOK_POPUP, bookRegion);
-			return;
-		}
-
-		final ZLTextRegion videoRegion = findRegion(x, y, 0, ZLTextRegion.VideoFilter);
-		if (videoRegion != null) {
-			outlineRegion(videoRegion);
-			myReader.getViewWidget().reset();
-			myReader.getViewWidget().repaint();
-			myReader.runAction(ActionCode.OPEN_VIDEO, (ZLTextVideoRegionSoul)videoRegion.getSoul());
 			return;
 		}
 
@@ -329,19 +312,6 @@ public final class FBView extends ZLTextView {
 		if (cursor != null) {
 			releaseSelectionCursor();
 		}
-	}
-
-	public boolean onTrackballRotated(int diffX, int diffY) {
-		if (diffX == 0 && diffY == 0) {
-			return true;
-		}
-
-		final Direction direction = (diffY != 0) ?
-			(diffY > 0 ? Direction.down : Direction.up) :
-			(diffX > 0 ? Direction.leftToRight : Direction.rightToLeft);
-
-		new MoveCursorAction(myReader, direction).run();
-		return true;
 	}
 
 	@Override
@@ -806,6 +776,6 @@ public final class FBView extends ZLTextView {
 
 	@Override
 	protected ExtensionElementManager getExtensionManager() {
-		return myBookElementManager;
+		return null;
 	}
 }

@@ -20,9 +20,12 @@
 package org.geometerplus.android.fbreader.preferences;
 
 import android.content.Context;
-import android.preference.Preference;
 import android.view.View;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceViewHolder;
 
 import yuku.ambilwarna.AmbilWarnaDialog;
 
@@ -35,21 +38,28 @@ import org.geometerplus.zlibrary.ui.android.util.ZLAndroidColorUtil;
 public abstract class ColorPreference extends Preference {
 	protected ColorPreference(Context context) {
 		super(context);
-		setWidgetLayoutResource(R.layout.color_preference);
+		setPersistent(false);
+		setIconSpaceReserved(false);
+		setLayoutResource(R.layout.color_preference);
 	}
 
+	@Override
 	public abstract String getTitle();
 	protected abstract ZLColor getSavedColor();
 	protected abstract void saveColor(ZLColor color);
 
 	@Override
-	protected void onBindView(View view) {
-		super.onBindView(view);
+	public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+		super.onBindViewHolder(holder);
 
-		((TextView)view.findViewById(R.id.color_preference_title)).setText(getTitle());
-		view.findViewById(R.id.color_preference_widget).setBackgroundColor(
-			ZLAndroidColorUtil.rgb(getSavedColor())
-		);
+		final TextView titleView = (TextView)holder.findViewById(R.id.color_preference_title);
+		if (titleView != null) {
+			titleView.setText(getTitle());
+		}
+		final View colorWidget = holder.findViewById(R.id.color_preference_widget);
+		if (colorWidget != null) {
+			colorWidget.setBackgroundColor(ZLAndroidColorUtil.rgb(getSavedColor()));
+		}
 	}
 
 	@Override

@@ -115,11 +115,13 @@ def resolveBrandConfig = {
             default_screen_brightness    : '75'
         ],
         resBooleans         : [
-            enable_immersive_sticky      : 'true',
-            enable_clutter_free_menu     : 'true',
-            enable_network_library       : 'false',
-            enable_tips                  : 'false',
-            enable_external_file_intents : 'false'
+            enable_immersive_sticky         : 'true',
+            enable_clutter_free_menu        : 'true',
+            enable_network_library          : 'false',
+            enable_tips                     : 'false',
+            enable_external_file_intents    : 'false',
+            library_file_tree_first         : 'true',
+            open_book_directly_from_library : 'true'
         ]
     ]
 }

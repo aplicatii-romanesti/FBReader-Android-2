@@ -13,30 +13,29 @@ apply plugin: 'com.android.application'
 
 dependencies {
     implementation project(':api')
-    api project(':util')
-    api project(':common')
-    api project(':resources')
-    api project(':text-formats')
-    api project(':drag-sort-listview')
-    api project(':android-filechooser')
-    api project(':SuperToasts')
-    api project(':AmbilWarna')
-    api project(':zip-amse')
-    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
-    implementation('com.googlecode.json-simple:json-simple:1.1.1') {
-        exclude group: 'junit', module: 'junit'
-    }
-    implementation files('libs/nanohttpd-2.0.5.jar')
-    implementation files('libs/httpmime-4.2.5.jar')
-    implementation files('libs/pdfparse.jar')
+    implementation project(':util')
+    implementation project(':common')
+    implementation project(':resources')
+    implementation project(':text-formats')
+    implementation project(':AmbilWarna')
+    implementation project(':zip-amse')
 
-    testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.19'
-    testImplementation 'androidx.test:core:1.7.0'
+    implementation libs.androidx.core
+    implementation libs.androidx.activity
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.fragment
+    implementation libs.androidx.recyclerview
+    implementation libs.androidx.preference
+    implementation libs.androidx.viewpager2
+    implementation libs.google.material
 
-    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
-    androidTestImplementation 'androidx.test:runner:1.7.0'
-    androidTestImplementation 'androidx.test:rules:1.7.0'
+    testImplementation libs.junit
+    testImplementation libs.robolectric
+    testImplementation libs.androidx.test.core
+
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation libs.androidx.test.rules
 }
 
 def brandCfg = project.ext.brandConfig
@@ -102,7 +101,6 @@ android {
 			: release(project.ext.globalCompileSdkMajor)
 	}
 	buildToolsVersion = project.ext.globalBuildToolsVersion
-	useLibrary 'org.apache.http.legacy'
 
 	buildFeatures {
 		buildConfig = true

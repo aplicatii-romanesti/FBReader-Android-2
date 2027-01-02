@@ -19,23 +19,29 @@
 
 package org.geometerplus.android.fbreader.crash;
 
+import java.io.File;
+import java.util.Collections;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.*;
+import android.widget.Button;
+import android.widget.TextView;
 
 import org.geometerplus.zlibrary.core.options.Config;
 import org.geometerplus.zlibrary.core.options.ZLStringOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
 import org.geometerplus.fbreader.Paths;
-
 import org.geometerplus.zlibrary.ui.android.R;
 
 import org.geometerplus.android.fbreader.FBReader;
-import org.geometerplus.android.util.FileChooserUtil;
 
+/**
+ * Resets book and temp directories to app-private storage (ADR-0002 / T20),
+ * replacing the legacy {@code :android-filechooser} {@code /sdcard} directory picker.
+ */
 public class FixBooksDirectoryActivity extends Activity {
 	private TextView myDirectoryView;
 
@@ -59,27 +65,21 @@ public class FixBooksDirectoryActivity extends Activity {
 		final Button okButton = (Button)buttonsView.findViewById(R.id.ok_button);
 		okButton.setText(buttonResource.getResource("ok").getValue());
 
-		final View selectButton = findViewById(R.id.books_directory_fix_select_button);
-
 		Config.Instance().runOnConnect(new Runnable() {
 			public void run() {
+				final String internalBooksDir = Paths.internalBooksDirectory(FixBooksDirectoryActivity.this);
 				final ZLStringOption tempDirectoryOption = Paths.TempDirectoryOption(FixBooksDirectoryActivity.this);
-				myDirectoryView.setText(tempDirectoryOption.getValue());
-				selectButton.setOnClickListener(new View.OnClickListener() {
-					public void onClick(View v) {
-						FileChooserUtil.runDirectoryChooser(
-							FixBooksDirectoryActivity.this,
-							1,
-							title,
-							tempDirectoryOption.getValue(),
-							true
-						);
-					}
-				});
+				myDirectoryView.setText(internalBooksDir);
 				okButton.setOnClickListener(new View.OnClickListener() {
 					public void onClick(View v) {
-						final String newDirectory = myDirectoryView.getText().toString();
-						tempDirectoryOption.setValue(newDirectory);
+						final File booksDir = new File(internalBooksDir);
+						booksDir.mkdirs();
+						Paths.BookPathOption.setValue(Collections.singletonList(internalBooksDir));
+						final File cacheDir = getCacheDir();
+						if (cacheDir != null) {
+							cacheDir.mkdirs();
+							tempDirectoryOption.setValue(cacheDir.getAbsolutePath());
+						}
 						startActivity(new Intent(FixBooksDirectoryActivity.this, FBReader.class));
 						finish();
 					}
@@ -94,12 +94,5 @@ public class FixBooksDirectoryActivity extends Activity {
 				finish();
 			}
 		});
-	}
-
-	@Override
-	protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-		if (requestCode == 1 && resultCode == RESULT_OK) {
-			myDirectoryView.setText(FileChooserUtil.folderPathFromData(data));
-		}
 	}
 }

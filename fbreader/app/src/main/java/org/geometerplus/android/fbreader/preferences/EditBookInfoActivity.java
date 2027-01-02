@@ -23,7 +23,8 @@ import java.util.*;
 
 import android.content.Context;
 import android.content.Intent;
-import android.preference.Preference;
+
+import androidx.preference.Preference;
 
 import org.geometerplus.zlibrary.core.encodings.Encoding;
 import org.geometerplus.zlibrary.core.language.Language;
@@ -294,6 +295,7 @@ public class EditBookInfoActivity extends ZLPreferenceActivity {
 
 	@Override
 	protected void onActivityResult(int reqCode, int resultCode, Intent data) {
+		super.onActivityResult(reqCode, resultCode, data);
 		if (resultCode == RESULT_OK) {
 			switch (reqCode) {
 				case EditTagsDialogActivity.REQ_CODE:

@@ -19,18 +19,25 @@
 
 package org.geometerplus.android.fbreader;
 
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 
-import android.app.ListActivity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.*;
-import android.view.*;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.fbreader.util.android.ViewUtil;
-
-import org.geometerplus.zlibrary.core.options.Config;
 
 import org.geometerplus.zlibrary.ui.android.R;
 
@@ -38,22 +45,30 @@ import org.geometerplus.fbreader.fbreader.options.CancelMenuHelper;
 
 import org.geometerplus.android.fbreader.api.FBReaderIntents;
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
+import org.geometerplus.android.util.WindowInsetsUtil;
 
-public class CancelActivity extends ListActivity {
+public class CancelActivity extends AppCompatActivity {
 	public static String ACTIONS_KEY = "fbreader.cancel.actions";
 
 	private final BookCollectionShadow myCollection = new BookCollectionShadow();
-	private final List<CancelMenuHelper.ActionDescription> myActions =
-		new ArrayList<CancelMenuHelper.ActionDescription>();
+	private final List<CancelMenuHelper.ActionDescription> myActions = new ArrayList<>();
+	private RecyclerView myRecyclerView;
 
 	@Override
 	protected void onCreate(Bundle icicle) {
 		super.onCreate(icicle);
-		requestWindowFeature(Window.FEATURE_NO_TITLE);
-		org.geometerplus.android.util.WindowInsetsUtil.applyListViewInsets(getListView(), false, false);
+		supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
+
+		myRecyclerView = new RecyclerView(this);
+		myRecyclerView.setId(android.R.id.list);
+		myRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+		myRecyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+		setContentView(myRecyclerView);
+		WindowInsetsUtil.applyListViewInsets(myRecyclerView, false, false);
 
 		myActions.clear();
 		final Intent intent = getIntent();
+		@SuppressWarnings("unchecked")
 		final List<CancelMenuHelper.ActionDescription> actions = intent != null
 			? (List<CancelMenuHelper.ActionDescription>)intent.getSerializableExtra(ACTIONS_KEY)
 			: null;
@@ -66,16 +81,16 @@ public class CancelActivity extends ListActivity {
 	protected void onStart() {
 		super.onStart();
 		if (!myActions.isEmpty()) {
-			final ActionListAdapter adapter = new ActionListAdapter(myActions);
-			setListAdapter(adapter);
-			getListView().setOnItemClickListener(adapter);
+			myRecyclerView.setAdapter(new ActionListAdapter(myActions));
 		} else {
 			myCollection.bindToService(this, new Runnable() {
 				public void run() {
+					if (isFinishing() || isDestroyed()) {
+						return;
+					}
+					myActions.clear();
 					myActions.addAll(new CancelMenuHelper().getActionsList(myCollection));
-					final ActionListAdapter adapter = new ActionListAdapter(myActions);
-					setListAdapter(adapter);
-					getListView().setOnItemClickListener(adapter);
+					myRecyclerView.setAdapter(new ActionListAdapter(myActions));
 				}
 			});
 		}
@@ -87,61 +102,66 @@ public class CancelActivity extends ListActivity {
 		super.onDestroy();
 	}
 
-	private class ActionListAdapter extends BaseAdapter implements AdapterView.OnItemClickListener {
-		private final List<CancelMenuHelper.ActionDescription> myActions;
+	private class ActionListAdapter extends RecyclerView.Adapter<ActionListAdapter.ViewHolder> {
+		private final List<CancelMenuHelper.ActionDescription> myItems;
+
+		class ViewHolder extends RecyclerView.ViewHolder {
+			final TextView titleView;
+			final TextView summaryView;
+
+			ViewHolder(@NonNull View itemView) {
+				super(itemView);
+				titleView = ViewUtil.findTextView(itemView, R.id.cancel_item_title);
+				summaryView = ViewUtil.findTextView(itemView, R.id.cancel_item_summary);
+			}
+		}
 
 		ActionListAdapter(List<CancelMenuHelper.ActionDescription> actions) {
-			myActions = new ArrayList<CancelMenuHelper.ActionDescription>(actions);
+			myItems = new ArrayList<>(actions);
 		}
 
-		public final int getCount() {
-			return myActions.size();
+		@Override
+		public int getItemCount() {
+			return myItems.size();
 		}
 
-		public final CancelMenuHelper.ActionDescription getItem(int position) {
-			return myActions.get(position);
+		@NonNull
+		@Override
+		public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+			final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.cancel_item, parent, false);
+			return new ViewHolder(view);
 		}
 
-		public final long getItemId(int position) {
-			return position;
-		}
-
-		public View getView(int position, View convertView, final ViewGroup parent) {
-			final View view = convertView != null
-				? convertView
-				: LayoutInflater.from(parent.getContext()).inflate(R.layout.cancel_item, parent, false);
-			final CancelMenuHelper.ActionDescription item = getItem(position);
-			final TextView titleView = ViewUtil.findTextView(view, R.id.cancel_item_title);
-			final TextView summaryView = ViewUtil.findTextView(view, R.id.cancel_item_summary);
-			final String title = item.Title;
-			final String summary = item.Summary;
-			titleView.setText(title);
-			if (summary != null) {
-				summaryView.setVisibility(View.VISIBLE);
-				summaryView.setText(summary);
-				titleView.setLayoutParams(new LinearLayout.LayoutParams(
-					LinearLayout.LayoutParams.FILL_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+		@Override
+		public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+			final CancelMenuHelper.ActionDescription item = myItems.get(position);
+			holder.titleView.setText(item.Title);
+			if (item.Summary != null) {
+				holder.summaryView.setVisibility(View.VISIBLE);
+				holder.summaryView.setText(item.Summary);
+				holder.titleView.setLayoutParams(new LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
 				));
 			} else {
-				summaryView.setVisibility(View.GONE);
-				titleView.setLayoutParams(new LinearLayout.LayoutParams(
-					LinearLayout.LayoutParams.FILL_PARENT, LinearLayout.LayoutParams.FILL_PARENT
+				holder.summaryView.setVisibility(View.GONE);
+				holder.titleView.setLayoutParams(new LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT
 				));
 			}
-			return view;
-		}
-
-		public final void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-			final Intent data = new Intent();
-			final CancelMenuHelper.ActionDescription item = getItem(position);
-			data.putExtra(FBReaderIntents.Key.TYPE, item.Type.name());
-			if (item instanceof CancelMenuHelper.BookmarkDescription) {
-				FBReaderIntents.putBookmarkExtra(
-					data, ((CancelMenuHelper.BookmarkDescription)item).getBookmark()
-				);
-			}
-			setResult(RESULT_FIRST_USER, data);
-			finish();
+			holder.itemView.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					final Intent data = new Intent();
+					data.putExtra(FBReaderIntents.Key.TYPE, item.Type.name());
+					if (item instanceof CancelMenuHelper.BookmarkDescription) {
+						FBReaderIntents.putBookmarkExtra(
+							data, ((CancelMenuHelper.BookmarkDescription)item).getBookmark()
+						);
+					}
+					setResult(RESULT_FIRST_USER, data);
+					finish();
+				}
+			});
 		}
 	}
 }

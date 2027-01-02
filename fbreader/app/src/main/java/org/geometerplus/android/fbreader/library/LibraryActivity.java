@@ -21,14 +21,14 @@ package org.geometerplus.android.fbreader.library;
 
 import java.util.*;
 
-import android.app.AlertDialog;
 import android.app.SearchManager;
 import android.content.*;
 import android.os.Bundle;
 import android.view.*;
-import android.widget.AdapterView;
-import android.widget.ListView;
 
+import androidx.appcompat.app.AlertDialog;
+
+import org.geometerplus.zlibrary.core.options.ZLBooleanOption;
 import org.geometerplus.zlibrary.core.options.ZLStringOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
@@ -47,13 +47,15 @@ import org.geometerplus.android.fbreader.api.FBReaderIntents;
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
 import org.geometerplus.android.fbreader.tree.TreeActivity;
 
-public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuItem.OnMenuItemClickListener, View.OnCreateContextMenuListener, IBookCollection.Listener<Book> {
+public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuItem.OnMenuItemClickListener, IBookCollection.Listener<Book> {
 	public static final String START_SEARCH_ACTION = "action.fbreader.library.start-search";
 	private static final int REQUEST_IMPORT_BOOK = 1001;
 
 	private final BookCollectionShadow myCollection = new BookCollectionShadow();
 	private volatile RootTree myRootTree;
 	private Book mySelectedBook;
+	private final ZLBooleanOption myOpenBookDirectlyOption =
+		new ZLBooleanOption("Options", "OpenBookDirectlyFromLibrary", BrandConfig.openBookDirectlyFromLibrary());
 
 	@Override
 	protected void onCreate(Bundle icicle) {
@@ -63,9 +65,6 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 
 		new LibraryTreeAdapter(this);
 
-		getListView().setTextFilterEnabled(true);
-		getListView().setOnCreateContextMenuListener(this);
-
 		deleteRootTree();
 
 		// just in case we start from the local library search - kick off the search
@@ -73,12 +72,11 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 
 		myCollection.bindToService(this, new Runnable() {
 			public void run() {
-				setProgressBarIndeterminateVisibility(!myCollection.status().IsComplete);
 				myRootTree = new RootTree(myCollection, PluginCollection.Instance(Paths.systemInfo(LibraryActivity.this)));
 				myCollection.addListener(LibraryActivity.this);
 				init(getIntent());
-				if (START_SEARCH_ACTION.equals(originalIntent.getAction())){
-					onNewIntent( originalIntent);
+				if (START_SEARCH_ACTION.equals(originalIntent.getAction())) {
+					onNewIntent(originalIntent);
 				}
 			}
 		});
@@ -122,18 +120,36 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 	}
 
 	@Override
-	protected void onListItemClick(ListView listView, View view, int position, long rowId) {
+	protected void onTreeItemClick(View view, int position) {
 		final LibraryTree tree = (LibraryTree)getTreeAdapter().getItem(position);
+		handleLibraryTreeClick(tree);
+	}
+
+	public void handleLibraryTreeClick(LibraryTree tree) {
 		if (tree instanceof ExternalViewTree) {
 			runOrInstallExternalView(true);
 		} else {
 			final Book book = tree.getBook();
 			if (book != null) {
-				showBookInfo(book);
+				if (myOpenBookDirectlyOption.getValue()) {
+					FBReader.openBookActivity(this, book, null);
+				} else {
+					showBookInfo(book);
+				}
 			} else {
 				openTree(tree);
 			}
 		}
+	}
+
+	@Override
+	protected boolean onTreeItemLongClick(View view, int position) {
+		final Book book = ((LibraryTree)getTreeAdapter().getItem(position)).getBook();
+		if (book == null) {
+			return false;
+		}
+		showBookContextMenuDialog(book);
+		return true;
 	}
 
 	//
@@ -160,11 +176,7 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 
 	@Override
 	public boolean onSearchRequested() {
-		if (DeviceType.Instance().hasStandardSearchDialog()) {
-			startSearch(BookSearchPatternOption.getValue(), true, null, false);
-		} else {
-			SearchDialogUtil.showDialog(this, LibrarySearchActivity.class, BookSearchPatternOption.getValue(), null);
-		}
+		startSearch(BookSearchPatternOption.getValue(), true, null, false);
 		return true;
 	}
 
@@ -177,72 +189,55 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 		int MarkAsRead            = 5;
 		int MarkAsUnread          = 6;
 		int DeleteBook            = 7;
-		int UploadAgain           = 8;
-		int TryAgain              = 9;
 	}
 	private interface OptionsItemId {
 		int Search                = 0;
 		int Rescan                = 1;
-		int UploadAgain           = 2;
-		int TryAgain              = 3;
-		int DeleteAll             = 4;
 		int ExternalView          = 5;
 		int ImportBook            = 6;
 	}
 
-	@Override
-	public void onCreateContextMenu(ContextMenu menu, View view, ContextMenu.ContextMenuInfo menuInfo) {
-		final int position = ((AdapterView.AdapterContextMenuInfo)menuInfo).position;
-		final Book book = ((LibraryTree)getTreeAdapter().getItem(position)).getBook();
-		if (book != null) {
-			createBookContextMenu(menu, book);
-		}
-	}
-
-	private void createBookContextMenu(ContextMenu menu, Book book) {
+	private void showBookContextMenuDialog(final Book book) {
 		final ZLResource resource = LibraryTree.resource();
-		menu.setHeaderTitle(book.getTitle());
-		menu.add(0, ContextItemId.OpenBook, 0, resource.getResource("openBook").getValue());
-		menu.add(0, ContextItemId.ShowBookInfo, 0, resource.getResource("showBookInfo").getValue());
+		final List<Integer> actionIds = new ArrayList<>();
+		final List<String> actionLabels = new ArrayList<>();
+
+		actionIds.add(ContextItemId.OpenBook);
+		actionLabels.add(resource.getResource("openBook").getValue());
+		actionIds.add(ContextItemId.ShowBookInfo);
+		actionLabels.add(resource.getResource("showBookInfo").getValue());
 		if (BookUtil.fileByBook(book).getPhysicalFile() != null) {
-			menu.add(0, ContextItemId.ShareBook, 0, resource.getResource("shareBook").getValue());
+			actionIds.add(ContextItemId.ShareBook);
+			actionLabels.add(resource.getResource("shareBook").getValue());
 		}
 		if (book.hasLabel(Book.FAVORITE_LABEL)) {
-			menu.add(0, ContextItemId.RemoveFromFavorites, 0, resource.getResource("removeFromFavorites").getValue());
+			actionIds.add(ContextItemId.RemoveFromFavorites);
+			actionLabels.add(resource.getResource("removeFromFavorites").getValue());
 		} else {
-			menu.add(0, ContextItemId.AddToFavorites, 0, resource.getResource("addToFavorites").getValue());
+			actionIds.add(ContextItemId.AddToFavorites);
+			actionLabels.add(resource.getResource("addToFavorites").getValue());
 		}
 		if (book.hasLabel(Book.READ_LABEL)) {
-			menu.add(0, ContextItemId.MarkAsUnread, 0, resource.getResource("markAsUnread").getValue());
+			actionIds.add(ContextItemId.MarkAsUnread);
+			actionLabels.add(resource.getResource("markAsUnread").getValue());
 		} else {
-			menu.add(0, ContextItemId.MarkAsRead, 0, resource.getResource("markAsRead").getValue());
+			actionIds.add(ContextItemId.MarkAsRead);
+			actionLabels.add(resource.getResource("markAsRead").getValue());
 		}
 		if (myCollection.canRemoveBook(book, true)) {
-			menu.add(0, ContextItemId.DeleteBook, 0, resource.getResource("deleteBook").getValue());
+			actionIds.add(ContextItemId.DeleteBook);
+			actionLabels.add(resource.getResource("deleteBook").getValue());
 		}
-		if (book.hasLabel(Book.SYNC_DELETED_LABEL)) {
-			menu.add(0, ContextItemId.UploadAgain, 0, resource.getResource("uploadAgain").getValue());
-		}
-		if (book.hasLabel(Book.SYNC_FAILURE_LABEL)) {
-			menu.add(0, ContextItemId.TryAgain, 0, resource.getResource("tryAgain").getValue());
-		}
-	}
 
-	@Override
-	public boolean onContextItemSelected(MenuItem item) {
-		final int position = ((AdapterView.AdapterContextMenuInfo)item.getMenuInfo()).position;
-		final Book book = ((LibraryTree)getTreeAdapter().getItem(position)).getBook();
-		if (book != null) {
-			return onContextItemSelected(item.getItemId(), book);
-		}
-		return super.onContextItemSelected(item);
-	}
-
-	private void syncAgain(Book book) {
-		book.removeLabel(Book.SYNC_FAILURE_LABEL);
-		book.removeLabel(Book.SYNC_DELETED_LABEL);
-		book.addNewLabel(Book.SYNC_TOSYNC_LABEL);
-		myCollection.saveBook(book);
+		new AlertDialog.Builder(this)
+			.setTitle(book.getTitle())
+			.setItems(actionLabels.toArray(new String[0]), new DialogInterface.OnClickListener() {
+				@Override
+				public void onClick(DialogInterface dialog, int which) {
+					onContextItemSelected(actionIds.get(which), book);
+				}
+			})
+			.show();
 	}
 
 	private boolean onContextItemSelected(int itemId, Book book) {
@@ -270,22 +265,15 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 			case ContextItemId.MarkAsRead:
 				book.addNewLabel(Book.READ_LABEL);
 				myCollection.saveBook(book);
-				getListView().invalidateViews();
+				getTreeAdapter().notifyDataSetChanged();
 				return true;
 			case ContextItemId.MarkAsUnread:
 				book.removeLabel(Book.READ_LABEL);
 				myCollection.saveBook(book);
-				getListView().invalidateViews();
+				getTreeAdapter().notifyDataSetChanged();
 				return true;
 			case ContextItemId.DeleteBook:
 				tryToDeleteBook(book);
-				return true;
-			case ContextItemId.UploadAgain:
-			case ContextItemId.TryAgain:
-				syncAgain(book);
-				if (getCurrentTree().onBookEvent(BookEvent.Updated, book)) {
-					getTreeAdapter().replaceAll(getCurrentTree().subtrees(), true);
-				}
 				return true;
 		}
 		return false;
@@ -305,14 +293,6 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 			importItem.setIcon(R.drawable.ic_menu_add);
 		}
 		addMenuItem(menu, OptionsItemId.Rescan, "rescan", R.drawable.ic_menu_refresh);
-		addMenuItem(menu, OptionsItemId.UploadAgain, "uploadAgain", -1);
-		addMenuItem(menu, OptionsItemId.TryAgain, "tryAgain", -1);
-		addMenuItem(menu, OptionsItemId.DeleteAll, "deleteAll", -1);
-		/* FBReader-Android-2
-		if (Build.VERSION.SDK_INT >= 9) {
-			addMenuItem(menu, OptionsItemId.ExternalView, "bookshelfView", -1);
-		}
-		*/
 		return true;
 	}
 
@@ -320,20 +300,7 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 	public boolean onPrepareOptionsMenu(Menu menu) {
 		super.onPrepareOptionsMenu(menu);
 
-		boolean enableUploadAgain = false;
-		boolean enableTryAgain = false;
-		boolean enableDeleteAll = false;
 		final LibraryTree tree = getCurrentTree();
-		if (tree instanceof SyncLabelTree) {
-			final String label = ((SyncLabelTree)tree).Label;
-			if (Book.SYNC_DELETED_LABEL.equals(label)) {
-				enableUploadAgain = true;
-				enableDeleteAll = true;
-			} else if (Book.SYNC_FAILURE_LABEL.equals(label)) {
-				enableTryAgain = true;
-			}
-		}
-
 		final MenuItem rescanItem = menu.findItem(OptionsItemId.Rescan);
 		myCollection.bindToService(this, new Runnable() {
 				public void run() {
@@ -341,9 +308,6 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 				}
 		});
 		rescanItem.setVisible(tree == myRootTree);
-		menu.findItem(OptionsItemId.UploadAgain).setVisible(enableUploadAgain);
-		menu.findItem(OptionsItemId.TryAgain).setVisible(enableTryAgain);
-		menu.findItem(OptionsItemId.DeleteAll).setVisible(enableDeleteAll);
 
 		return true;
 	}
@@ -368,26 +332,6 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 					openTree(myRootTree);
 				}
 				return true;
-			case OptionsItemId.UploadAgain:
-			case OptionsItemId.TryAgain:
-				for (FBTree tree : getCurrentTree().subtrees()) {
-					if (tree instanceof BookTree) {
-						syncAgain(((BookTree)tree).Book);
-					}
-				}
-				getTreeAdapter().replaceAll(getCurrentTree().subtrees(), true);
-				return true;
-			case OptionsItemId.DeleteAll:
-			{
-				final List<Book> books = new LinkedList<Book>();
-				for (FBTree tree : getCurrentTree().subtrees()) {
-					if (tree instanceof BookTree) {
-						books.add(((BookTree)tree).Book);
-					}
-				}
-				tryToDeleteBooks(books);
-				return true;
-			}
 			case OptionsItemId.ExternalView:
 				runOrInstallExternalView(true);
 				return true;
@@ -471,7 +415,7 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 					));
 					myCollection.removeBook(book, true);
 				}
-				getListView().invalidateViews();
+				getTreeAdapter().notifyDataSetChanged();
 			} else {
 				boolean doReplace = false;
 				for (Book book : myBooks) {
@@ -556,6 +500,5 @@ public class LibraryActivity extends TreeActivity<LibraryTree> implements MenuIt
 	}
 
 	public void onBuildEvent(IBookCollection.Status status) {
-		setProgressBarIndeterminateVisibility(!status.IsComplete);
 	}
 }

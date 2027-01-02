@@ -11,11 +11,11 @@ package org.geometerplus.android.util;
 
 import android.graphics.Insets;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
-import android.widget.ListView;
 
 /**
  * Native Android 16+ (SDK 36+) Edge-to-Edge, WindowInsetsController, and DisplayCutout helpers
@@ -170,7 +170,7 @@ public final class WindowInsetsUtil {
 	 * into the edge-to-edge area without getting trapped under system bars or cutouts.
 	 */
 	public static void applyListViewInsets(
-		final ListView listView,
+		final ViewGroup listView,
 		final boolean applyTop,
 		final boolean includeIme
 	) {

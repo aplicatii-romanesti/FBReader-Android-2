@@ -21,20 +21,24 @@ package org.geometerplus.android.fbreader.preferences;
 
 import java.util.regex.Pattern;
 
-import android.app.AlertDialog;
 import android.content.Context;
-import android.os.Bundle;
-import android.preference.DialogPreference;
+import android.content.DialogInterface;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.*;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.preference.Preference;
 
 import org.geometerplus.zlibrary.core.options.ZLStringOption;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 import org.geometerplus.zlibrary.ui.android.R;
 
-public class StringPreference extends DialogPreference {
+public class StringPreference extends Preference {
 	public static class Constraint {
 		public static final Constraint LENGTH = new Constraint(
 			"-{0,1}([0-9]*\\.){0,1}[0-9]+(%|em|ex|px|pt)|",
@@ -64,23 +68,18 @@ public class StringPreference extends DialogPreference {
 
 	private final ZLStringOption myOption;
 	private final Constraint myConstraint;
-	private EditText myEditor;
+	private final String myTitle;
 
 	protected StringPreference(Context context, ZLStringOption option, Constraint constraint, ZLResource rootResource, String resourceKey) {
-		super(context, null);
+		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
 
 		myOption = option;
 		myConstraint = constraint;
-
-		final String title = rootResource.getResource(resourceKey).getValue();
-		setTitle(title);
-		setDialogTitle(title);
-		setDialogLayoutResource(R.layout.string_preference_dialog);
+		myTitle = rootResource.getResource(resourceKey).getValue();
+		setTitle(myTitle);
 		setSummary(option.getValue());
-
-		final ZLResource buttonResource = ZLResource.resource("dialog").getResource("button");
-		setPositiveButtonText(buttonResource.getResource("ok").getValue());
-		setNegativeButtonText(buttonResource.getResource("cancel").getValue());
 	}
 
 	protected void setValue(String value) {
@@ -89,47 +88,49 @@ public class StringPreference extends DialogPreference {
 	}
 
 	@Override
-	protected void onBindDialogView(View view) {
-		myEditor = (EditText)view.findViewById(R.id.string_preference_editor);
-		myEditor.setText(myOption.getValue());
-		((TextView)view.findViewById(R.id.string_preference_hint)).setText(
-			ZLResource.resource("hint").getResource(myConstraint.HintKey).getValue()
-		);
+	protected void onClick() {
+		final View view = LayoutInflater.from(getContext()).inflate(R.layout.string_preference_dialog, null);
+		final EditText editor = (EditText)view.findViewById(R.id.string_preference_editor);
+		editor.setText(myOption.getValue());
+		final TextView hintView = (TextView)view.findViewById(R.id.string_preference_hint);
+		hintView.setText(ZLResource.resource("hint").getResource(myConstraint.HintKey).getValue());
 
-		super.onBindDialogView(view);
-	}
+		final ZLResource buttonResource = ZLResource.resource("dialog").getResource("button");
+		final AlertDialog dialog = new AlertDialog.Builder(getContext())
+			.setTitle(myTitle)
+			.setView(view)
+			.setPositiveButton(buttonResource.getResource("ok").getValue(), new DialogInterface.OnClickListener() {
+				@Override
+				public void onClick(DialogInterface d, int which) {
+					setValue(editor.getText().toString());
+				}
+			})
+			.setNegativeButton(buttonResource.getResource("cancel").getValue(), null)
+			.create();
 
-	private final TextWatcher myWatcher = new TextWatcher() {
-		@Override
-        public void onTextChanged(CharSequence s, int start, int before, int count) {
-		}
+		dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+			@Override
+			public void onShow(DialogInterface d) {
+				final Button okButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+				if (okButton != null) {
+					okButton.setEnabled(myConstraint.matches(editor.getText().toString()));
+					editor.addTextChangedListener(new TextWatcher() {
+						@Override
+						public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+						}
 
-        @Override
-        public void beforeTextChanged(CharSequence s, int start, int before, int count) {
-		}
+						@Override
+						public void onTextChanged(CharSequence s, int start, int before, int count) {
+						}
 
-        @Override
-        public void afterTextChanged(Editable s) {
-			final AlertDialog dialog = (AlertDialog)getDialog();
-			final Button okButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-			okButton.setEnabled(myConstraint.matches(myEditor.getText().toString()));
-        }
-	};
-
-	@Override
-    protected void showDialog(Bundle state) {
-        super.showDialog(state);
-
-        myEditor.removeTextChangedListener(myWatcher);
-        myEditor.addTextChangedListener(myWatcher);
-        myWatcher.afterTextChanged(null);
-    }
-
-	@Override
-	protected void onDialogClosed(boolean result) {
-		if (result) {
-			setValue(myEditor.getText().toString());
-		}
-		super.onDialogClosed(result);
+						@Override
+						public void afterTextChanged(Editable s) {
+							okButton.setEnabled(myConstraint.matches(editor.getText().toString()));
+						}
+					});
+				}
+			}
+		});
+		dialog.show();
 	}
 }

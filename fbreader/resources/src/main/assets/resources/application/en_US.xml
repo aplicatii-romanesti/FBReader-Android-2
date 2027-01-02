@@ -306,8 +306,6 @@
 		<node name="day" value="Day"/>
 		<node name="night" value="Night"/>
 		<node name="dayNight" value="Day/Night"/>
-		<node name="yotaSwitchToBackScreen" value="Switch to back screen"/>
-		<node name="yotaSwitchToFrontScreen" value="Switch to front screen"/>
 		<node name="networkLibrary" value="Network library"/>
 		<node name="navigate" value="Navigate">
 			<node name="toc" value="Table of Contents"/>
@@ -423,10 +421,6 @@
 			<node name="fullscreenMode" value="Fullscreen mode">
 				<node name="summaryOn" value="Hide navigation controls"/>
 				<node name="summaryOff" value="Show navigation controls"/>
-			</node>
-			<node name="disableButtonLights" value="Disable button lights while reading">
-				<node name="summaryOn" value="Disable button lights (most devices)"/>
-				<node name="summaryOff" value="Don't disable button lights"/>
 			</node>
 			<node name="twoColumnView" value="Two column view">
 				<node name="summaryOn" value="Display text in two columns when viewed horizontally"/>
@@ -897,14 +891,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-ink screen">
-			<node name="summary" value="Specific options for e-ink screens"/>
-			<node name="enableFastRefresh" value="Fast refresh mode">
-				<node name="summaryOn" value="Use fast (but not very clean) screen update"/>
-				<node name="summaryOff" value="Use complete (clean, but slow) screen update"/>
-			</node>
-			<node name="interval" value="Number of fast updates between complete refreshes"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option"/>
 	</node>
 	<node name="dialog">
@@ -1195,10 +1181,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Encrypted section"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Turn the device over to read your book. To return text to this screen, press the button below."/>
-		<node name="frontScreenButton" value="Switch to this screen"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="E.g.: 20px, 10pt, 0.8em, 1ex, 120%"/>

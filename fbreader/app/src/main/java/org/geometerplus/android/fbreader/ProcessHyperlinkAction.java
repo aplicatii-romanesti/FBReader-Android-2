@@ -22,30 +22,18 @@ package org.geometerplus.android.fbreader;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
 import android.net.Uri;
-import android.os.Parcelable;
 import android.view.View;
 
-import com.github.johnpersano.supertoasts.SuperActivityToast;
-import com.github.johnpersano.supertoasts.SuperToast;
-import com.github.johnpersano.supertoasts.util.OnClickWrapper;
-import com.github.johnpersano.supertoasts.util.OnDismissWrapper;
-
-import org.geometerplus.zlibrary.core.network.ZLNetworkException;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 import org.geometerplus.zlibrary.text.view.*;
 
-import org.geometerplus.fbreader.Paths;
 import org.geometerplus.fbreader.fbreader.FBReaderApp;
 import org.geometerplus.fbreader.bookmodel.FBHyperlinkType;
-import org.geometerplus.fbreader.network.NetworkLibrary;
 import org.geometerplus.fbreader.util.AutoTextSnippet;
 
 import org.geometerplus.android.fbreader.dict.DictionaryUtil;
 import org.geometerplus.android.fbreader.image.ImageViewActivity;
-import org.geometerplus.android.fbreader.network.*;
-import org.geometerplus.android.fbreader.network.auth.ActivityNetworkContext;
 import org.geometerplus.android.util.OrientationUtil;
-import org.geometerplus.android.util.UIMessageUtil;
 
 class ProcessHyperlinkAction extends FBAndroidAction {
 	ProcessHyperlinkAction(FBReader baseActivity, FBReaderApp fbreader) {
@@ -101,34 +89,30 @@ class ProcessHyperlinkAction extends FBAndroidAction {
 							break;
 					}
 					if (showToast) {
-						final SuperActivityToast toast;
-						if (snippet.IsEndOfText) {
-							toast = new SuperActivityToast(BaseActivity, SuperToast.Type.STANDARD);
-						} else {
-							toast = new SuperActivityToast(BaseActivity, SuperToast.Type.BUTTON);
-							toast.setButtonIcon(
-								android.R.drawable.ic_menu_more,
-								ZLResource.resource("toast").getResource("more").getValue()
-							);
-							toast.setOnClickWrapper(new OnClickWrapper("ftnt", new SuperToast.OnClickListener() {
+						final ReaderBanner banner = new ReaderBanner(BaseActivity)
+							.setText(snippet.getText())
+							.setDuration(Reader.MiscOptions.FootnoteToastDuration.getValue().Value)
+							.setOnDismissListener(new Runnable() {
 								@Override
-								public void onClick(View view, Parcelable token) {
+								public void run() {
 									Reader.getTextView().hideOutline();
-									Reader.tryOpenFootnote(hyperlink.Id);
+									Reader.getViewWidget().repaint();
 								}
-							}));
+							});
+						if (!snippet.IsEndOfText) {
+							banner.setAction(
+								ZLResource.resource("toast").getResource("more").getValue(),
+								new View.OnClickListener() {
+									@Override
+									public void onClick(View view) {
+										Reader.getTextView().hideOutline();
+										Reader.tryOpenFootnote(hyperlink.Id);
+									}
+								}
+							);
 						}
-						toast.setText(snippet.getText());
-						toast.setDuration(Reader.MiscOptions.FootnoteToastDuration.getValue().Value);
-						toast.setOnDismissWrapper(new OnDismissWrapper("ftnt", new SuperToast.OnDismissListener() {
-							@Override
-							public void onDismiss(View view) {
-								Reader.getTextView().hideOutline();
-								Reader.getViewWidget().repaint();
-							}
-						}));
 						Reader.getTextView().outlineRegion(region);
-						BaseActivity.showToast(toast);
+						BaseActivity.showBanner(banner);
 					} else {
 						Reader.tryOpenFootnote(hyperlink.Id);
 					}
@@ -180,36 +164,15 @@ class ProcessHyperlinkAction extends FBAndroidAction {
 			});
 			return;
 		}
-		final Intent intent = new Intent(Intent.ACTION_VIEW);
-		final boolean externalUrl;
-		if (BookDownloader.acceptsUri(Uri.parse(url), null)) {
-			intent.setClass(BaseActivity, BookDownloader.class);
-			intent.putExtra(BookDownloaderService.Key.SHOW_NOTIFICATIONS, BookDownloaderService.Notifications.ALL);
-			externalUrl = false;
-		} else {
-			externalUrl = true;
-		}
-		final NetworkLibrary nLibrary = NetworkLibrary.Instance(Paths.systemInfo(BaseActivity));
-		new Thread(new Runnable() {
+		final Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+		BaseActivity.runOnUiThread(new Runnable() {
 			public void run() {
 				try {
-					nLibrary.initialize(new ActivityNetworkContext(BaseActivity));
-				} catch (ZLNetworkException e) {
+					OrientationUtil.startActivity(BaseActivity, intent);
+				} catch (ActivityNotFoundException e) {
 					e.printStackTrace();
-					UIMessageUtil.showMessageText(BaseActivity, e.getMessage());
-					return;
 				}
-				intent.setData(Util.rewriteUri(Uri.parse(nLibrary.rewriteUrl(url, externalUrl))));
-				BaseActivity.runOnUiThread(new Runnable() {
-					public void run() {
-						try {
-							OrientationUtil.startActivity(BaseActivity, intent);
-						} catch (ActivityNotFoundException e) {
-							e.printStackTrace();
-						}
-					}
-				});
 			}
-		}).start();
+		});
 	}
 }

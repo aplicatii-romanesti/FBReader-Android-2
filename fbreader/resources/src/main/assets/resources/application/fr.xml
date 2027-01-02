@@ -299,8 +299,6 @@
 		<node name="day" value="Jour"/>
 		<node name="night" value="Nuit"/>
 		<node name="dayNight" value="Day/Night" toBeTranslated="true"/>
-		<node name="yotaSwitchToBackScreen" value="Passer à l'écran arrière"/>
-		<node name="yotaSwitchToFrontScreen" value="Passer à l'écran frontal"/>
 		<node name="networkLibrary" value="Bibliothèque réseau"/>
 		<node name="navigate" value="Naviguer">
 			<node name="toc" value="Table des Matières"/>
@@ -414,10 +412,6 @@
 			<node name="fullscreenMode" value="Mode plein écran">
 				<node name="summaryOn" value="Cacher les contrôles de navigation"/>
 				<node name="summaryOff" value="Afficher les contrôles de navigation"/>
-			</node>
-			<node name="disableButtonLights" value="Désactiver la lumière des boutons physiques pendant la lecture">
-				<node name="summaryOn" value="Désactive la lumière des boutons (ne fonctionne pas sur certains appareils)"/>
-				<node name="summaryOff" value="Ne pas essayer de désactiver la lumière des boutons"/>
 			</node>
 			<node name="twoColumnView" value="Affichage deux colonnes">
 				<node name="summaryOn" value="Afficher le contenu sur deux colonnes en mode paysage"/>
@@ -888,14 +882,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="Écran E-ink">
-			<node name="summary" value="Options spécifiques aux écrans E-ink"/>
-			<node name="enableFastRefresh" value="Mode de rafraîchissement rapide">
-				<node name="summaryOn" value="Utiliser MAJ écran rapide (pas très propre)"/>
-				<node name="summaryOff" value="Utiliser MAJ écran complète (propre mais lent)"/>
-			</node>
-			<node name="interval" value="Nombre de MAJ rapides entre rafraîchissements complets"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1186,10 +1172,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Section chiffrée"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Tournez l'appareil pour lire le livre. Pour renvoyer du texte à l'écran, toucher le bouton ci-dessous."/>
-		<node name="frontScreenButton" value="Passer à cet écran"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="i.e.: 20px, 10pt, 0.8em, 1ex, 120%"/>

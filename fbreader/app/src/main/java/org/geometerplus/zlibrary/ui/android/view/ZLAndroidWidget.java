@@ -361,16 +361,6 @@ public class ZLAndroidWidget extends MainView implements ZLViewWidget, View.OnLo
 		});
 	}
 
-	@Override
-	public boolean onTrackballEvent(MotionEvent event) {
-		if (event.getAction() == MotionEvent.ACTION_DOWN) {
-			onKeyDown(KeyEvent.KEYCODE_DPAD_CENTER, null);
-		} else {
-			ZLApplication.Instance().getCurrentView().onTrackballRotated((int)(10 * event.getX()), (int)(10 * event.getY()));
-		}
-		return true;
-	}
-
 	private class LongClickRunnable implements Runnable {
 		@Override
 		public void run() {

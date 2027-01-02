@@ -26,10 +26,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.view.KeyEvent;
 
-import org.fbreader.common.options.SyncOptions;
-
 import org.geometerplus.zlibrary.core.application.ZLKeyBindings;
-import org.geometerplus.zlibrary.core.language.Language;
 import org.geometerplus.zlibrary.core.options.*;
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
@@ -38,24 +35,13 @@ import org.geometerplus.zlibrary.text.view.style.*;
 import org.geometerplus.zlibrary.ui.android.library.ZLAndroidLibrary;
 import org.geometerplus.zlibrary.ui.android.view.ZLAndroidPaintContext;
 
-import org.geometerplus.fbreader.BrandConfig;
-import org.geometerplus.fbreader.Paths;
-import org.geometerplus.fbreader.tips.TipsManager;
 import org.geometerplus.fbreader.fbreader.*;
 import org.geometerplus.fbreader.fbreader.options.*;
 
 import org.geometerplus.android.fbreader.FBReader;
-import org.geometerplus.android.fbreader.dict.DictionaryUtil;
-import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
-import org.geometerplus.android.fbreader.network.auth.ActivityNetworkContext;
-import org.geometerplus.android.fbreader.preferences.fileChooser.FileChooserCollection;
 import org.geometerplus.android.fbreader.preferences.background.BackgroundPreference;
 
-import org.geometerplus.android.util.DeviceType;
-
 public class PreferenceActivity extends ZLPreferenceActivity {
-	private final ActivityNetworkContext myNetworkContext = new ActivityNetworkContext(this);
-	private final FileChooserCollection myChooserCollection = new FileChooserCollection(this, 2000);
 	private static final int BACKGROUND_REQUEST_CODE = 3000;
 	private BackgroundPreference myBackgroundPreference;
 
@@ -64,17 +50,8 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 	}
 
 	@Override
-	protected void onResume() {
-		super.onResume();
-		myNetworkContext.onResume();
-	}
-
-	@Override
 	protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-		if (myNetworkContext.onActivityResult(requestCode, resultCode, data)) {
-			return;
-		}
-
+		super.onActivityResult(requestCode, resultCode, data);
 		if (resultCode != RESULT_OK) {
 			return;
 		}
@@ -83,10 +60,7 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 			if (myBackgroundPreference != null) {
 				myBackgroundPreference.update(data);
 			}
-			return;
 		}
-
-		myChooserCollection.update(requestCode, data);
 	}
 
 	@Override
@@ -99,7 +73,6 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 		config.requestAllValuesForGroup("Files");
 		config.requestAllValuesForGroup("Scrolling");
 		config.requestAllValuesForGroup("Colors");
-		config.requestAllValuesForGroup("Sync");
 		setResult(FBReader.RESULT_REPAINT);
 
 		final ViewOptions viewOptions = new ViewOptions();
@@ -107,7 +80,6 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 		final FooterOptions footerOptions = viewOptions.getFooterOptions();
 		final PageTurningOptions pageTurningOptions = new PageTurningOptions();
 		final ImageOptions imageOptions = new ImageOptions();
-		final SyncOptions syncOptions = new SyncOptions();
 		final ColorProfile profile = viewOptions.getColorProfile();
 		final ZLTextStyleCollection collection = viewOptions.getTextStyleCollection();
 		final ZLKeyBindings keyBindings = new ZLKeyBindings();
@@ -117,123 +89,6 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 		// or set user-defined locale as default
 		final String decimalSeparator =
 			String.valueOf(new DecimalFormatSymbols(Locale.getDefault()).getDecimalSeparator());
-
-		final Screen directoriesScreen = createPreferenceScreen("directories");
-		final Runnable libraryUpdater = new Runnable() {
-			public void run() {
-				final BookCollectionShadow bookCollection = new BookCollectionShadow();
-				bookCollection.bindToService(PreferenceActivity.this, new Runnable() {
-					public void run() {
-						bookCollection.reset(false);
-						bookCollection.unbind();
-					}
-				});
-			}
-		};
-		directoriesScreen.addPreference(myChooserCollection.createPreference(
-			directoriesScreen.Resource, "bookPath", Paths.BookPathOption, libraryUpdater
-		));
-		directoriesScreen.addPreference(myChooserCollection.createPreference(
-			directoriesScreen.Resource, "downloadDir", Paths.DownloadsDirectoryOption(), libraryUpdater
-		));
-		final PreferenceSet fontReloader = new PreferenceSet.Reloader();
-		directoriesScreen.addPreference(myChooserCollection.createPreference(
-			directoriesScreen.Resource, "fontPath", Paths.FontPathOption, fontReloader
-		));
-		directoriesScreen.addPreference(myChooserCollection.createPreference(
-			directoriesScreen.Resource, "tempDir", Paths.TempDirectoryOption(this), null
-		));
-
-//FBReader-Android-2 -> disable network library sync menu item
-//		final Screen syncScreen = createPreferenceScreen("sync");
-//		final PreferenceSet syncPreferences = new PreferenceSet.Enabler() {
-//			@Override
-//			protected Boolean detectState() {
-//				return syncOptions.Enabled.getValue();
-//			}
-//		};
-//		syncScreen.addPreference(new UrlPreference(this, syncScreen.Resource, "site"));
-//		syncScreen.addPreference(new ZLCheckBoxPreference(
-//			this, syncScreen.Resource.getResource("enable")
-//		) {
-//			{
-//				if (syncOptions.Enabled.getValue()) {
-//					setChecked(true);
-//					setOnSummary(SyncUtil.getAccountName());
-//				} else {
-//					setChecked(false);
-//				}
-//			}
-//
-//			private void enableSynchronisation() {
-//				SyncOperations.enableSync(PreferenceActivity.this, syncOptions);
-//			}
-//
-//			@Override
-//			protected void onClick() {
-//				super.onClick();
-//				syncPreferences.run();
-//
-//				if (!isChecked()) {
-//					SyncUtil.logout(myNetworkContext);
-//					syncOptions.Enabled.setValue(false);
-//					enableSynchronisation();
-//					syncPreferences.run();
-//					new SyncData().reset();
-//					return;
-//				}
-//
-//				UIUtil.createExecutor(PreferenceActivity.this, "tryConnect").execute(new Runnable() {
-//					public void run() {
-//						myNetworkContext.perform(
-//							new JsonRequest(SyncOptions.BASE_URL + "login/test") {
-//								@Override
-//								public void processResponse(Object response) {
-//									final String account = (String)((Map)response).get("user");
-//									syncOptions.Enabled.setValue(account != null);
-//									enableSynchronisation();
-//									runOnUiThread(new Runnable() {
-//										public void run() {
-//											setOnSummary(account);
-//											syncPreferences.run();
-//										}
-//									});
-//								}
-//							},
-//							null,
-//							new ZLNetworkContext.OnError() {
-//								public void run(ZLNetworkException e) {
-//									e.printStackTrace();
-//									runOnUiThread(new Runnable() {
-//										public void run() {
-//											setChecked(false);
-//										}
-//									});
-//								}
-//							}
-//						);
-//					}
-//				}, null);
-//			}
-//
-//			private void setOnSummary(String account) {
-//				final String summary = account != null
-//					? Resource.getResource("summaryOnWithAccount").getValue().replace("%s", account)
-//					: Resource.getResource("summaryOn").getValue();
-//				runOnUiThread(new Runnable() {
-//					public void run() {
-//						setSummaryOn(summary);
-//					}
-//				});
-//			}
-//		});
-//		syncPreferences.add(syncScreen.addOption(syncOptions.UploadAllBooks, "uploadAllBooks", "values"));
-//		syncPreferences.add(syncScreen.addOption(syncOptions.Positions, "positions", "values"));
-//		syncPreferences.add(syncScreen.addOption(syncOptions.ChangeCurrentBook, "changeCurrentBook"));
-//		//syncPreferences.add(syncScreen.addOption(syncOptions.Metainfo, "metainfo", "values"));
-//		syncPreferences.add(syncScreen.addOption(syncOptions.Bookmarks, "bookmarks", "values"));
-//		syncPreferences.add(syncScreen.addOption(syncOptions.CustomShelves, "customShelves", "values"));
-//		syncPreferences.run();
 
 		final Screen appearanceScreen = createPreferenceScreen("appearance");
 		appearanceScreen.addPreference(new LanguagePreference(
@@ -292,37 +147,6 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 		));
 		 */
 		appearanceScreen.addOption(androidLibrary.ShowStatusBarOption, "showStatusBar");
-		appearanceScreen.addOption(androidLibrary.DisableButtonLightsOption, "disableButtonLights");
-
-		if (DeviceType.Instance().isEInk()) {
-			final EInkOptions einkOptions = new EInkOptions();
-			final Screen einkScreen = createPreferenceScreen("eink");
-			final PreferenceSet einkPreferences = new PreferenceSet.Enabler() {
-				@Override
-				protected Boolean detectState() {
-					return einkOptions.EnableFastRefresh.getValue();
-				}
-			};
-
-			einkScreen.addPreference(new ZLBooleanPreference(
-				this, einkOptions.EnableFastRefresh,
-				einkScreen.Resource.getResource("enableFastRefresh")
-			) {
-				@Override
-				protected void onClick() {
-					super.onClick();
-					einkPreferences.run();
-				}
-			});
-
-			final ZLIntegerRangePreference updateIntervalPreference = new ZLIntegerRangePreference(
-				this, einkScreen.Resource.getResource("interval"), einkOptions.UpdateInterval
-			);
-			einkScreen.addPreference(updateIntervalPreference);
-
-			einkPreferences.add(updateIntervalPreference);
-			einkPreferences.run();
-		}
 
 		final Screen textScreen = createPreferenceScreen("text");
 
@@ -334,10 +158,10 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 
 		final ZLTextBaseStyle baseStyle = collection.getBaseStyle();
 
-		fontReloader.add(textScreen.addPreference(new FontPreference(
+		textScreen.addPreference(new FontPreference(
 			this, textScreen.Resource.getResource("font"),
 			baseStyle.FontFamilyOption, false
-		)));
+		));
 		textScreen.addPreference(new ZLIntegerRangePreference(
 			this, textScreen.Resource.getResource("fontSize"),
 			baseStyle.FontSizeOption
@@ -667,64 +491,12 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 		scrollingScreen.addOption(pageTurningOptions.Horizontal, "horizontal");
 
 		final Screen dictionaryScreen = createPreferenceScreen("dictionary");
-
-		final List<String> langCodes = ZLResource.languageCodes();
-		final ArrayList<Language> languages = new ArrayList<Language>(langCodes.size() + 1);
-		for (String code : langCodes) {
-			languages.add(new Language(code));
-		}
-		Collections.sort(languages);
-		languages.add(0, new Language(
-			Language.ANY_CODE, dictionaryScreen.Resource.getResource("targetLanguage")
+		dictionaryScreen.addPreference(new ZLBooleanPreference(
+			PreferenceActivity.this,
+			miscOptions.NavigateAllWords,
+			dictionaryScreen.Resource.getResource("navigateOverAllWords")
 		));
-		final LanguagePreference targetLanguagePreference = new LanguagePreference(
-			this, dictionaryScreen.Resource.getResource("targetLanguage"), languages
-		) {
-			@Override
-			protected void init() {
-				setInitialValue(DictionaryUtil.TargetLanguageOption.getValue());
-			}
-
-			@Override
-			protected void setLanguage(String code) {
-				DictionaryUtil.TargetLanguageOption.setValue(code);
-			}
-		};
-
-		DictionaryUtil.init(this, new Runnable() {
-			public void run() {
-				dictionaryScreen.addPreference(new DictionaryPreference(
-					PreferenceActivity.this,
-					dictionaryScreen.Resource.getResource("dictionary"),
-					DictionaryUtil.singleWordTranslatorOption(),
-					DictionaryUtil.dictionaryInfos(PreferenceActivity.this, true)
-				) {
-					@Override
-					protected void onDialogClosed(boolean result) {
-						super.onDialogClosed(result);
-						targetLanguagePreference.setEnabled(
-							DictionaryUtil.getCurrentDictionaryInfo(true).SupportsTargetLanguageSetting
-						);
-					}
-				});
-				dictionaryScreen.addPreference(new DictionaryPreference(
-					PreferenceActivity.this,
-					dictionaryScreen.Resource.getResource("translator"),
-					DictionaryUtil.multiWordTranslatorOption(),
-					DictionaryUtil.dictionaryInfos(PreferenceActivity.this, false)
-				));
-				dictionaryScreen.addPreference(new ZLBooleanPreference(
-					PreferenceActivity.this,
-					miscOptions.NavigateAllWords,
-					dictionaryScreen.Resource.getResource("navigateOverAllWords")
-				));
-				dictionaryScreen.addOption(miscOptions.WordTappingAction, "longTapAction");
-				dictionaryScreen.addPreference(targetLanguagePreference);
-				targetLanguagePreference.setEnabled(
-					DictionaryUtil.getCurrentDictionaryInfo(true).SupportsTargetLanguageSetting
-				);
-			}
-		});
+		dictionaryScreen.addOption(miscOptions.WordTappingAction, "longTapAction");
 
 		final Screen imagesScreen = createPreferenceScreen("images");
 		imagesScreen.addOption(imageOptions.TapAction, "longTapAction");
@@ -735,9 +507,6 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 		final CancelMenuHelper cancelMenuHelper = new CancelMenuHelper();
 		final Screen cancelMenuScreen = createPreferenceScreen("cancelMenu");
 		cancelMenuScreen.addOption(cancelMenuHelper.ShowLibraryItemOption, "library");
-		if (BrandConfig.enableNetworkLibrary()) {
-			cancelMenuScreen.addOption(cancelMenuHelper.ShowNetworkLibraryItemOption, "networkLibrary");
-		}
 		cancelMenuScreen.addOption(cancelMenuHelper.ShowSearchLocalLibraryItemOption, "searchLocalLibrary");
 		cancelMenuScreen.addOption(cancelMenuHelper.ShowPreviousBookItemOption, "previousBook");
 		cancelMenuScreen.addOption(cancelMenuHelper.ShowPositionItemsOption, "positions");
@@ -748,11 +517,6 @@ public class PreferenceActivity extends ZLPreferenceActivity {
 			keyBindings.getOption(KeyEvent.KEYCODE_BACK, false), backKeyActions
 		));
 		// Removed obsolete backKeyLongPressAction; Android 16 gesture navigation has no long-press Back (T07)
-
-		if (BrandConfig.enableTips()) {
-			final Screen tipsScreen = createPreferenceScreen("tips");
-			tipsScreen.addOption(TipsManager.ShowTipsOption, "showTips");
-		}
 
 		final Screen aboutScreen = createPreferenceScreen("about");
 		aboutScreen.addPreference(new InfoPreference(

@@ -24,9 +24,7 @@ import org.geometerplus.android.fbreader.api.ApiServerImplementation;
 import org.geometerplus.android.fbreader.api.FBReaderIntents;
 import org.geometerplus.android.fbreader.config.ConfigInterface;
 import org.geometerplus.android.fbreader.config.ConfigService;
-import org.geometerplus.android.fbreader.httpd.DataService;
 import org.geometerplus.android.fbreader.libraryService.LibraryService;
-import org.geometerplus.android.fbreader.sync.SyncService;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -36,10 +34,13 @@ import static org.junit.Assert.assertNull;
 
 /**
  * Verifies IPC broadcast package scoping, absence of ghost DataService/SyncService lifecycle calls,
- * and hardened receiver / manifest boundaries (T06, ADR-0004).
+ * and hardened receiver / manifest boundaries (T06, T20, ADR-0004).
  */
 @RunWith(RobolectricTestRunner.class)
 public class IpcAndManifestSecurityTest {
+
+	private static final String DATA_SERVICE_CLASS = "org.geometerplus.android.fbreader.httpd.DataService";
+	private static final String SYNC_SERVICE_CLASS = "org.geometerplus.android.fbreader.sync.SyncService";
 
 	@Test
 	public void sqliteConfigBroadcastsAreScopedToDefaultPackage() throws Exception {
@@ -96,17 +97,15 @@ public class IpcAndManifestSecurityTest {
 	@Test
 	public void libraryServiceAndReaderHoldNoGhostDataServiceConnections() {
 		for (Field field : LibraryService.class.getDeclaredFields()) {
-			assertNotEquals(
+			assertFalse(
 				"LibraryService must not hold a DataService.Connection field",
-				DataService.Connection.class,
-				field.getType()
+				field.getType().getName().startsWith(DATA_SERVICE_CLASS)
 			);
 		}
 		for (Field field : FBReader.class.getDeclaredFields()) {
-			assertNotEquals(
+			assertFalse(
 				"FBReader must not hold a DataService.Connection field",
-				DataService.Connection.class,
-				field.getType()
+				field.getType().getName().startsWith(DATA_SERVICE_CLASS)
 			);
 		}
 	}
@@ -122,7 +121,7 @@ public class IpcAndManifestSecurityTest {
 			for (ServiceConnection conn : shadowApp.getBoundServiceConnections()) {
 				assertFalse(
 					"FBReader must not bind ghost DataService.Connection",
-					conn instanceof DataService.Connection
+					conn.getClass().getName().startsWith(DATA_SERVICE_CLASS)
 				);
 			}
 
@@ -134,13 +133,13 @@ public class IpcAndManifestSecurityTest {
 				final String action = started.getAction() != null ? started.getAction() : "";
 				assertFalse(
 					"FBReader must not start ghost SyncService",
-					SyncService.class.getName().equals(className)
+					SYNC_SERVICE_CLASS.equals(className)
 						|| FBReaderIntents.Action.SYNC_START.equals(action)
 						|| FBReaderIntents.Action.SYNC_QUICK_SYNC.equals(action)
 				);
 				assertNotEquals(
 					"FBReader must not start ghost DataService",
-					DataService.class.getName(),
+					DATA_SERVICE_CLASS,
 					className
 				);
 			}

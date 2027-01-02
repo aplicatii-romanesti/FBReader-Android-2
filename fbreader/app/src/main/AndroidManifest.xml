@@ -1,17 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest
 	xmlns:android="http://schemas.android.com/apk/res/android"
-	android:installLocation="auto"
 >
-	<!-- below is expected to be overwritten by the sdk vers in app.gradle -->
-	<!--uses-sdk
-	               android:minSdkVersion="14"
-	               android:targetSdkVersion="28"
-	/-->
-		<!--android:maxSdkVersion="10"
-	/-->
-	<supports-screens android:smallScreens="true" android:normalScreens="true" android:largeScreens="true" android:xlargeScreens="true" android:anyDensity="true"/>
-
 	<!-- FBReader-Android-2: Zero-permission privacy posture — POST_NOTIFICATIONS unused and removed (ADR-0004, T06) -->
 	<!-- FBReader-Android-2: WAKE_LOCK no longer needed; FBReader uses WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON -->
 	<!--<uses-permission android:name="android.permission.WAKE_LOCK" android:required="false"/>-->
@@ -24,9 +14,9 @@
 		android:icon="@drawable/fbreader"
 		android:logo="@drawable/fbreader_bw"
 		android:label="@string/app_name"
+		android:theme="@style/FBReader.Activity"
 		android:enableOnBackInvokedCallback="true"
 	>
-		<uses-library android:name="org.apache.http.legacy" android:required="false" />
 		<activity android:name="org.geometerplus.android.fbreader.error.BookReadingErrorActivity" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false">
 			<intent-filter>
 				<action android:name="${actionPrefix}.ERROR"/>
@@ -63,7 +53,7 @@
 			android:name="org.geometerplus.android.fbreader.FBReader"
 			android:launchMode="singleTask"
 			android:icon="@drawable/fbreader"
-			android:theme="@style/FBReader.Activity"
+			android:theme="@style/FBReader.Activity.NoActionBar"
 			android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|density|uiMode"
 			android:exported="false"
 		>
@@ -230,14 +220,6 @@
 				<action android:name="${actionPrefix}.CONFIG_SERVICE"/>
 			</intent-filter>
 		</service>
-		<!--service android:name="org.geometerplus.android.fbreader.sync.SyncService" android:launchMode="singleTask" android:process=":networkLibrary">
-			<intent-filter>
-				<action android:name="${actionPrefix}.sync.START"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="${actionPrefix}.sync.QUICK_SYNC"/>
-			</intent-filter>
-		</service-->
 		<activity
 			android:name="org.geometerplus.android.fbreader.library.BookInfoActivity"
 			android:theme="@style/FBReader.Activity"
@@ -290,148 +272,8 @@
 			</intent-filter>
 		</activity>
 		<activity android:name="org.geometerplus.android.fbreader.preferences.EditBookInfoActivity" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false"/>
-		<!--activity android:name="org.geometerplus.android.fbreader.sync.MissingBookActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/-->
-		<!-- (by FBReader-Android-2)activity android:name="org.geometerplus.android.fbreader.network.BookDownloader" android:process=":networkLibrary" android:theme="@android:style/Theme.NoDisplay">
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<category android:name="android.intent.category.BROWSABLE"/>
-				<data android:host="*" android:scheme="http"/>
-				<data android:pathPattern=".*\\.epub"/>
-				<data android:pathPattern=".*\\.oeb"/>
-				<data android:pathPattern=".*\\.fb2"/>
-				<data android:pathPattern=".*\\.fb2\\.zip"/>
-				<data android:pathPattern=".*\\.mobi"/>
-				<data android:pathPattern=".*\\.prc"/>
-				<data android:pathPattern=".*\\.txt"/>
-				<data android:pathPattern=".*\\.rtf"/>
-				<data android:pathPattern=".*\\.djvu"/>
-				<data android:pathPattern=".*\\.cbr"/>
-				<data android:pathPattern=".*\\.cbz"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<category android:name="android.intent.category.BROWSABLE"/>
-				<data android:host="*" android:scheme="http"/>
-				<data android:mimeType="application/epub+zip"/>
-				<data android:mimeType="application/x-pilot-prc"/>
-				<data android:mimeType="application/x-mobipocket-ebook"/>
-				<data android:mimeType="application/x-fictionbook+xml"/>
-				<data android:mimeType="application/x-fictionbook"/>
-				<data android:mimeType="application/djvu"/>
-				<data android:mimeType="application/x-djvu"/>
-				<data android:mimeType="application/x-cbr"/>
-				<data android:mimeType="application/x-cbz"/>
-				<data android:mimeType="image/vnd.djvu"/>
-				<data android:mimeType="image/x-djvu"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<category android:name="android.intent.category.BROWSABLE"/>
-				<data android:host="*rus.ec" android:mimeType="application/zip" android:scheme="http"/>
-				<data android:host="lib.ololo.cc" android:mimeType="application/zip" android:scheme="http"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<category android:name="android.intent.category.BROWSABLE"/>
-				<data android:host="*" android:scheme="book"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<category android:name="android.intent.category.BROWSABLE"/>
-				<data android:host="*" android:scheme="epub"/>
-			</intent-filter>
-		</activity>
-		<service android:name="org.geometerplus.android.fbreader.network.BookDownloaderService" android:launchMode="singleTask" android:process=":networkLibrary" android:exported="false"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.NetworkSearchActivity" android:process=":networkLibrary" android:theme="@android:style/Theme.NoDisplay">
-			<intent-filter>
-				<action android:name="android.intent.action.SEARCH"/>
-			</intent-filter>
-			<meta-data android:name="android.app.searchable" android:resource="@xml/searchable"/>
-		</activity>
-		<activity
-			android:name="org.geometerplus.android.fbreader.network.auth.TokenAuthActivity"
-			android:process=":networkLibrary"
-			android:theme="@android:style/Theme.NoDisplay"
-			android:launchMode="singleTask"
-		>
-			<intent-filter>
-				<action android:name="fbreader.network.AUTH"/>
-				<data android:host="*" android:scheme="fbreader-network-auth"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<category android:name="android.intent.category.BROWSABLE"/>
-			</intent-filter>
-		</activity>
-		<activity android:name="org.geometerplus.android.fbreader.network.NetworkLibraryPrimaryActivity" android:process=":networkLibrary" android:launchMode="singleTask" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize">
-			<meta-data android:name="android.app.default_searchable" android:value="org.geometerplus.android.fbreader.network.NetworkSearchActivity"/>
-			<intent-filter>
-				<action android:name="${actionPrefix}.OPEN_NETWORK_CATALOG"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:host="*" android:scheme="http"/>
-				<data android:host="*" android:scheme="https"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="${actionPrefix}.NETWORK_LIBRARY"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-			</intent-filter>
-		</activity>
-		<activity android:name="org.geometerplus.android.fbreader.network.NetworkLibrarySecondaryActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.AuthenticationActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.BuyBooksActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.AddCatalogMenuActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.AddCustomCatalogActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize">
-			<intent-filter>
-				<action android:name="${actionPrefix}.ADD_OPDS_CATALOG"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:host="data.fbreader.org" android:scheme="http" android:path="/add_catalog/editUrl"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<category android:name="android.intent.category.BROWSABLE"/>
-				<data android:host="*" android:scheme="opds"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="${actionPrefix}.ADD_OPDS_CATALOG_URL"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:host="*" android:scheme="http"/>
-			</intent-filter>
-			<intent-filter>
-				<action android:name="${actionPrefix}.ADD_OPDS_CATALOG_URL"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:host="*" android:scheme="https"/>
-			</intent-filter>
-		</activity>
-		<activity android:name="org.geometerplus.android.fbreader.network.AuthorisationMenuActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.litres.UserRegistrationActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.litres.AutoRegistrationActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.TopupMenuActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="org.geometerplus.android.fbreader.network.NetworkBookInfoActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize">
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-				<data android:host="*" android:scheme="litres-book"/>
-			</intent-filter>
-		</activity>
-		<activity android:name="org.geometerplus.android.fbreader.network.CatalogManagerActivity" android:process=":networkLibrary" android:theme="@style/FBReader.Activity"/>
-		<receiver android:name="org.geometerplus.android.fbreader.network.ListenerCallback" android:process=":networkLibrary">
-			<intent-filter>
-				<action android:name="${actionPrefix}.network.SIGNIN"/>
-				<category android:name="android.intent.category.DEFAULT"/>
-			</intent-filter>
-		</receiver>
-		<activity android:name="org.geometerplus.android.fbreader.tips.TipsActivity" android:theme="@style/FBReader.Dialog" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<activity android:name="com.paragon.dictionary.fbreader.OpenDictionaryActivity" android:theme="@style/FBReader.Transparent" android:configChanges="orientation|keyboardHidden|screenSize"/>
-		<service android:name="org.geometerplus.android.fbreader.httpd.DataService" android:launchMode="singleTask" android:process=":dataService" android:exported="false"/-->
-		<service android:name="group.pals.android.lib.ui.filechooser.services.LocalFileProvider" android:exported="false"/>
-		<activity android:name="group.pals.android.lib.ui.filechooser.FileChooserActivity" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
 		<activity android:name="org.geometerplus.android.fbreader.preferences.background.Chooser" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
 		<activity android:name="org.geometerplus.android.fbreader.preferences.background.PredefinedImages" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
-		<activity android:name="org.geometerplus.android.util.FolderListDialogActivity" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
 		<activity android:name="org.geometerplus.android.util.EditTagsDialogActivity" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
 		<activity android:name="org.geometerplus.android.util.EditAuthorsDialogActivity" android:configChanges="orientation|screenSize|keyboard|keyboardHidden" android:theme="@style/FBReader.Dialog" android:exported="false"/>
 		<provider android:name="org.geometerplus.android.fbreader.search.BookSearchHintProvider" android:authorities="${searchAuthority}" android:exported="false" />

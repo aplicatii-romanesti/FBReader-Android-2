@@ -306,8 +306,6 @@
 		<node name="day" value="دن"/>
 		<node name="night" value="رات"/>
 		<node name="dayNight" value="دن/ رات"/>
-		<node name="yotaSwitchToBackScreen" value="Switch to back screen" toBeTranslated="true"/>
-		<node name="yotaSwitchToFrontScreen" value="Switch to front screen" toBeTranslated="true"/>
 		<node name="networkLibrary" value="نیٹ ورک لائبریری"/>
 		<node name="navigate" value="Navigate" toBeTranslated="true">
 			<node name="toc" value="Table of Contents" toBeTranslated="true"/>
@@ -421,10 +419,6 @@
 			<node name="fullscreenMode" value="پوری سکرین موڈ">
 				<node name="summaryOn" value="Hide navigation controls" toBeTranslated="true"/>
 				<node name="summaryOff" value="Show navigation controls" toBeTranslated="true"/>
-			</node>
-			<node name="disableButtonLights" value="Disable button lights while reading" toBeTranslated="true">
-				<node name="summaryOn" value="Disable button lights (most devices)" toBeTranslated="true"/>
-				<node name="summaryOff" value="Don't disable button lights" toBeTranslated="true"/>
 			</node>
 			<node name="twoColumnView" value="دو کالم منظر">
 				<node name="summaryOn" value="Display text in two columns when viewed horizontally" toBeTranslated="true"/>
@@ -895,14 +889,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-انک سکرین">
-			<node name="summary" value="E-انک سکرین کے لیے مخصوص اختیارات"/>
-			<node name="enableFastRefresh" value="تیز رفتار ریفریش موڈ">
-				<node name="summaryOn" value="Use fast (but not very clean) screen update" toBeTranslated="true"/>
-				<node name="summaryOff" value="Use complete (clean, but slow) screen update" toBeTranslated="true"/>
-			</node>
-			<node name="interval" value="Number of fast updates between complete refreshes" toBeTranslated="true"/>
-		</node>
 		<node name="lockedOption" value="اس اختیار کو کھولنے کے لیے پریمیم ایڈیشن انسٹال کریں"/>
 	</node>
 	<node name="dialog">
@@ -1193,10 +1179,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Encrypted section" toBeTranslated="true"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Turn the device over to read your book. To return text to this screen, press the button below." toBeTranslated="true"/>
-		<node name="frontScreenButton" value="Switch to this screen" toBeTranslated="true"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="مثلا: 20px, 10pt, 0.8em, 1ex, 120%"/>

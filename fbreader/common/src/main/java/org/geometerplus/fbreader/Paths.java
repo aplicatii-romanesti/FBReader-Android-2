@@ -22,9 +22,7 @@ package org.geometerplus.fbreader;
 import java.io.*;
 import java.util.*;
 
-import android.annotation.TargetApi;
 import android.content.Context;
-import android.os.Build;
 import android.os.Environment;
 
 import org.fbreader.util.IOUtil;
@@ -115,7 +113,6 @@ public abstract class Paths {
 		return value != null ? value : (mainBookDirectory() + "/.FBReader");
 	}
 
-	@TargetApi(Build.VERSION_CODES.FROYO)
 	private static String getExternalCacheDirPath(Context context) {
 		final File d = context != null ? context.getExternalCacheDir() : null;
 		if (d != null) {

@@ -34,7 +34,7 @@ class ZLColorPreference extends ColorPreference {
 	ZLColorPreference(Context context, ZLResource resource, String resourceKey, ZLColorOption option) {
 		super(context);
 		myOption = option;
-		setWidgetLayoutResource(R.layout.color_preference);
+		setLayoutResource(R.layout.color_preference);
 
 		myTitle = resource.getResource(resourceKey).getValue();
 	}

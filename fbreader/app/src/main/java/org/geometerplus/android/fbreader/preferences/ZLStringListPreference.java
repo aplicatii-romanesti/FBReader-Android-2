@@ -20,7 +20,9 @@
 package org.geometerplus.android.fbreader.preferences;
 
 import android.content.Context;
-import android.preference.ListPreference;
+
+import androidx.preference.ListPreference;
+import androidx.preference.Preference;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
@@ -33,16 +35,32 @@ abstract class ZLStringListPreference extends ListPreference {
 
 	ZLStringListPreference(Context context, ZLResource resource, ZLResource valuesResource) {
 		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
 		setTitle(resource.getValue());
+		setDialogTitle(resource.getValue());
 		myValuesResource = valuesResource;
 
 		final ZLResource buttonResource = ZLResource.resource("dialog").getResource("button");
 		setPositiveButtonText(buttonResource.getResource("ok").getValue());
 		setNegativeButtonText(buttonResource.getResource("cancel").getValue());
+
+		setOnPreferenceChangeListener(new OnPreferenceChangeListener() {
+			@Override
+			public boolean onPreferenceChange(Preference preference, Object newValue) {
+				final String strValue = newValue != null ? newValue.toString() : null;
+				setValue(strValue);
+				onDialogClosed(true);
+				return false;
+			}
+		});
+	}
+
+	protected void onDialogClosed(boolean result) {
 	}
 
 	protected final void setList(String[] values) {
-		String[] texts = new String[values.length];
+		final String[] texts = new String[values.length];
 		for (int i = 0; i < values.length; ++i) {
 			final ZLResource resource = myValuesResource.getResource(values[i]);
 			texts[i] = resource.hasValue() ? resource.getValue() : values[i];
@@ -51,12 +69,10 @@ abstract class ZLStringListPreference extends ListPreference {
 	}
 
 	protected final void setLists(String[] values, String[] texts) {
-		assert(values.length == texts.length);
+		assert (values.length == texts.length);
 
 		setEntryValues(values);
 
-		// It appears that setEntries() DOES NOT perform any formatting on the char sequences
-		// http://developer.android.com/reference/android/preference/ListPreference.html#setEntries(java.lang.CharSequence[])
 		final String[] entries = new String[texts.length];
 		for (int i = 0; i < texts.length; ++i) {
 			try {
@@ -72,7 +88,7 @@ abstract class ZLStringListPreference extends ListPreference {
 		int index = 0;
 		boolean found = false;
 		final CharSequence[] entryValues = getEntryValues();
-		if (value != null) {
+		if (value != null && entryValues != null) {
 			for (int i = 0; i < entryValues.length; ++i) {
 				if (value.equals(entryValues[i])) {
 					index = i;
@@ -81,13 +97,14 @@ abstract class ZLStringListPreference extends ListPreference {
 				}
 			}
 		}
-		setValueIndex(index);
+		if (entryValues != null && entryValues.length > 0) {
+			setValueIndex(index);
+		}
 		return found;
 	}
 
 	@Override
 	public CharSequence getSummary() {
-		// standard getSummary() calls extra String.format(), that causes exceptions in some cases
 		return getEntry();
 	}
 }

@@ -73,12 +73,13 @@ public class TreeActivityBackNavigationTest {
 
 			new TreeAdapter(this) {
 				@Override
-				public View getView(int position, View convertView, ViewGroup parent) {
-					final TextView view = convertView instanceof TextView
-						? (TextView)convertView
-						: new TextView(TestTreeActivity.this);
-					view.setText(getItem(position).getName());
-					return view;
+				protected View createItemView(ViewGroup parent) {
+					return new TextView(TestTreeActivity.this);
+				}
+
+				@Override
+				protected void bindItemView(View view, FBTree tree, int position) {
+					((TextView)view).setText(tree.getName());
 				}
 			};
 			init(getIntent());

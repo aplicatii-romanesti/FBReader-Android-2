@@ -296,8 +296,6 @@
 		<node name="day" value="Nappali"/>
 		<node name="night" value="Éjjeli"/>
 		<node name="dayNight" value="Day/Night" toBeTranslated="true"/>
-		<node name="yotaSwitchToBackScreen" value="Váltás a hátsó képernyőre"/>
-		<node name="yotaSwitchToFrontScreen" value="Váltás az első képernyőre"/>
 		<node name="networkLibrary" value="Internetes könyvtár"/>
 		<node name="navigate" value="Navigáció">
 			<node name="toc" value="Tartalomjegyzék"/>
@@ -411,10 +409,6 @@
 			<node name="fullscreenMode" value="Teljes képernyős mód">
 				<node name="summaryOn" value="Navigációs elemek elrejtése"/>
 				<node name="summaryOff" value="Navigációs elemek megjelenítése"/>
-			</node>
-			<node name="disableButtonLights" value="Gombok megvilágításának kikapcsolása">
-				<node name="summaryOn" value="Megvilágítás kikapcsolása olvasás közben (nem minden eszköznél működik)"/>
-				<node name="summaryOff" value="Ne próbálja kikapcsolni a gombok háttérvilágítását"/>
 			</node>
 			<node name="twoColumnView" value="Kéthasábos megjelenítés">
 				<node name="summaryOn" value="A szöveg két hasábban jelenik meg, ha az eszközt vízszintesen tartják"/>
@@ -885,14 +879,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="E-ink kijelző">
-			<node name="summary" value="E-ink kijelzők különleges beállításai"/>
-			<node name="enableFastRefresh" value="Gyors frissítési mód">
-				<node name="summaryOn" value="Gyors (de nem tiszta) képernyőfrissítés hassnálata"/>
-				<node name="summaryOff" value="Teljes (tiszta, de lassú) képernyőfrissítés használata"/>
-			</node>
-			<node name="interval" value="Gyors frissítések száma teljes újratöltések között"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1183,10 +1169,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Encrypted section" toBeTranslated="true"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Fordítsa meg az eszközt az olvasáshoz. Ehhez a képernyőhöz való visszatéréshez nyomja meg az alsó gombot."/>
-		<node name="frontScreenButton" value="Váltás erre a kijelzőre"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="E.g.: 20px, 10pt, 0.8em, 1ex, 120%" toBeTranslated="true"/>

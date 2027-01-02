@@ -21,23 +21,29 @@ package org.geometerplus.android.util;
 
 import java.util.ArrayList;
 
-import android.app.AlertDialog;
-import android.app.ListActivity;
-import android.content.*;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
-import android.view.*;
-import android.widget.*;
-import android.text.InputType;
+import android.view.KeyEvent;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 import org.geometerplus.zlibrary.ui.android.R;
 
 public class EditAuthorsDialogActivity extends EditListDialogActivity {
-	public static final int REQ_CODE = 002;
-	
-	private final String AUTHOR_NAME_FILTER = "[\\p{L}0-9_\\-& ]*";
+	public static final int REQ_CODE = 2;
+
+	private static final String AUTHOR_NAME_FILTER = "[\\p{L}0-9_\\-& ]*";
 	private AutoCompleteTextView myInputField;
 	private int myEditPosition = -1;
 
@@ -47,15 +53,18 @@ public class EditAuthorsDialogActivity extends EditListDialogActivity {
 		setContentView(R.layout.edit_authors_dialog);
 
 		myResource = ZLResource.resource("dialog").getResource("editAuthors");
-		
+
 		final Intent intent = getIntent();
 		ArrayList<String> allAuthorList = intent.getStringArrayListExtra(Key.ALL_ITEMS_LIST);
+		if (allAuthorList == null) {
+			allAuthorList = new ArrayList<>();
+		}
 
 		myInputField = (AutoCompleteTextView)findViewById(R.id.edit_authors_input_field);
 		myInputField.setHint(myResource.getResource("addAuthor").getValue());
-		myInputField.setOnEditorActionListener(new TextView.OnEditorActionListener(){
-			public boolean onEditorAction (TextView v, int actionId, KeyEvent event){
-				if(actionId == EditorInfo.IME_ACTION_DONE){
+		myInputField.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+			public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+				if (actionId == EditorInfo.IME_ACTION_DONE) {
 					addAuthor(myInputField.getText().toString().trim(), myEditPosition);
 					myInputField.setText("");
 					myEditPosition = -1;
@@ -64,77 +73,75 @@ public class EditAuthorsDialogActivity extends EditListDialogActivity {
 				return true;
 			}
 		});
-		myInputField.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_dropdown_item_1line, allAuthorList));
-		
-		parseUIElements();
-		
-		final AuthorsAdapter adapter = new AuthorsAdapter();
-		setListAdapter(adapter);
-		getListView().setOnItemClickListener(adapter);
-		getListView().setOnItemLongClickListener(adapter);
+		myInputField.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, allAuthorList));
 
+		parseUIElements();
+		setEditListAdapter(new AuthorsAdapter());
 		setResult(RESULT_CANCELED);
 	}
-	
-	private void addAuthor(String author, int position){
-		if(author.length() != 0 && author.matches(AUTHOR_NAME_FILTER)){
-			if(position < 0){
-				if(!myEditList.contains(author)){
+
+	private void addAuthor(String author, int position) {
+		if (author.length() != 0 && author.matches(AUTHOR_NAME_FILTER)) {
+			if (position < 0) {
+				if (!myEditList.contains(author)) {
 					myEditList.add(author);
 				}
-			}else{
+			} else {
 				myEditList.set(position, author);
 			}
-			((BaseAdapter)getListAdapter()).notifyDataSetChanged();
+			if (getEditListAdapter() != null) {
+				getEditListAdapter().notifyDataSetChanged();
+			}
 		}
 	}
 
 	@Override
-	protected void onChooseContextMenu(int index, int itemPosition){
-		switch(index){
+	protected void onChooseContextMenu(int index, int itemPosition) {
+		switch (index) {
 			case 0:
 				editAuthor(itemPosition);
 				break;
 			case 1:
 				showAuthorRemoveDialog(itemPosition);
-				break; 
+				break;
 		}
-	}	
-	
-	private void editAuthor(int position){
+	}
+
+	private void editAuthor(int position) {
 		myEditPosition = position;
-		String s = (String)getListAdapter().getItem(position);
+		final String s = getEditListAdapter().getItem(position);
 		myInputField.setText(s);
 		myInputField.setSelection(myInputField.getText().length());
 		myInputField.requestFocus();
-		InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-		imm.showSoftInput(myInputField, InputMethodManager.SHOW_IMPLICIT);
+		final InputMethodManager imm = (InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE);
+		if (imm != null) {
+			imm.showSoftInput(myInputField, InputMethodManager.SHOW_IMPLICIT);
+		}
 	}
 
 	private class AuthorsAdapter extends EditListAdapter {
 		@Override
-		public View getView(final int position, View convertView, ViewGroup parent) {
-			final View view = super.getView(position, convertView, parent);
-
-			final View deleteButton = view.findViewById(R.id.edit_item_remove);
-			
+		public void onBindViewHolder(@NonNull final ViewHolder holder, int position) {
+			super.onBindViewHolder(holder, position);
 			if (myEditList.size() > 1) {
-				deleteButton.setVisibility(View.VISIBLE);
-				deleteButton.setOnClickListener(new View.OnClickListener() {
-					public void onClick(final View v) {
-						showAuthorRemoveDialog(position);
+				holder.deleteButton.setVisibility(View.VISIBLE);
+				holder.deleteButton.setOnClickListener(new View.OnClickListener() {
+					public void onClick(View v) {
+						final int pos = holder.getBindingAdapterPosition();
+						if (pos != RecyclerView.NO_POSITION) {
+							showAuthorRemoveDialog(pos);
+						}
 					}
 				});
-			}else{
-				deleteButton.setVisibility(View.INVISIBLE);
+			} else {
+				holder.deleteButton.setVisibility(View.INVISIBLE);
+				holder.deleteButton.setOnClickListener(null);
 			}
-
-			return view;
 		}
 	}
 
 	protected void showAuthorRemoveDialog(final int index) {
-		if (index < 0 || myResource == null) {
+		if (index < 0 || index >= myEditList.size() || myResource == null) {
 			return;
 		}
 
@@ -147,8 +154,8 @@ public class EditAuthorsDialogActivity extends EditListDialogActivity {
 			.setPositiveButton(buttonResource.getResource("yes").getValue(), new DialogInterface.OnClickListener() {
 				public void onClick(DialogInterface dialog, int id) {
 					myEditList.remove(index);
-					if (getListAdapter() != null) {
-						((BaseAdapter)getListAdapter()).notifyDataSetChanged();
+					if (getEditListAdapter() != null) {
+						getEditListAdapter().notifyDataSetChanged();
 					}
 				}
 			})

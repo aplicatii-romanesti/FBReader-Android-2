@@ -306,8 +306,6 @@
 		<node name="day" value="Дзень"/>
 		<node name="night" value="Ноч"/>
 		<node name="dayNight" value="Дзень/ноч"/>
-		<node name="yotaSwitchToBackScreen" value="Пераключыцца на задні экран"/>
-		<node name="yotaSwitchToFrontScreen" value="Пераключыцца на пярэдні экран"/>
 		<node name="networkLibrary" value="Сеткавая бібліятэка"/>
 		<node name="navigate" value="Перайсьці">
 			<node name="toc" value="Зьмест"/>
@@ -421,10 +419,6 @@
 			<node name="fullscreenMode" value="Поўнаэкранны рэжым">
 				<node name="summaryOn" value="Хаваць элемэнты навігацыі"/>
 				<node name="summaryOff" value="Паказваць элемэнты навігацыі"/>
-			</node>
-			<node name="disableButtonLights" value="Выключаць сьвятло кнопак падчас чытаньня">
-				<node name="summaryOn" value="Выключаць сьвятло кнопак (большасьць прылад)"/>
-				<node name="summaryOff" value="Не выключаць сьвятло кнопак"/>
 			</node>
 			<node name="twoColumnView" value="Выгляд двума слупкамі">
 				<node name="summaryOn" value="Паказваць тэкст двума слупкамі ў гарызантальным стане"/>
@@ -895,14 +889,6 @@
 				</node>
 			</node>
 		</node>
-		<node name="eink" value="Экран e-ink">
-			<node name="summary" value="Адмысловыя налады для экранаў e-ink"/>
-			<node name="enableFastRefresh" value="Рэжым хуткага абнаўленьня">
-				<node name="summaryOn" value="Карыстаць хуткае (ня вельмі чыстае) абнаўленьне экрану"/>
-				<node name="summaryOff" value="Карыстаць поўнае (чыстае і павольнае) абнаўленьне экрану"/>
-			</node>
-			<node name="interval" value="Колькасьць хуткіх абнаўленьняў паміж поўнымі абнаўленьнямі"/>
-		</node>
 		<node name="lockedOption" value="Install Premium Edition to unlock this option" toBeTranslated="true"/>
 	</node>
 	<node name="dialog">
@@ -1193,10 +1179,6 @@
 	</node>
 	<node name="drm">
 		<node name="encryptedSection" value="Зашыфраваная частка"/>
-	</node>
-	<node name="yota">
-		<node name="frontScreenMessage" value="Перавярніце прыладу, каб чытаць кнігу. Каб вярнуць тэкст на гэты экран, націсьніце кнопку зьнізу."/>
-		<node name="frontScreenButton" value="Пераключыцца на гэты экран"/>
 	</node>
 	<node name="hint">
 		<node name="positiveLength" value="Напрыклад: 20px, 10pt, 0.8em, 1ex, 120%"/>

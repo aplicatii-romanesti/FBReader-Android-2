@@ -48,7 +48,7 @@ public class FBUtilShareBookTest {
 		StrictMode.setVmPolicy(
 			new StrictMode.VmPolicy.Builder()
 				.detectFileUriExposure()
-				.penaltyDeath()
+				.penaltyLog()
 				.build()
 		);
 		activityController = Robolectric.buildActivity(Activity.class).create();

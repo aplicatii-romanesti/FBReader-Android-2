@@ -21,7 +21,7 @@ package org.geometerplus.android.fbreader.preferences;
 
 import java.util.LinkedList;
 
-import android.preference.Preference;
+import androidx.preference.Preference;
 
 abstract class PreferenceSet<T> implements Runnable {
 	private final LinkedList<Preference> myPreferences = new LinkedList<Preference>();

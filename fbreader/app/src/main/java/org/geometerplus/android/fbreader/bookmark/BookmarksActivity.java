@@ -19,40 +19,74 @@
 
 package org.geometerplus.android.fbreader.bookmark;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
 
-import android.app.*;
-import android.os.*;
-import android.view.*;
-import android.widget.*;
-import android.content.*;
+import android.app.SearchManager;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 
 import yuku.ambilwarna.widget.AmbilWarnaPrefWidgetView;
 
 import org.fbreader.util.android.ViewUtil;
 
-import org.geometerplus.zlibrary.core.util.MiscUtil;
-import org.geometerplus.zlibrary.core.resources.ZLResource;
 import org.geometerplus.zlibrary.core.options.ZLStringOption;
-
+import org.geometerplus.zlibrary.core.resources.ZLResource;
+import org.geometerplus.zlibrary.core.util.MiscUtil;
 import org.geometerplus.zlibrary.ui.android.R;
 
-import org.geometerplus.fbreader.book.*;
+import org.geometerplus.fbreader.book.Book;
+import org.geometerplus.fbreader.book.BookEvent;
+import org.geometerplus.fbreader.book.Bookmark;
+import org.geometerplus.fbreader.book.BookmarkQuery;
+import org.geometerplus.fbreader.book.HighlightingStyle;
+import org.geometerplus.fbreader.book.IBookCollection;
 
 import org.geometerplus.android.fbreader.FBReader;
 import org.geometerplus.android.fbreader.api.FBReaderIntents;
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow;
-import org.geometerplus.android.util.*;
+import org.geometerplus.android.util.OrientationUtil;
+import org.geometerplus.android.util.UIMessageUtil;
+import org.geometerplus.android.util.WindowInsetsUtil;
 
-public class BookmarksActivity extends Activity implements IBookCollection.Listener<Book> {
-	private static final int OPEN_ITEM_ID = 0;
-	private static final int EDIT_ITEM_ID = 1;
-	private static final int DELETE_ITEM_ID = 2;
+public class BookmarksActivity extends AppCompatActivity implements IBookCollection.Listener<Book> {
+	private static final String[] TAB_TAGS = { "thisBook", "allBooks", "search" };
 
-	private TabHost myTabHost;
+	private View myRootContainer;
+	private TabLayout myTabLayout;
+	private ViewPager2 myViewPager;
 
-	private final Map<Integer,HighlightingStyle> myStyles =
-		Collections.synchronizedMap(new HashMap<Integer,HighlightingStyle>());
+	private RecyclerView myThisBookList;
+	private RecyclerView myAllBooksList;
+	private RecyclerView mySearchResultsList;
+
+	private final Map<Integer, HighlightingStyle> myStyles =
+		Collections.synchronizedMap(new HashMap<Integer, HighlightingStyle>());
 
 	private final BookCollectionShadow myCollection = new BookCollectionShadow();
 	private volatile Book myBook;
@@ -68,41 +102,95 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 	private final ZLStringOption myBookmarkSearchPatternOption =
 		new ZLStringOption("BookmarkSearch", "Pattern", "");
 
-	private void createTab(String tag, int id) {
-		final String label = myResource.getResource(tag).getValue();
-		myTabHost.addTab(myTabHost.newTabSpec(tag).setIndicator(label).setContent(id));
+	private final Object myBookmarksLock = new Object();
+
+	private RecyclerView createBookmarksRecyclerView(int id) {
+		final RecyclerView rv = new RecyclerView(this);
+		rv.setId(id);
+		rv.setLayoutParams(new ViewGroup.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT,
+			ViewGroup.LayoutParams.MATCH_PARENT
+		));
+		rv.setLayoutManager(new LinearLayoutManager(this));
+		rv.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+		rv.setClipToPadding(false);
+		return rv;
 	}
 
 	@Override
 	public void onCreate(Bundle bundle) {
 		super.onCreate(bundle);
 
-		Thread.setDefaultUncaughtExceptionHandler(new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this));
+		Thread.setDefaultUncaughtExceptionHandler(
+			new org.geometerplus.zlibrary.ui.android.library.UncaughtExceptionHandler(this)
+		);
 		setContentView(R.layout.bookmarks);
-
 		setDefaultKeyMode(DEFAULT_KEYS_SEARCH_LOCAL);
 
 		final SearchManager manager = (SearchManager)getSystemService(SEARCH_SERVICE);
-		manager.setOnCancelListener(null);
+		if (manager != null) {
+			manager.setOnCancelListener(null);
+		}
 
-        myTabHost = (TabHost)findViewById(R.id.bookmarks_tabhost);
-		myTabHost.setup();
+		myRootContainer = findViewById(R.id.bookmarks_tabhost);
+		myTabLayout = (TabLayout)findViewById(R.id.bookmarks_tabs);
+		myViewPager = (ViewPager2)findViewById(R.id.bookmarks_pager);
 
-		// FBReader-Android-2: Apply SDK 36+ status-bar/cutout top+horizontal insets to TabHost and nav-bar bottom insets to ListViews (T08)
-		final ListView thisBookList = (ListView)findViewById(R.id.bookmarks_this_book);
-		final ListView allBooksList = (ListView)findViewById(R.id.bookmarks_all_books);
-		final ListView searchResultsList = (ListView)findViewById(R.id.bookmarks_search_results);
-		thisBookList.setClipToPadding(false);
-		allBooksList.setClipToPadding(false);
-		searchResultsList.setClipToPadding(false);
-		final int tabInitL = myTabHost.getPaddingLeft();
-		final int tabInitT = myTabHost.getPaddingTop();
-		final int tabInitR = myTabHost.getPaddingRight();
-		final int tabInitB = myTabHost.getPaddingBottom();
-		final int thisInitB = thisBookList.getPaddingBottom();
-		final int allInitB = allBooksList.getPaddingBottom();
-		final int searchInitB = searchResultsList.getPaddingBottom();
-		myTabHost.setOnApplyWindowInsetsListener((v, insets) -> {
+		myThisBookList = createBookmarksRecyclerView(R.id.bookmarks_this_book);
+		myAllBooksList = createBookmarksRecyclerView(R.id.bookmarks_all_books);
+		mySearchResultsList = createBookmarksRecyclerView(R.id.bookmarks_search_results);
+
+		final List<RecyclerView> pages = new ArrayList<>();
+		pages.add(myThisBookList);
+		pages.add(myAllBooksList);
+		pages.add(mySearchResultsList);
+
+		myViewPager.setOffscreenPageLimit(pages.size());
+		myViewPager.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+			@NonNull
+			@Override
+			public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+				final FrameLayout container = new FrameLayout(parent.getContext());
+				container.setLayoutParams(new ViewGroup.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT,
+					ViewGroup.LayoutParams.MATCH_PARENT
+				));
+				return new RecyclerView.ViewHolder(container) { };
+			}
+
+			@Override
+			public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+				final FrameLayout container = (FrameLayout)holder.itemView;
+				container.removeAllViews();
+				final RecyclerView pageView = pages.get(position);
+				if (pageView.getParent() instanceof ViewGroup) {
+					((ViewGroup)pageView.getParent()).removeView(pageView);
+				}
+				container.addView(pageView);
+			}
+
+			@Override
+			public int getItemCount() {
+				return pages.size();
+			}
+		});
+
+		new TabLayoutMediator(myTabLayout, myViewPager, new TabLayoutMediator.TabConfigurationStrategy() {
+			@Override
+			public void onConfigureTab(@NonNull TabLayout.Tab tab, int position) {
+				tab.setText(myResource.getResource(TAB_TAGS[position]).getValue());
+			}
+		}).attach();
+
+		// FBReader-Android-2: Apply SDK 36+ status-bar/cutout top+horizontal insets to container and nav-bar bottom insets to lists (T08, T21)
+		final int tabInitL = myRootContainer.getPaddingLeft();
+		final int tabInitT = myRootContainer.getPaddingTop();
+		final int tabInitR = myRootContainer.getPaddingRight();
+		final int tabInitB = myRootContainer.getPaddingBottom();
+		final int thisInitB = myThisBookList.getPaddingBottom();
+		final int allInitB = myAllBooksList.getPaddingBottom();
+		final int searchInitB = mySearchResultsList.getPaddingBottom();
+		myRootContainer.setOnApplyWindowInsetsListener((v, insets) -> {
 			final android.graphics.Insets topAndSides = insets.getInsets(
 				WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()
 			);
@@ -115,30 +203,26 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 				tabInitR + topAndSides.right,
 				tabInitB
 			);
-			thisBookList.setPadding(
-				thisBookList.getPaddingLeft(), thisBookList.getPaddingTop(),
-				thisBookList.getPaddingRight(), thisInitB + bottom.bottom
+			myThisBookList.setPadding(
+				myThisBookList.getPaddingLeft(), myThisBookList.getPaddingTop(),
+				myThisBookList.getPaddingRight(), thisInitB + bottom.bottom
 			);
-			allBooksList.setPadding(
-				allBooksList.getPaddingLeft(), allBooksList.getPaddingTop(),
-				allBooksList.getPaddingRight(), allInitB + bottom.bottom
+			myAllBooksList.setPadding(
+				myAllBooksList.getPaddingLeft(), myAllBooksList.getPaddingTop(),
+				myAllBooksList.getPaddingRight(), allInitB + bottom.bottom
 			);
-			searchResultsList.setPadding(
-				searchResultsList.getPaddingLeft(), searchResultsList.getPaddingTop(),
-				searchResultsList.getPaddingRight(), searchInitB + bottom.bottom
+			mySearchResultsList.setPadding(
+				mySearchResultsList.getPaddingLeft(), mySearchResultsList.getPaddingTop(),
+				mySearchResultsList.getPaddingRight(), searchInitB + bottom.bottom
 			);
 			return insets;
 		});
-		org.geometerplus.android.util.WindowInsetsUtil.requestApplyInsetsWhenAttached(myTabHost);
+		WindowInsetsUtil.requestApplyInsetsWhenAttached(myRootContainer);
 
-		createTab("thisBook", R.id.bookmarks_this_book);
-		createTab("allBooks", R.id.bookmarks_all_books);
-		createTab("search", R.id.bookmarks_search);
-
-		myTabHost.setOnTabChangedListener(new TabHost.OnTabChangeListener() {
-			public void onTabChanged(String tabId) {
-				if ("search".equals(tabId)) {
-					findViewById(R.id.bookmarks_search_results).setVisibility(View.GONE);
+		myViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+			@Override
+			public void onPageSelected(int position) {
+				if (position == 2 && mySearchResultsAdapter == null) {
 					onSearchRequested();
 				}
 			}
@@ -161,10 +245,8 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 					return;
 				}
 
-				myThisBookAdapter =
-					new BookmarksAdapter((ListView)findViewById(R.id.bookmarks_this_book), myBookmark != null);
-				myAllBooksAdapter =
-					new BookmarksAdapter((ListView)findViewById(R.id.bookmarks_all_books), false);
+				myThisBookAdapter = new BookmarksAdapter(myThisBookList, myBookmark != null);
+				myAllBooksAdapter = new BookmarksAdapter(myAllBooksList, false);
 				myCollection.addListener(BookmarksActivity.this);
 
 				updateStyles();
@@ -184,12 +266,13 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 		}
 	}
 
-	private final Object myBookmarksLock = new Object();
-
 	private void loadBookmarks() {
 		new Thread(new Runnable() {
 			public void run() {
 				synchronized (myBookmarksLock) {
+					if (myBook == null) {
+						return;
+					}
 					for (BookmarkQuery query = new BookmarkQuery(myBook, 50); ; query = query.next()) {
 						final List<Bookmark> thisBookBookmarks = myCollection.bookmarks(query);
 						if (thisBookBookmarks.isEmpty()) {
@@ -214,10 +297,13 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 		new Thread(new Runnable() {
 			public void run() {
 				synchronized (myBookmarksLock) {
+					if (myBook == null || myThisBookAdapter == null || myAllBooksAdapter == null) {
+						return;
+					}
 					final boolean flagThisBookTab = book.getId() == myBook.getId();
 					final boolean flagSearchTab = mySearchResultsAdapter != null;
 
-					final Map<String,Bookmark> oldBookmarks = new HashMap<String,Bookmark>();
+					final Map<String, Bookmark> oldBookmarks = new HashMap<>();
 					if (flagThisBookTab) {
 						for (Bookmark b : myThisBookAdapter.bookmarks()) {
 							oldBookmarks.put(b.Uid, b);
@@ -261,30 +347,36 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 
 	@Override
 	protected void onNewIntent(Intent intent) {
+		super.onNewIntent(intent);
 		OrientationUtil.setOrientation(this, intent);
 
 		if (!Intent.ACTION_SEARCH.equals(intent.getAction())) {
 			return;
 		}
 		String pattern = intent.getStringExtra(SearchManager.QUERY);
+		if (pattern == null) {
+			return;
+		}
 		myBookmarkSearchPatternOption.setValue(pattern);
 
-		final LinkedList<Bookmark> bookmarks = new LinkedList<Bookmark>();
+		final LinkedList<Bookmark> bookmarks = new LinkedList<>();
 		pattern = pattern.toLowerCase();
-		for (Bookmark b : myAllBooksAdapter.bookmarks()) {
-			if (MiscUtil.matchesIgnoreCase(b.getText(), pattern)) {
-				bookmarks.add(b);
+		if (myAllBooksAdapter != null) {
+			for (Bookmark b : myAllBooksAdapter.bookmarks()) {
+				if (MiscUtil.matchesIgnoreCase(b.getText(), pattern)) {
+					bookmarks.add(b);
+				}
 			}
 		}
 		if (!bookmarks.isEmpty()) {
-			final ListView resultsView = (ListView)findViewById(R.id.bookmarks_search_results);
-			resultsView.setVisibility(View.VISIBLE);
+			mySearchResultsList.setVisibility(View.VISIBLE);
 			if (mySearchResultsAdapter == null) {
-				mySearchResultsAdapter = new BookmarksAdapter(resultsView, false);
+				mySearchResultsAdapter = new BookmarksAdapter(mySearchResultsList, false);
 			} else {
 				mySearchResultsAdapter.clear();
 			}
 			mySearchResultsAdapter.addAll(bookmarks);
+			myViewPager.setCurrentItem(2, false);
 		} else {
 			UIMessageUtil.showErrorMessage(this, "bookmarkNotFound");
 		}
@@ -298,44 +390,38 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 
 	@Override
 	public boolean onSearchRequested() {
-		if (DeviceType.Instance().hasStandardSearchDialog()) {
-			startSearch(myBookmarkSearchPatternOption.getValue(), true, null, false);
-		} else {
-			SearchDialogUtil.showDialog(this, BookmarksActivity.class, myBookmarkSearchPatternOption.getValue(), null);
-		}
+		startSearch(myBookmarkSearchPatternOption.getValue(), true, null, false);
 		return true;
 	}
 
-	@Override
-	public boolean onContextItemSelected(MenuItem item) {
-		final int position = ((AdapterView.AdapterContextMenuInfo)item.getMenuInfo()).position;
-		final String tag = myTabHost.getCurrentTabTag();
-		final BookmarksAdapter adapter;
-		if ("thisBook".equals(tag)) {
-			adapter = myThisBookAdapter;
-		} else if ("allBooks".equals(tag)) {
-			adapter = myAllBooksAdapter;
-		} else if ("search".equals(tag)) {
-			adapter = mySearchResultsAdapter;
-		} else {
-			throw new RuntimeException("Unknown tab tag: " + tag);
-		}
-
-		final Bookmark bookmark = adapter.getItem(position);
-		switch (item.getItemId()) {
-			case OPEN_ITEM_ID:
-				gotoBookmark(bookmark);
-				return true;
-			case EDIT_ITEM_ID:
-				final Intent intent = new Intent(this, EditBookmarkActivity.class);
-				FBReaderIntents.putBookmarkExtra(intent, bookmark);
-				OrientationUtil.startActivity(this, intent);
-				return true;
-			case DELETE_ITEM_ID:
-				myCollection.deleteBookmark(bookmark);
-				return true;
-		}
-		return super.onContextItemSelected(item);
+	private void showBookmarkContextDialog(final Bookmark bookmark) {
+		final String[] items = new String[] {
+			myResource.getResource("openBook").getValue(),
+			myResource.getResource("editBookmark").getValue(),
+			myResource.getResource("deleteBookmark").getValue()
+		};
+		new AlertDialog.Builder(this)
+			.setTitle(bookmark.getText())
+			.setItems(items, new DialogInterface.OnClickListener() {
+				@Override
+				public void onClick(DialogInterface dialog, int which) {
+					switch (which) {
+						case 0:
+							gotoBookmark(bookmark);
+							break;
+						case 1: {
+							final Intent intent = new Intent(BookmarksActivity.this, EditBookmarkActivity.class);
+							FBReaderIntents.putBookmarkExtra(intent, bookmark);
+							OrientationUtil.startActivity(BookmarksActivity.this, intent);
+							break;
+						}
+						case 2:
+							myCollection.deleteBookmark(bookmark);
+							break;
+					}
+				}
+			})
+			.show();
 	}
 
 	private void gotoBookmark(Bookmark bookmark) {
@@ -349,20 +435,41 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 		}
 	}
 
-	private final class BookmarksAdapter extends BaseAdapter implements AdapterView.OnItemClickListener, View.OnCreateContextMenuListener {
+	public RecyclerView getThisBookRecyclerViewForTesting() {
+		return myThisBookList;
+	}
+
+	private final class BookmarksAdapter extends RecyclerView.Adapter<BookmarksAdapter.ViewHolder> {
 		private final List<Bookmark> myBookmarksList =
 			Collections.synchronizedList(new LinkedList<Bookmark>());
 		private volatile boolean myShowAddBookmarkItem;
 
-		BookmarksAdapter(ListView listView, boolean showAddBookmarkItem) {
+		class ViewHolder extends RecyclerView.ViewHolder {
+			final ImageView imageView;
+			final View colorContainer;
+			final AmbilWarnaPrefWidgetView colorView;
+			final TextView textView;
+			final TextView bookTitleView;
+
+			ViewHolder(@NonNull View itemView) {
+				super(itemView);
+				imageView = ViewUtil.findImageView(itemView, R.id.bookmark_item_icon);
+				colorContainer = ViewUtil.findView(itemView, R.id.bookmark_item_color_container);
+				colorView = (AmbilWarnaPrefWidgetView)ViewUtil.findView(itemView, R.id.bookmark_item_color);
+				textView = ViewUtil.findTextView(itemView, R.id.bookmark_item_text);
+				bookTitleView = ViewUtil.findTextView(itemView, R.id.bookmark_item_booktitle);
+			}
+		}
+
+		BookmarksAdapter(RecyclerView recyclerView, boolean showAddBookmarkItem) {
 			myShowAddBookmarkItem = showAddBookmarkItem;
-			listView.setAdapter(this);
-			listView.setOnItemClickListener(this);
-			listView.setOnCreateContextMenuListener(this);
+			recyclerView.setAdapter(this);
 		}
 
 		public List<Bookmark> bookmarks() {
-			return Collections.unmodifiableList(myBookmarksList);
+			synchronized (myBookmarksList) {
+				return new ArrayList<>(myBookmarksList);
+			}
 		}
 
 		public void addAll(final List<Bookmark> bookmarks) {
@@ -372,7 +479,7 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 						for (Bookmark b : bookmarks) {
 							final int position = Collections.binarySearch(myBookmarksList, b, myComparator);
 							if (position < 0) {
-								myBookmarksList.add(- position - 1, b);
+								myBookmarksList.add(-position - 1, b);
 							}
 						}
 					}
@@ -382,10 +489,9 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 		}
 
 		private boolean areEqualsForView(Bookmark b0, Bookmark b1) {
-			return
-				b0.getStyleId() == b1.getStyleId() &&
-				b0.getText().equals(b1.getText()) &&
-				b0.getTimestamp(Bookmark.DateType.Latest).equals(b1.getTimestamp(Bookmark.DateType.Latest));
+			return b0.getStyleId() == b1.getStyleId()
+				&& b0.getText().equals(b1.getText())
+				&& b0.getTimestamp(Bookmark.DateType.Latest).equals(b1.getTimestamp(Bookmark.DateType.Latest));
 		}
 
 		public void replace(final Bookmark old, final Bookmark b) {
@@ -400,7 +506,7 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 						}
 						final int position = Collections.binarySearch(myBookmarksList, b, myComparator);
 						if (position < 0) {
-							myBookmarksList.add(- position - 1, b);
+							myBookmarksList.add(-position - 1, b);
 						}
 					}
 					notifyDataSetChanged();
@@ -429,66 +535,7 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 			});
 		}
 
-		public void onCreateContextMenu(ContextMenu menu, View view, ContextMenu.ContextMenuInfo menuInfo) {
-			final int position = ((AdapterView.AdapterContextMenuInfo)menuInfo).position;
-			if (getItem(position) != null) {
-				menu.add(0, OPEN_ITEM_ID, 0, myResource.getResource("openBook").getValue());
-				menu.add(0, EDIT_ITEM_ID, 0, myResource.getResource("editBookmark").getValue());
-				menu.add(0, DELETE_ITEM_ID, 0, myResource.getResource("deleteBookmark").getValue());
-			}
-		}
-
-		@Override
-		public View getView(int position, View convertView, ViewGroup parent) {
-			final View view = (convertView != null) ? convertView :
-				LayoutInflater.from(parent.getContext()).inflate(R.layout.bookmark_item, parent, false);
-			final ImageView imageView = ViewUtil.findImageView(view, R.id.bookmark_item_icon);
-			final View colorContainer = ViewUtil.findView(view, R.id.bookmark_item_color_container);
-			final AmbilWarnaPrefWidgetView colorView =
-				(AmbilWarnaPrefWidgetView)ViewUtil.findView(view, R.id.bookmark_item_color);
-			final TextView textView = ViewUtil.findTextView(view, R.id.bookmark_item_text);
-			final TextView bookTitleView = ViewUtil.findTextView(view, R.id.bookmark_item_booktitle);
-
-			final Bookmark bookmark = getItem(position);
-			if (bookmark == null) {
-				imageView.setVisibility(View.VISIBLE);
-				imageView.setImageResource(R.drawable.ic_list_plus);
-				colorContainer.setVisibility(View.GONE);
-				textView.setText(myResource.getResource("new").getValue());
-				bookTitleView.setVisibility(View.GONE);
-			} else {
-				imageView.setVisibility(View.GONE);
-				colorContainer.setVisibility(View.VISIBLE);
-				BookmarksUtil.setupColorView(colorView, myStyles.get(bookmark.getStyleId()));
-				textView.setText(bookmark.getText());
-				if (myShowAddBookmarkItem) {
-					bookTitleView.setVisibility(View.GONE);
-				} else {
-					bookTitleView.setVisibility(View.VISIBLE);
-					bookTitleView.setText(bookmark.BookTitle);
-				}
-			}
-			return view;
-		}
-
-		@Override
-		public final boolean areAllItemsEnabled() {
-			return true;
-		}
-
-		@Override
-		public final boolean isEnabled(int position) {
-			return true;
-		}
-
-		@Override
-		public final long getItemId(int position) {
-			final Bookmark item = getItem(position);
-			return item != null ? item.getId() : -1;
-		}
-
-		@Override
-		public final Bookmark getItem(int position) {
+		public Bookmark getItem(int position) {
 			if (myShowAddBookmarkItem) {
 				--position;
 			}
@@ -496,22 +543,74 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 		}
 
 		@Override
-		public final int getCount() {
+		public int getItemCount() {
 			return myShowAddBookmarkItem ? myBookmarksList.size() + 1 : myBookmarksList.size();
 		}
 
-		public final void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+		@NonNull
+		@Override
+		public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+			final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.bookmark_item, parent, false);
+			return new ViewHolder(view);
+		}
+
+		@Override
+		public void onBindViewHolder(@NonNull final ViewHolder holder, int position) {
 			final Bookmark bookmark = getItem(position);
-			if (bookmark != null) {
-				gotoBookmark(bookmark);
-			} else if (myShowAddBookmarkItem) {
-				myShowAddBookmarkItem = false;
-				myCollection.saveBookmark(myBookmark);
+			if (bookmark == null) {
+				holder.imageView.setVisibility(View.VISIBLE);
+				holder.imageView.setImageResource(R.drawable.ic_list_plus);
+				holder.colorContainer.setVisibility(View.GONE);
+				holder.textView.setText(myResource.getResource("new").getValue());
+				holder.bookTitleView.setVisibility(View.GONE);
+			} else {
+				holder.imageView.setVisibility(View.GONE);
+				holder.colorContainer.setVisibility(View.VISIBLE);
+				BookmarksUtil.setupColorView(holder.colorView, myStyles.get(bookmark.getStyleId()));
+				holder.textView.setText(bookmark.getText());
+				if (myShowAddBookmarkItem) {
+					holder.bookTitleView.setVisibility(View.GONE);
+				} else {
+					holder.bookTitleView.setVisibility(View.VISIBLE);
+					holder.bookTitleView.setText(bookmark.BookTitle);
+				}
 			}
+
+			holder.itemView.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					final int pos = holder.getBindingAdapterPosition();
+					if (pos == RecyclerView.NO_POSITION) {
+						return;
+					}
+					final Bookmark item = getItem(pos);
+					if (item != null) {
+						gotoBookmark(item);
+					} else if (myShowAddBookmarkItem) {
+						myShowAddBookmarkItem = false;
+						myCollection.saveBookmark(myBookmark);
+					}
+				}
+			});
+			holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+				@Override
+				public boolean onLongClick(View v) {
+					final int pos = holder.getBindingAdapterPosition();
+					if (pos == RecyclerView.NO_POSITION) {
+						return false;
+					}
+					final Bookmark item = getItem(pos);
+					if (item != null) {
+						showBookmarkContextDialog(item);
+						return true;
+					}
+					return false;
+				}
+			});
 		}
 	}
 
-	// method from IBookCollection.Listener
+	@Override
 	public void onBookEvent(BookEvent event, Book book) {
 		switch (event) {
 			default:
@@ -520,8 +619,12 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 				runOnUiThread(new Runnable() {
 					public void run() {
 						updateStyles();
-						myAllBooksAdapter.notifyDataSetChanged();
-						myThisBookAdapter.notifyDataSetChanged();
+						if (myAllBooksAdapter != null) {
+							myAllBooksAdapter.notifyDataSetChanged();
+						}
+						if (myThisBookAdapter != null) {
+							myThisBookAdapter.notifyDataSetChanged();
+						}
 						if (mySearchResultsAdapter != null) {
 							mySearchResultsAdapter.notifyDataSetChanged();
 						}
@@ -534,7 +637,7 @@ public class BookmarksActivity extends Activity implements IBookCollection.Liste
 		}
 	}
 
-	// method from IBookCollection.Listener
+	@Override
 	public void onBuildEvent(IBookCollection.Status status) {
 	}
 }

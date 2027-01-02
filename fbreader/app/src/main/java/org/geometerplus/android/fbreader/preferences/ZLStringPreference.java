@@ -20,7 +20,9 @@
 package org.geometerplus.android.fbreader.preferences;
 
 import android.content.Context;
-import android.preference.EditTextPreference;
+
+import androidx.preference.EditTextPreference;
+import androidx.preference.Preference;
 
 import org.geometerplus.zlibrary.core.resources.ZLResource;
 
@@ -29,9 +31,23 @@ public abstract class ZLStringPreference extends EditTextPreference {
 
 	protected ZLStringPreference(Context context, ZLResource rootResource, String resourceKey) {
 		super(context);
+		setPersistent(false);
+		setIconSpaceReserved(false);
 
-		ZLResource resource = rootResource.getResource(resourceKey);
+		final ZLResource resource = rootResource.getResource(resourceKey);
 		setTitle(resource.getValue());
+		setDialogTitle(resource.getValue());
+		final ZLResource buttonResource = ZLResource.resource("dialog").getResource("button");
+		setPositiveButtonText(buttonResource.getResource("ok").getValue());
+		setNegativeButtonText(buttonResource.getResource("cancel").getValue());
+
+		setOnPreferenceChangeListener(new OnPreferenceChangeListener() {
+			@Override
+			public boolean onPreferenceChange(Preference preference, Object newValue) {
+				setValue(newValue != null ? newValue.toString() : "");
+				return false;
+			}
+		});
 	}
 
 	protected void setValue(String value) {
@@ -42,13 +58,5 @@ public abstract class ZLStringPreference extends EditTextPreference {
 
 	protected final String getValue() {
 		return myValue;
-	}
-
-	@Override
-	protected void onDialogClosed(boolean result) {
-		if (result) {
-			setValue(getEditText().getText().toString());
-		}
-		super.onDialogClosed(result);
 	}
 }

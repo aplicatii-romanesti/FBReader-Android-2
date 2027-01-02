@@ -10,7 +10,7 @@ adrs: ["ADR-0006"]
 blocked_by: ["T21"]
 unblocks: []
 regime: "clean-core-plus-pbrand"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T22] Deliver Pending Reader & Library UX Enhancements (`RootTree` Folder Top, Direct Book Tap, System Dark Mode & Theme Colors)
@@ -51,6 +51,6 @@ status: "TODO"
    - `./gradlew -Pbrand=Liturghier -PallowEmptyBooks=true :app:assembleFatDebug && ./scripts/verify_release_contracts.sh Liturghier fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] All 4 UX & theming improvements (`RootTree` top folder tree, direct book opening on tap, system Dark Mode sync, and theme-resolved XML text colors) are implemented and unit-tested.
-- [ ] Clean Core and White-Label contract checks pass 100%.
-- [ ] Task marked `DONE` in `docs/tasks/T22-reader-and-library-ux-enhancements.md` and `docs/tasks/README.md`.
+- [x] All 4 UX & theming improvements (`RootTree` top folder tree, direct book opening on tap, system Dark Mode sync, and theme-resolved XML text colors) are implemented and unit-tested.
+- [x] Clean Core and White-Label contract checks pass 100%.
+- [x] Task marked `DONE` in `docs/tasks/T22-reader-and-library-ux-enhancements.md` and `docs/tasks/README.md`.

@@ -36,7 +36,7 @@
 		android:completionThreshold="1"
 		android:layout_alignParentTop="true"
 	/>
-	<ListView
+	<androidx.recyclerview.widget.RecyclerView
 		android:id="@android:id/list"
 		android:layout_height="wrap_content"
 		android:layout_width="fill_parent"

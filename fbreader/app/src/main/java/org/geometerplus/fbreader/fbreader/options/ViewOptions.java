@@ -64,8 +64,10 @@ public class ViewOptions {
 			new ZLIntegerRangeOption("Options", "ScrollbarType", 0, 4, FBView.SCROLLBAR_SHOW_AS_FOOTER);
 		FooterHeight =
 			new ZLIntegerRangeOption("Options", "FooterHeight", 8, dpi / 8, dpi / 20);
+		// FBReader-Android-2: Follow Android system dark mode for default ColorProfile on fresh install (T22 / F-UX-03)
+		final String defaultProfile = zlibrary.isSystemNightMode() ? ColorProfile.NIGHT : ColorProfile.DAY;
 		ColorProfileName =
-			new ZLStringOption("Options", "ColorProfile", ColorProfile.DAY);
+			new ZLStringOption("Options", "ColorProfile", defaultProfile);
 		ColorProfileName.setSpecialName("colorProfile");
 	}
 
