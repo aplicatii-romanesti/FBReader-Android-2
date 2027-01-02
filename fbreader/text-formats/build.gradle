@@ -3,10 +3,12 @@ apply plugin: 'com.android.library'
 android {
 	namespace = 'org.fbreader.formats'
 	compileSdk {
-		version = beta(project.ext.globalCompileSdkMajor) {
-			it.minorApiLevel = project.ext.globalCompileSdkMinor
-			it.betaVersion = project.ext.globalCompileSdkBeta
-		}
+		version = project.ext.globalUsePreviewSdk
+			? beta(project.ext.globalCompileSdkMajor) {
+				it.minorApiLevel = project.ext.globalCompileSdkMinor
+				it.betaVersion = project.ext.globalCompileSdkBeta
+			}
+			: release(project.ext.globalCompileSdkMajor)
 	}
 	buildToolsVersion = project.ext.globalBuildToolsVersion
 	ndkVersion = project.ext.globalNdkVersion
@@ -17,7 +19,6 @@ android {
 
 	sourceSets {
 		main.java.srcDirs = ['src/main/java']
-		main.aidl.srcDirs = ['src/main/java']
 		main.res.srcDirs = ['src/main/res']
 		//main.jniLibs.srcDirs = ['src/main/libs'] //https://stackoverflow.com/questions/44954122/more-than-one-file-was-found-with-os-independent-path-lib-x86-libusb-so
 		main.manifest.srcFile 'src/main/AndroidManifest.xml'

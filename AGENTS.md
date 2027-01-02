@@ -11,8 +11,8 @@ This repository is a heavily customized GPLv2+ fork of **FBReader for Android 2.
 It serves as a **single-codebase white-label template** (`molitfelnic` branch) that produces **13+ Romanian Orthodox eBook Android apps** (e.g., `Molitfelnic`, `Liturghier`, `BibliaOrtodoxa`, `BibliotecaOrtodoxa`, `Pidalion`, `Sinaxar`, `Triodul`, `Mineiele`, `VietileSfintilor`, etc.) by injecting bundled EPUB assets, icons, metadata, and rewriting package/class/action identifiers at build time.
 
 ### Deep-Dive Documentation & Skills (Read On Demand)
-- **Master Task Execution Board & 22 Atomic Agent Task Specs (`T01`..`T22`)**: `docs/tasks/README.md` (synced to GitHub Issues via `scripts/github/sync_github_issues.sh`)
-- **Complete 61-Item Audit Findings Catalog (`F-*` -> Task & ADR Traceability)**: `docs/AUDIT_FINDINGS.md`
+- **Master Task Execution Board & 23 Atomic Agent Task Specs (`T01`..`T23`)**: `docs/tasks/README.md` (synced to GitHub Issues via `scripts/github/sync_github_issues.sh`)
+- **Complete 68-Item Audit Findings Catalog (`F-*` -> Task & ADR Traceability)**: `docs/AUDIT_FINDINGS.md` & `docs/LEGACY_HARDWARE_AUDIT.md`
 - **Architecture Decision Records (`ADR-0001`..`0009` — Read Before Cross-Cutting Changes)**: `docs/adr/README.md`
 - **SDK 36+ Modernization, Native Security & Clean-Core `-Pbrand` Decoupling Roadmap (Epics 0–5)**: `docs/MODERNIZATION_AND_DECOUPLING_ROADMAP.md`
 - **Full System Map, Module/IPC/JNI Dependency Graphs & Customizations Registry**: `docs/ARCHITECTURE.md`
@@ -81,12 +81,11 @@ Because `k.storeFile` points to `/p/...` (the mount path inside the Docker build
 ### C. Current Toolchain & SDK Notice
 Defined centrally in root `build.gradle` (`allprojects.project.ext`) and `gradle/wrapper/gradle-wrapper.properties`:
 - **AGP**: `9.5.3` | **Gradle**: `9.9.4` | **Java**: `11` | **NDK**: `31.0.16996043`
-- **SDK**: `compileSdk` = `android-38.0-beta2` (`buildToolsVersion` `38.0.0-rc2`), `minSdk` = `37`, `targetSdk` = `37`
-- **Important**: `minSdk = 37`, `targetSdk = 37`, and beta/RC `compileSdk` are currently set for beta/RC compatibility testing (see commit `39c897b4e`). Production direction targets **Android 16+ (`minSdk = 36+`, 64-bit `arm64-v8a`/`x86_64`)** — see `docs/adr/0005-minimum-sdk-36-and-64bit-abi-baseline.md` before Play Store release uploads.
-- **16 KB Page Size**: Verified passing under NDK `31.0.16996043` (`PT_LOAD p_align = 0x4000` and 16 KB-aligned uncompressed APK ZIP offsets on all 64-bit `.so` files).
+- **SDK**: Production default `compileSdk` = `36` (`buildToolsVersion` `36.0.0`), `minSdk` = `36`, `targetSdk` = `36`, 64-bit-only ABIs (`arm64-v8a`, `x86_64`) per `ADR-0005`. Pass `-PpreviewSdk=true` to test against preview `android-38.0-beta2` / `buildToolsVersion` `38.0.0-rc2` without editing build files.
+- **16 KB Page Size**: Verified passing under NDK `31.0.16996043` (`PT_LOAD p_align = 0x4000` and 16 KB-aligned uncompressed APK ZIP offsets on all 64-bit `.so` files — enforced by `scripts/verify_release_contracts.sh`).
 - **Versioning**: `fbreader/app/VERSION` (currently `2.6.72`) drives both `versionName` and `versionCode` (computed via `androidComponents.onVariants`: `major*1_000_000 + minor*10_000 + patch*100 + 10 + abiCode`).
 - **R8 / ProGuard**: `minifyEnabled false`, `shrinkResources false`, and root `proguard.cfg` currently sets `-dontshrink` / `-dontobfuscate` with stale FBReader 1.x rules (`BookModelImpl`). Before enabling R8, sync `proguard.cfg` with `NativeFormats/android/AndroidUtil.cpp` (`docs/adr/0008-native-jni-security-expat-upgrade-and-r8-enablement.md`).
-- **`.gitignore` Gotcha**: Both `fbreader/app/src/main/assets/data/SDCard/` and `fbreader/text-formats/` are currently listed in `.gitignore` — **new files** added under `fbreader/text-formats/` are silently ignored unless `.gitignore` is fixed (Epic 0.1) or `git add -f` is used!
+- **`.gitignore`**: `fbreader/app/src/main/assets/data/SDCard/` is ignored; `fbreader/text-formats/` was fixed in `T02` so new native files are tracked normally (only `**/build/`, `**/src/main/obj/`, `**/src/main/libs/` are ignored).
 
 ### D. Android 13–16+ (`SDK 36+`) Platform & Play Store Contract Rules
 When touching Intents, Receivers, UI Windows, or Manifest components:
@@ -143,8 +142,9 @@ See `docs/ARCHITECTURE.md` for the full Mermaid module graph, multi-process arch
 ## 5. Coding & Verification Conventions
 
 - **Language & Style**: Stick to Java 11 matching surrounding FBReader style (tabs for indentation in most upstream files; `my*` prefix for instance fields, `our*` for static fields). Mark fork-specific edits with brief `// aplicatii.romanesti: <reason>` comments when modifying upstream FBReader classes.
-- **No Test Suite Yet**: There are currently no unit or instrumentation tests in the repo. Validate every change by:
+- **Automated Tests & Verification Gates (`ADR-0009`)**: Validate every change by:
   1. Checking IDE inspections (`analyze_file`) on modified files.
-  2. Building `:app:assembleFatDebug` (verify Java compilation, AIDL generation, and NDK/C++ linking if JNI was touched).
-  3. Verifying white-label compatibility (no broken `molitfelnic` / `Molitfelnic` references or `BookUtil.getFirstFile()` marker changes).
+  2. Running JVM/Robolectric unit tests (`:util:testDebugUnitTest :common:testDebugUnitTest :app:testFatDebugUnitTest`).
+  3. Building `:app:assembleFatDebug` and verifying binary Play Store contracts (`bash scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk --check-repo-hygiene` — omit `--allow-legacy-post-notifications` after `T06`).
+  4. Running `bash scripts/test_build_scripts.sh` when touching `scripts/` or `molitfelnic_to_any_app_res/`.
 - **Minimal, Scoped Diffs**: This is a large legacy codebase with multi-process state and C++ JNI hooks. Avoid broad unsolicited refactors; keep changes surgical and verified.

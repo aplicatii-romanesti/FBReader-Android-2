@@ -54,7 +54,7 @@ Parse `-Pbrand=<TargetApp>` (default `""` = Clean OSS Core):
 
 ### 3.3. Build-Directory Staging Task `prepareBrandAssetsAndRes` (`F-SCR-04`, `F-SCR-05`)
 Stages into `fbreader/app/build/generated/whitelabel/${brand}/{res,assets}` (wired into `:app` `sourceSets` when `isWhiteLabel == true`, never touching `src/main/`!):
-1. **Icons**: Copies ONLY `drawable-*dpi/*.png` from `molitfelnic_to_any_app_res/${brand}/` (ignoring `*.png.kra` Krita files, `AppIcons/`, and stale XML folders). Also clean up the stale 2018 `layout/`, `layout-large/`, `xml/`, `values/`, `drawable/` directories in `molitfelnic_to_any_app_res/BibliotecaOrtodoxa_bibliotecaortodoxa/` and move `.png.kra` files out of `drawable-*dpi/` into `AppIcons/`.
+1. **Icons**: Copies ONLY `drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/*.png` from `molitfelnic_to_any_app_res/${brand}/` (skipping obsolete `drawable-ldpi/`, `*.png.kra` Krita files, `AppIcons/`, and stale XML folders). Also clean up the stale 2018 `layout/`, `layout-large/`, `xml/`, `values/`, `drawable/` directories in `molitfelnic_to_any_app_res/BibliotecaOrtodoxa_bibliotecaortodoxa/` and move `.png.kra` files out of `drawable-*dpi/` into `AppIcons/`.
 2. **Intro & Bundled EPUBs**:
    - Stages Romanian Orthodox `HowTO` `intro-ro.epub` (preserved under `scripts/resources/` or `molitfelnic_to_any_app_res/_shared/assets/data/intro/`).
    - Parses `epubs.list` safely: handles missing trailing EOF newlines (`Apostolul`, `Sinaxar`), unescapes `\ ` -> `' '`, resolves source books from `-PbooksDir` (defaulting to `~/Books`, with optional `-PallowEmptyBooks=true` for CI/IDE contract-only builds when `~/Books` is absent!), verifies CRC/`cksum` against `~/Books_with_HowTO` when present, and implements all **3 GNU `cp -rfp` modes**:

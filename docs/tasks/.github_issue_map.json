@@ -1,0 +1,176 @@
+{
+  "T01": {
+    "number": 6,
+    "state": "CLOSED",
+    "title": "[T01] Bootstrap Automated Test Harness & Play Store Binary Contract Verifier",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/6"
+  },
+  "T02": {
+    "number": 7,
+    "state": "CLOSED",
+    "title": "[T02] Fix .gitignore Native Module Trap, Prune Orphan JARs & Clean AGP 9 Manifest Debt",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/7"
+  },
+  "T03": {
+    "number": 8,
+    "state": "CLOSED",
+    "title": "[T03] Lock Production Android 16+ (minSdk = 36) Baseline & Drop Dead 32-Bit ABIs",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/8"
+  },
+  "T04": {
+    "number": 9,
+    "state": "CLOSED",
+    "title": "[T04] Fix Release Orchestration Script Bugs (build_all_molitfelnic_based.sh & dockerbuild.sh)",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/9"
+  },
+  "T05": {
+    "number": 10,
+    "state": "OPEN",
+    "title": "[T05] Fix FBUtil.shareBook() FileUriExposedException Crash via Scoped FileProvider",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/10"
+  },
+  "T06": {
+    "number": 11,
+    "state": "OPEN",
+    "title": "[T06] Harden Manifest Permissions, Exported Intent Filters, Ghost Services & Broadcast Scoping",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/11"
+  },
+  "T07": {
+    "number": 12,
+    "state": "OPEN",
+    "title": "[T07] Implement Android 16+ Predictive Back Across Reader & Library Subtrees",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/12"
+  },
+  "T08": {
+    "number": 13,
+    "state": "OPEN",
+    "title": "[T08] Implement Mandatory Edge-to-Edge & Display Cutout Safe Insets Across Reader & All Activities",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/13"
+  },
+  "T09": {
+    "number": 14,
+    "state": "OPEN",
+    "title": "[T09] Upgrade Bundled expat-2.0.1 (2007) to Modern libexpat & Block DTD Entity Amplification",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/14"
+  },
+  "T10": {
+    "number": 15,
+    "state": "OPEN",
+    "title": "[T10] Harden C++ Format Parsers (OleStorage, HuffDecompressor, LineBreaker) & Compiler Flags",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/15"
+  },
+  "T11": {
+    "number": 16,
+    "state": "OPEN",
+    "title": "[T11] Fix JNI Modified-UTF-8 Crashes, Pending-Exception Aborts & Reference Leaks",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/16"
+  },
+  "T12": {
+    "number": 17,
+    "state": "OPEN",
+    "title": "[T12] Retire libDeflatingDecompressor-v3.so (:zip-amse) in Favor of java.util.zip.Inflater",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/17"
+  },
+  "T13": {
+    "number": 18,
+    "state": "OPEN",
+    "title": "[T13] Sync proguard.cfg with AndroidUtil.cpp JNI Contracts & Enable R8 Shrinking",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/18"
+  },
+  "T14": {
+    "number": 19,
+    "state": "OPEN",
+    "title": "[T14] Extract Declarative brand_config.xml, Dynamic BookSearchHintProvider Authority & Centralized Intent Actions",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/19"
+  },
+  "T15": {
+    "number": 20,
+    "state": "OPEN",
+    "title": "[T15] Restore Brand-Neutral Upstream Packages & FBReader Classes on main",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/20"
+  },
+  "T16": {
+    "number": 21,
+    "state": "OPEN",
+    "title": "[T16] Implement Zero-Mutation -Pbrand=<App> Overlay Engine, <activity-alias> & whitelabel_build.sh",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/21"
+  },
+  "T17": {
+    "number": 22,
+    "state": "OPEN",
+    "title": "[T17] Add Zero-Permission SAF External Book Import (ACTION_OPEN_DOCUMENT & content:// ACTION_VIEW)",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/22"
+  },
+  "T18": {
+    "number": 23,
+    "state": "OPEN",
+    "title": "[T18] Consolidate 8 Legacy Dalvik OS Processes into Single App Process (+ :crash) & Synchronous In-Process Config",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/23"
+  },
+  "T19": {
+    "number": 24,
+    "state": "OPEN",
+    "title": "[T19] Adaptive Foldable WindowMetrics, ARGB_8888 Render Canvas & Modern Reader Overlay Toolbar",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/24"
+  },
+  "T20": {
+    "number": 25,
+    "state": "OPEN",
+    "title": "[T20] Prune Dead Subsystems (HTTPD, Legacy Network/Sync, DragSort, FileChooser), Vendored JARs & SDK < 36 Shims",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/25"
+  },
+  "T21": {
+    "number": 26,
+    "state": "OPEN",
+    "title": "[T21] Modernize Deprecated UI Framework Surfaces (PreferenceFragmentCompat, RecyclerView, ViewPager2, Snackbar)",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/26"
+  },
+  "T22": {
+    "number": 27,
+    "state": "OPEN",
+    "title": "[T22] Deliver Pending Reader & Library UX Enhancements (RootTree Folder Top, Direct Book Tap, System Dark Mode & Theme Colors)",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/27"
+  },
+  "T23": {
+    "number": 34,
+    "title": "[T23] Remove Legacy Hardware Support (DeviceType, Nook, YotaPhone, Trackball, Button Lights, Telephony & Ant Remnants)",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/34",
+    "state": "OPEN"
+  },
+  "EPIC-0": {
+    "number": 28,
+    "state": "CLOSED",
+    "title": "[EPIC-0] Build Hygiene, 64-Bit SDK 36+ Baseline & Automated Test Foundation",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/28"
+  },
+  "EPIC-1": {
+    "number": 29,
+    "state": "OPEN",
+    "title": "[EPIC-1] Android 16+ (SDK 36+) P0 Runtime, UI & Security Fixes",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/29"
+  },
+  "EPIC-2": {
+    "number": 30,
+    "state": "OPEN",
+    "title": "[EPIC-2] Native C++/JNI Security Hardening, libexpat Upgrade & R8 Shrinking",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/30"
+  },
+  "EPIC-3": {
+    "number": 31,
+    "state": "OPEN",
+    "title": "[EPIC-3] Clean OSS FBReader-Android-2 Core & Zero-Mutation -Pbrand=<App> White-Label Engine",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/31"
+  },
+  "EPIC-4": {
+    "number": 32,
+    "state": "OPEN",
+    "title": "[EPIC-4] Multi-Process Consolidation (8 -> 1 + :crash) & Adaptive Large-Screen Canvas",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/32"
+  },
+  "EPIC-5": {
+    "number": 33,
+    "state": "OPEN",
+    "title": "[EPIC-5] Dead-Code & JAR Pruning, AndroidX UI Refresh & Reader/Library UX Backlog",
+    "url": "https://github.com/aplicatii-romanesti/FBReader-Android-2/issues/33"
+  }
+}

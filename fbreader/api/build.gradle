@@ -7,10 +7,12 @@ dependencies {
 android {
 	namespace = 'org.geometerplus.android.fbreader.api' //'org.fbreader.api'
 	compileSdk {
-		version = beta(project.ext.globalCompileSdkMajor) {
-			it.minorApiLevel = project.ext.globalCompileSdkMinor
-			it.betaVersion = project.ext.globalCompileSdkBeta
-		}
+		version = project.ext.globalUsePreviewSdk
+			? beta(project.ext.globalCompileSdkMajor) {
+				it.minorApiLevel = project.ext.globalCompileSdkMinor
+				it.betaVersion = project.ext.globalCompileSdkBeta
+			}
+			: release(project.ext.globalCompileSdkMajor)
 	}
 	buildToolsVersion = project.ext.globalBuildToolsVersion
 

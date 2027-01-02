@@ -80,7 +80,7 @@ public final class BundledBooksSyncManager {
 	private static WeakReference<ProgressBar> sProgressBar = new WeakReference<>(null);
 	private static WeakReference<TextView> sProgressMessage = new WeakReference<>(null);
 
-	private static final class ManifestEntry {
+	static final class ManifestEntry {
 		final long size;
 		final long crc32;
 		final boolean extracted;
@@ -329,7 +329,7 @@ public final class BundledBooksSyncManager {
 		}
 	}
 
-	private static ManifestEntry syncSingleAsset(
+	static ManifestEntry syncSingleAsset(
 		AssetManager assets,
 		String assetPath,
 		File destFile,
@@ -429,7 +429,7 @@ public final class BundledBooksSyncManager {
 		}
 	}
 
-	private static Map<String, ManifestEntry> loadManifest(File manifestFile) {
+	static Map<String, ManifestEntry> loadManifest(File manifestFile) {
 		final Map<String, ManifestEntry> map = new LinkedHashMap<>();
 		if (!manifestFile.exists()) {
 			return map;
@@ -459,7 +459,7 @@ public final class BundledBooksSyncManager {
 		return map;
 	}
 
-	private static void saveManifest(File manifestFile, Map<String, ManifestEntry> entries) {
+	static void saveManifest(File manifestFile, Map<String, ManifestEntry> entries) {
 		final File tmpFile = new File(manifestFile.getParentFile(), MANIFEST_FILE_NAME + ".tmp");
 		BufferedWriter writer = null;
 		boolean success = false;
@@ -500,7 +500,7 @@ public final class BundledBooksSyncManager {
 		}
 	}
 
-	private static void pruneEmptyParents(File dir, File stopAt) {
+	static void pruneEmptyParents(File dir, File stopAt) {
 		File current = dir;
 		while (current != null && !current.equals(stopAt)) {
 			final String[] list = current.list();

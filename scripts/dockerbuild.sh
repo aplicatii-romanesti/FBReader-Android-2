@@ -20,13 +20,13 @@ shift
 
 ## if 2nd arg is apk or aab, we will do either only bundle or only apk
 RELEASE_TYPE=""
-if [[ -n $1 ]]; then
+if [[ -n ${1:-} ]]; then
   case $1 in
   apk)
-    RELEASE_TYPE="aab"
+    RELEASE_TYPE="apk"
     ;;
   aab)
-    RELEASE_TYPE="apk"
+    RELEASE_TYPE="aab"
     ;;
   *)
     echo "unsupported RELEASE_TYPE"
@@ -44,11 +44,15 @@ if [[ ! -d FBReader-Android-2 ]]; then
   git clone -b molitfelnic --single-branch git@github.com:aplicatii-romanesti/FBReader-Android-2.git
 else
   cd FBReader-Android-2
-  git pull
-  sleep 1
-  git checkout molitfelnic
-  git pull
-  sleep 3
+  if [[ -z "$(git status --porcelain)" ]]; then
+    git pull
+    sleep 1
+    git checkout molitfelnic
+    git pull
+    sleep 3
+  else
+    echo "Working tree contains local white-label transformations; skipping git pull."
+  fi
 fi
 
 BUILD_FOLDER=~/FBReader-Android-2
@@ -131,20 +135,27 @@ fi
 #or only pack:
 #docker run --rm --name fb -ti -v `pwd`/FBReader-Android-2:/p mingc/android-build-box:1.11.0 bash -c 'cd /p/ && ./gradlew  --gradle-user-home=/p/.gradle/ assembleRelease'
 
-ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/apk/fat/release/app-fat-release.apk | tee -a $NAME.log
-ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/bundle/fatRelease/app-fat-release.aab | tee -a $NAME.log
-ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/native-debug-symbols/fatRelease/native-debug-symbols.zip | tee -a $NAME.log
-cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/apk/fat/release/app-fat-release.apk ~/${NAME}.apk
-cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/bundle/fatRelease/app-fat-release.aab ~/${NAME}.aab
-cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/native-debug-symbols/fatRelease/native-debug-symbols.zip ~/${NAME}-native-debug-symbols.zip || true
-cp -rp ~/${NAME}.apk ~/${NAME}.aab /2way/ || true
-rm -f ~/${APP}.apk 2>/dev/null || true
-rm -f ~/${APP}.aab 2>/dev/null || true
-rm -f ~/${APP}-native-debug-symbols.zip 2>/dev/null || true
-ln -sf ~/${NAME}.apk ~/${APP}.apk
-ln -sf ~/${NAME}.aab ~/${APP}.aab
-ln -sf ~/${NAME}-native-debug-symbols.zip ~/${APP}-native-debug-symbols.zip || true
-ls -la ~/${NAME}.apk ~/${NAME}.aab || true
+if [[ $RELEASE_TYPE == "apk" || -z $RELEASE_TYPE ]]; then
+  ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/apk/fat/release/app-fat-release.apk | tee -a $NAME.log
+  cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/apk/fat/release/app-fat-release.apk ~/${NAME}.apk
+  cp -rp ~/${NAME}.apk /2way/ || true
+  rm -f ~/${APP}.apk 2>/dev/null || true
+  ln -sf ~/${NAME}.apk ~/${APP}.apk
+  ls -la ~/${NAME}.apk || true
+fi
+
+if [[ $RELEASE_TYPE == "aab" || -z $RELEASE_TYPE ]]; then
+  ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/bundle/fatRelease/app-fat-release.aab | tee -a $NAME.log
+  ls -la ${BUILD_FOLDER}/fbreader/app/build/outputs/native-debug-symbols/fatRelease/native-debug-symbols.zip | tee -a $NAME.log || true
+  cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/bundle/fatRelease/app-fat-release.aab ~/${NAME}.aab
+  cp -pf ${BUILD_FOLDER}/fbreader/app/build/outputs/native-debug-symbols/fatRelease/native-debug-symbols.zip ~/${NAME}-native-debug-symbols.zip || true
+  cp -rp ~/${NAME}.aab /2way/ || true
+  rm -f ~/${APP}.aab 2>/dev/null || true
+  rm -f ~/${APP}-native-debug-symbols.zip 2>/dev/null || true
+  ln -sf ~/${NAME}.aab ~/${APP}.aab
+  ln -sf ~/${NAME}-native-debug-symbols.zip ~/${APP}-native-debug-symbols.zip || true
+  ls -la ~/${NAME}.aab || true
+fi
 
 echo "Ended at: `date` (was started at $DATE_START" | tee -a $NAME.log
 

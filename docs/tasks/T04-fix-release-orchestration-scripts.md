@@ -10,7 +10,7 @@ adrs: ["ADR-0001"]
 blocked_by: ["T01"]
 unblocks: ["T16"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T04] Fix Release Orchestration Script Bugs (`build_all_molitfelnic_based.sh` & `dockerbuild.sh`)

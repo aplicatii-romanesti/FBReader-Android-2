@@ -5,7 +5,7 @@ DATE_NOW=$(date +%Y%m%d%H%M%S)
 if [[ -z $1 ]]; then
   #APPS_M_BASED_MANUAL_LIST=(Molitfelnic Apostolul BibliaOrtodoxa BibliotecaOrtodoxa ColindeUraturiPlugusor Evanghelia Liturghier Mineiele Pidalion Sinaxar Triodul VietileSfintilor )
   echo "Going to autodetect entire set"
-  APPS_M_BASED=(Molitfelnic $(ls -d ../molitfelnic_to_any_app_res/[A-Z]* | cut -d/ -f3) )
+  APPS_M_BASED=(Molitfelnic $(ls -d ../molitfelnic_to_any_app_res/[A-Z]* | cut -d/ -f3 | grep -vx 'Molitfelnic') )
 else
   echo "input received, cancel autodetect, processing requested only:"
   APPS_M_BASED=("$@")

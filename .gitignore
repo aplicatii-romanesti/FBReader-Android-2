@@ -29,12 +29,9 @@ FBReader-Android-Forked.iml
 *.keystore
 *.jks
 third-party/AmbilWarna/AmbilWarna.iml
-fbreader/text-formats/
-fbreader/app/arm64v8a/
-fbreader/app/armv7a/
-fbreader/app/fat/
-fbreader/app/x86/
-fbreader/app/x8664/
+**/build/
+**/src/main/obj/
+**/src/main/libs/
 fbreader/app/src/main/assets/data/SDCard/
 .externalNativeBuild
 *.log

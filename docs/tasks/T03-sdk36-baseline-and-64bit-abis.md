@@ -10,7 +10,7 @@ adrs: ["ADR-0005"]
 blocked_by: ["T01"]
 unblocks: ["T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T03] Lock Production Android 16+ (`minSdk = 36`) Baseline & Drop Dead 32-Bit ABIs

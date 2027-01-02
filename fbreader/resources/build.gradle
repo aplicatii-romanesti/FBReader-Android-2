@@ -7,10 +7,12 @@ dependencies {
 android {
 	namespace = 'org.fbreader.resources'
 	compileSdk {
-		version = beta(project.ext.globalCompileSdkMajor) {
-			it.minorApiLevel = project.ext.globalCompileSdkMinor
-			it.betaVersion = project.ext.globalCompileSdkBeta
-		}
+		version = project.ext.globalUsePreviewSdk
+			? beta(project.ext.globalCompileSdkMajor) {
+				it.minorApiLevel = project.ext.globalCompileSdkMinor
+				it.betaVersion = project.ext.globalCompileSdkBeta
+			}
+			: release(project.ext.globalCompileSdkMajor)
 	}
 	buildToolsVersion = project.ext.globalBuildToolsVersion
 
@@ -25,7 +27,6 @@ android {
 
 	sourceSets {
 		main.java.srcDirs = ['src/main/java']
-		main.aidl.srcDirs = ['src/main/java']
 		main.res.srcDirs = ['src/main/res']
 		main.assets.srcDirs = ['src/main/assets']
 		main.manifest.srcFile 'src/main/AndroidManifest.xml'

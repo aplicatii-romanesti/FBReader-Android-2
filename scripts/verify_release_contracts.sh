@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# Binary APK Play Store Contract Verifier (ADR-0009)
+# Verifies applicationId, exported MAIN/LAUNCHER component FQN, BookSearchHintProvider authority,
+# zero forbidden permissions, 64-bit-only ABIs, and 16 KB ELF + ZIP alignment against docs/play_store_contracts.json.
+#
+# Usage:
+#   bash scripts/verify_release_contracts.sh <VariantName> <PathToApk> [--allow-32bit] [--allow-legacy-post-notifications] [--check-repo-hygiene]
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+exec python3 - "${REPO_ROOT}" "$@" << 'PYEOF'
+import glob
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+repo_root = Path(sys.argv[1])
+args = sys.argv[2:]
+
+allow_32bit = "--allow-32bit" in args
+allow_legacy_post_notif = "--allow-legacy-post-notifications" in args
+check_repo_hygiene = "--check-repo-hygiene" in args
+positional = [a for a in args if not a.startswith("--")]
+
+if len(positional) < 2:
+    print("Usage: bash scripts/verify_release_contracts.sh <VariantName> <PathToApk> [--allow-32bit] [--allow-legacy-post-notifications] [--check-repo-hygiene]", file=sys.stderr)
+    sys.exit(2)
+
+variant_name, apk_path_str = positional[0], positional[1]
+apk_path = Path(apk_path_str)
+if not apk_path.is_file():
+    print(f"FAIL: APK not found: {apk_path}", file=sys.stderr)
+    sys.exit(1)
+
+contracts = json.loads((repo_root / "docs" / "play_store_contracts.json").read_text(encoding="utf-8"))
+if variant_name not in contracts["variants"]:
+    print(f"FAIL: Unknown variant '{variant_name}'. Known: {', '.join(sorted(contracts['variants']))}", file=sys.stderr)
+    sys.exit(2)
+
+expected = contracts["variants"][variant_name]
+failures = []
+
+
+def find_aapt2():
+    candidates = []
+    for env_var in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        sdk = os.environ.get(env_var)
+        if sdk:
+            candidates.extend(sorted(glob.glob(os.path.join(sdk, "build-tools", "*", "aapt2")), reverse=True))
+    home_sdk = Path.home() / "Android" / "Sdk" / "build-tools"
+    if home_sdk.is_dir():
+        candidates.extend(sorted(glob.glob(str(home_sdk / "*" / "aapt2")), reverse=True))
+    for c in candidates:
+        if os.access(c, os.X_OK):
+            return c
+    raise RuntimeError("Could not locate Android SDK aapt2 binary")
+
+
+aapt2 = find_aapt2()
+
+
+def run_cmd(cmd):
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"Command failed: {' '.join(cmd)}\n{res.stderr}")
+    return res.stdout
+
+
+# 1. Inspect badging (applicationId, launchable-activity, versionCode)
+badging = run_cmd([aapt2, "dump", "badging", str(apk_path)])
+pkg_m = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging)
+if not pkg_m:
+    failures.append("Could not parse package badging from aapt2")
+else:
+    actual_pkg, actual_vc, actual_vn = pkg_m.group(1), int(pkg_m.group(2)), pkg_m.group(3)
+    if actual_pkg != expected["applicationId"]:
+        failures.append(f"applicationId mismatch: expected '{expected['applicationId']}', got '{actual_pkg}'")
+    print(f"  package={actual_pkg} versionCode={actual_vc} versionName={actual_vn}")
+
+launchers = re.findall(r"launchable-activity: name='([^']+)'", badging)
+if launchers != [expected["launcherActivity"]]:
+    failures.append(f"launchable-activity mismatch: expected [{expected['launcherActivity']}], got {launchers}")
+else:
+    print(f"  launchable-activity={launchers[0]} (EXACT MATCH)")
+
+# 2. Inspect permissions
+perms_out = run_cmd([aapt2, "dump", "permissions", str(apk_path)])
+declared_perms = set(re.findall(r"uses-permission: name='([^']+)'", perms_out))
+if expected.get("isWhiteLabel", True):
+    forbidden = set(contracts["whitelabelForbiddenPermissions"])
+    if allow_legacy_post_notif:
+        forbidden.discard("android.permission.POST_NOTIFICATIONS")
+    leaked = sorted(declared_perms & forbidden)
+    if leaked:
+        failures.append(f"Forbidden permissions present in white-label APK: {leaked}")
+    else:
+        print(f"  permissions={sorted(declared_perms)} (zero forbidden permissions)")
+
+# 3. Inspect AndroidManifest.xml XML tree for BookSearchHintProvider authority & exported=false
+xmltree = run_cmd([aapt2, "dump", "xmltree", str(apk_path), "--file", "AndroidManifest.xml"])
+if expected["searchAuthority"] not in xmltree:
+    failures.append(f"Missing expected BookSearchHintProvider authority '{expected['searchAuthority']}' in AndroidManifest.xml")
+else:
+    print(f"  searchAuthority={expected['searchAuthority']} (FOUND)")
+
+# Verify FileProvider authority if FileProvider is registered
+if "androidx.core.content.FileProvider" in xmltree:
+    expected_fp = f"{expected['applicationId']}.fileprovider"
+    if expected_fp not in xmltree:
+        failures.append(f"FileProvider registered without expected authority '{expected_fp}'")
+
+# 4. Inspect native .so ABIs, 16 KB ELF PT_LOAD alignment, and 16 KB ZIP offset alignment
+required_align = contracts["requiredElfPageAlignmentBytes"]
+required_64 = set(contracts["requiredAbis64BitOnly"])
+forbidden_32 = set(contracts["forbiddenAbisOnSdk36Plus"])
+
+
+def check_elf64_alignment(data: bytes, name: str):
+    if len(data) < 64 or data[:4] != b"\x7fELF":
+        failures.append(f"{name}: invalid ELF header")
+        return
+    ei_class = data[4]
+    if ei_class != 2:  # ELFCLASS64
+        failures.append(f"{name}: expected 64-bit ELF (ELFCLASS64), got class={ei_class}")
+        return
+    e_phoff = struct.unpack_from("<Q", data, 32)[0]
+    e_phentsize = struct.unpack_from("<H", data, 54)[0]
+    e_phnum = struct.unpack_from("<H", data, 56)[0]
+    load_count = 0
+    for i in range(e_phnum):
+        off = e_phoff + i * e_phentsize
+        p_type, _p_flags, p_offset, p_vaddr, _p_paddr, _p_filesz, _p_memsz, p_align = struct.unpack_from("<IIQQQQQQ", data, off)
+        if p_type == 1:  # PT_LOAD
+            load_count += 1
+            if p_align < required_align:
+                failures.append(f"{name}: PT_LOAD #{i} p_align={hex(p_align)} < {hex(required_align)}")
+            if (p_vaddr - p_offset) % required_align != 0:
+                failures.append(f"{name}: PT_LOAD #{i} (vaddr-offset) not 16KB aligned")
+    if load_count == 0:
+        failures.append(f"{name}: zero PT_LOAD segments found")
+
+
+with zipfile.ZipFile(apk_path, "r") as zf:
+    found_abis = set()
+    so_entries = [zi for zi in zf.infolist() if zi.filename.startswith("lib/") and zi.filename.endswith(".so")]
+    for zi in so_entries:
+        parts = zi.filename.split("/")
+        if len(parts) < 3:
+            continue
+        abi = parts[1]
+        found_abis.add(abi)
+        if abi in required_64:
+            # Verify uncompressed STORED + 16KB ZIP data offset
+            if zi.compress_type == zipfile.ZIP_STORED:
+                with open(apk_path, "rb") as raw_apk:
+                    raw_apk.seek(zi.header_offset)
+                    lhdr = raw_apk.read(30)
+                    fname_len, extra_len = struct.unpack_from("<HH", lhdr, 26)
+                    data_offset = zi.header_offset + 30 + fname_len + extra_len
+                if data_offset % required_align != 0:
+                    failures.append(f"{zi.filename}: uncompressed ZIP data_offset={hex(data_offset)} is NOT 16KB aligned")
+            check_elf64_alignment(zf.read(zi.filename), zi.filename)
+
+    missing_64 = sorted(required_64 - found_abis)
+    if missing_64:
+        failures.append(f"Missing required 64-bit ABIs: {missing_64}")
+    if not allow_32bit:
+        leaked_32 = sorted(found_abis & forbidden_32)
+        if leaked_32:
+            failures.append(f"Forbidden 32-bit ABIs present in APK: {leaked_32}")
+    print(f"  native ABIs={sorted(found_abis)} (64-bit ELF & 16KB alignment checked on {sum(1 for z in so_entries if z.filename.split('/')[1] in required_64)} libs)")
+
+# 5. Optional repo hygiene checks (used by T02+)
+if check_repo_hygiene:
+    chk = subprocess.run(
+        ["git", "-C", str(repo_root), "check-ignore", "fbreader/text-formats/src/main/jni/NewProbeFile.cpp"],
+        capture_output=True, text=True
+    )
+    if chk.returncode == 0:
+        failures.append(".gitignore still ignores new files in fbreader/text-formats/")
+    for mf in list(repo_root.glob("fbreader/*/src/main/AndroidManifest.xml")) + list(repo_root.glob("third-party/**/AndroidManifest.xml")):
+        if "build" in mf.parts:
+            continue
+        txt = re.sub(r"<!--.*?-->", "", mf.read_text(encoding="utf-8", errors="ignore"), flags=re.S)
+        if re.search(r"<manifest[^>]*\bpackage\s*=", txt):
+            failures.append(f"Legacy package=\"...\" attribute in {mf.relative_to(repo_root)}")
+        if re.search(r"<service[^>]*\bandroid:launchMode\s*=", txt):
+            failures.append(f"Invalid android:launchMode on <service> in {mf.relative_to(repo_root)}")
+
+if failures:
+    print(f"\nCONTRACT CHECK FAILED for {variant_name} ({len(failures)} issue(s)):", file=sys.stderr)
+    for f in failures:
+        print(f"  - {f}", file=sys.stderr)
+    sys.exit(1)
+
+print(f"\nPASS: All Play Store & 16KB binary contracts verified for {variant_name}!")
+PYEOF

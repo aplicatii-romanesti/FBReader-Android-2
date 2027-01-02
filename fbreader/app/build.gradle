@@ -28,6 +28,14 @@ dependencies {
     implementation files('libs/nanohttpd-2.0.5.jar')
     implementation files('libs/httpmime-4.2.5.jar')
     implementation files('libs/pdfparse.jar')
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.19'
+    testImplementation 'androidx.test:core:1.7.0'
+
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test:rules:1.7.0'
 }
 
 def hasReleaseKeystore = false
@@ -69,10 +77,12 @@ android {
 android {
 	namespace = 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
 	compileSdk {
-		version = beta(project.ext.globalCompileSdkMajor) {
-			it.minorApiLevel = project.ext.globalCompileSdkMinor
-			it.betaVersion = project.ext.globalCompileSdkBeta
-		}
+		version = project.ext.globalUsePreviewSdk
+			? beta(project.ext.globalCompileSdkMajor) {
+				it.minorApiLevel = project.ext.globalCompileSdkMinor
+				it.betaVersion = project.ext.globalCompileSdkBeta
+			}
+			: release(project.ext.globalCompileSdkMajor)
 	}
 	buildToolsVersion = project.ext.globalBuildToolsVersion
 	useLibrary 'org.apache.http.legacy'
@@ -93,10 +103,7 @@ android {
         targetSdk = project.ext.globalTargetSdkVersion
         versionCode = 1 // this is to be set by code below
         versionName = new File("$projectDir/VERSION").text.trim()
-
-		multiDexEnabled true
-		//aplicatii.romanesti:
-		//multiDexEnabled project.ext.globalMultiDexEnabled
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField "String", "FBNETWORK_KEY", "${FBREADER_ORG_FBNETWORK_KEY}"
         buildConfigField "String", "FBNETWORK_SECRET", "${FBREADER_ORG_FBNETWORK_SECRET}"
@@ -153,9 +160,8 @@ android {
             dimension = 'abi'
             versionCode = 1
             ndk {
-                abiFilters += ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
-                // abiFilters 'x86', 'armeabi-v7a'
-                // , 'armeabi', 'mips'
+                // 64-bit-only ABIs for Android 16+ (minSdk = 36) per ADR-0005
+                abiFilters += ['arm64-v8a', 'x86_64']
             }
             applicationId 'org.geometerplus.zlibrary.ui.android.aplicatii.romanesti_molitfelnic'
             if (hasReleaseKeystore) {
@@ -228,6 +234,13 @@ android {
 	compileOptions {
 		sourceCompatibility JavaVersion.VERSION_11
 		targetCompatibility JavaVersion.VERSION_11
+	}
+
+	testOptions {
+		unitTests {
+			includeAndroidResources = true
+			returnDefaultValues = true
+		}
 	}
 }
 

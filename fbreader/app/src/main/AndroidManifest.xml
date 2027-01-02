@@ -53,7 +53,7 @@
 				<data android:scheme="unsatisfiedlinkerror"/>
 			</intent-filter>
 		</activity>
-		<service android:name="org.geometerplus.android.fbreader.api.ApiService" android:launchMode="singleTask" android:exported="false">
+		<service android:name="org.geometerplus.android.fbreader.api.ApiService" android:exported="false">
 			<intent-filter>
 				<action android:name="android.mfbreadermolitfelnic.action.API"/>
 				<category android:name="android.intent.category.DEFAULT"/>
@@ -199,12 +199,12 @@
 		</activity>
 
 		<activity android:name="org.geometerplus.android.fbreader.image.ImageViewActivity" android:process=":imageView" android:theme="@style/FBReader.Activity" android:configChanges="orientation|keyboardHidden|screenSize" android:exported="false" />
-		<service android:name="org.geometerplus.android.fbreader.libraryService.LibraryService" android:launchMode="singleTask" android:process=":libraryService" android:exported="false">
+		<service android:name="org.geometerplus.android.fbreader.libraryService.LibraryService" android:process=":libraryService" android:exported="false">
 			<intent-filter>
 				<action android:name="android.mfbreadermolitfelnic.action.LIBRARY_SERVICE"/>
 			</intent-filter>
 		</service>
-		<service android:name="org.geometerplus.android.fbreader.config.ConfigService" android:launchMode="singleTask" android:process=":configService" android:exported="false">
+		<service android:name="org.geometerplus.android.fbreader.config.ConfigService" android:process=":configService" android:exported="false">
 			<intent-filter>
 				<action android:name="android.mfbreadermolitfelnic.action.CONFIG_SERVICE"/>
 			</intent-filter>

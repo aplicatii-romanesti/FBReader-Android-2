@@ -8,7 +8,7 @@ labels: ["priority:P2-medium", "epic:5-cleanup-ux", "area:build"]
 findings: ["F-DEAD-01", "F-DEAD-02", "F-DEAD-03", "F-DEAD-04", "F-3RD-01", "F-3RD-04", "F-BLD-06"]
 adrs: ["ADR-0004", "ADR-0005"]
 blocked_by: ["T17", "T19"]
-unblocks: ["T21"]
+unblocks: ["T21", "T23"]
 regime: "clean-core-plus-pbrand"
 status: "TODO"
 ---
@@ -30,9 +30,9 @@ status: "TODO"
 
 1. **Delete Double-Dead `DataService` / `NanoHTTPD` (`F-DEAD-01`)**:
    - Delete `fbreader/app/src/main/java/org/geometerplus/android/fbreader/httpd/` (`DataService`, `DataServer`, `DataUtil`, `DataInterface.aidl`), `OpenVideoAction.java`, `getCoverUrl` in `LibraryInterface.aidl`, and `fbreader/app/libs/nanohttpd-2.0.5.jar`.
-2. **Retire `:drag-sort-listview` & Dead 2012 Apache-HTTP Network/Sync/Tips/E-Ink Stack (`F-DEAD-02`, `F-DEAD-04`, `F-3RD-01`)**:
+2. **Retire `:drag-sort-listview` & Dead 2012 Apache-HTTP Network/Sync/Tips Stack (`F-DEAD-02`, `F-DEAD-04`, `F-3RD-01`)**:
    - Remove `:drag-sort-listview` from `settings.gradle` and `fbreader/app/build.gradle`, and delete `third-party/drag-sort-listview/`.
-   - Remove dead `org.geometerplus.fbreader.network.*`, `org.geometerplus.android.fbreader.network.*`, `org.geometerplus.android.fbreader.sync.*`, `zlibrary.core.network.*`, `SQLiteCookieDatabase`, `tips/` (`TipsActivity`, `TipsManager`), `eink/` (`Nook2Util`), `pdfparse.jar` (`PDFPlugin` external stub), `httpmime-4.2.5.jar`, `com.googlecode.json-simple:json-simple:1.1.1`, `useLibrary 'org.apache.http.legacy'`, `<uses-library android:name="org.apache.http.legacy"/>`, and the commented-out L274–409 block in `AndroidManifest.xml`.
+   - Remove dead `org.geometerplus.fbreader.network.*`, `org.geometerplus.android.fbreader.network.*`, `org.geometerplus.android.fbreader.sync.*`, `zlibrary.core.network.*`, `SQLiteCookieDatabase`, `tips/` (`TipsActivity`, `TipsManager`), `pdfparse.jar` (`PDFPlugin` external stub), `httpmime-4.2.5.jar`, `com.googlecode.json-simple:json-simple:1.1.1`, `useLibrary 'org.apache.http.legacy'`, `<uses-library android:name="org.apache.http.legacy"/>`, and the commented-out L274–409 block in `AndroidManifest.xml`. *(Note: full `DeviceType`, E-Ink/`Nook2Util`, YotaPhone, trackball, capacitive button lights, `TelephonyManager`, and Ant cleanup is scoped cleanly in parallelizable [`T23`](T23-remove-legacy-hardware-and-ant-remnants.md).)*
 3. **Replace Legacy External Dictionary SDK JARs with Native `Intent.ACTION_PROCESS_TEXT` (`F-DEAD-03`)**:
    - Delete `fbreader/common/libs/LingvoIntegration_2.5.2.12.jar` and `open-dictionary-api-1.2.1.jar`.
    - Implement dictionary / translation lookup (`SelectionTranslateAction` / `DictionaryUtil`) via standard Android `Intent.ACTION_PROCESS_TEXT` (`Intent.EXTRA_PROCESS_TEXT`, `Intent.EXTRA_PROCESS_TEXT_READONLY = true`) with graceful toast fallback when no handler is installed — zero third-party JARs and zero `<queries>` needed!
@@ -55,7 +55,7 @@ status: "TODO"
    - `./gradlew -Pbrand=Molitfelnic -PallowEmptyBooks=true :app:assembleFatDebug && ./scripts/verify_release_contracts.sh Molitfelnic fbreader/app/build/outputs/apk/fat/debug/app-fat-debug.apk`
 
 ## 5. Definition of Done
-- [ ] All 6 legacy `.jar` files, `:drag-sort-listview`, `:android-filechooser`, `org.apache.http.legacy`, `legacy-support-v4`, and dead `httpd/`/`network/`/`sync/`/`tips/`/`eink/` code are removed cleanly.
+- [ ] All 6 legacy `.jar` files, `:drag-sort-listview`, `:android-filechooser`, `org.apache.http.legacy`, `legacy-support-v4`, and dead `httpd/`/`network/`/`sync/`/`tips/` code are removed cleanly.
 - [ ] Module count drops from 11 -> 9 modules (and `docs/ARCHITECTURE.md` + `AGENTS.md` module tables are updated in the same commit).
 - [ ] All unit tests, lint, and Clean Core + White-Label contract checks pass.
 - [ ] Task marked `DONE` in `docs/tasks/T20-prune-dead-subsystems-jars-and-legacy-shims.md` and `docs/tasks/README.md`.

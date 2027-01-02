@@ -12,15 +12,21 @@ dependencies {
 	implementation ('com.googlecode.json-simple:json-simple:1.1.1') {
 		exclude group: 'junit', module: 'junit'
 	}
+
+	testImplementation 'junit:junit:4.13.2'
+	testImplementation 'org.robolectric:robolectric:4.19'
+	testImplementation 'androidx.test:core:1.7.0'
 }
 
 android {
 	namespace = 'org.fbreader.common'
 	compileSdk {
-		version = beta(project.ext.globalCompileSdkMajor) {
-			it.minorApiLevel = project.ext.globalCompileSdkMinor
-			it.betaVersion = project.ext.globalCompileSdkBeta
-		}
+		version = project.ext.globalUsePreviewSdk
+			? beta(project.ext.globalCompileSdkMajor) {
+				it.minorApiLevel = project.ext.globalCompileSdkMinor
+				it.betaVersion = project.ext.globalCompileSdkBeta
+			}
+			: release(project.ext.globalCompileSdkMajor)
 	}
 	buildToolsVersion = project.ext.globalBuildToolsVersion
 
@@ -30,7 +36,6 @@ android {
 
 	sourceSets {
 		main.java.srcDirs = ['src/main/java']
-		main.aidl.srcDirs = ['src/main/java']
 		main.res.srcDirs = ['src/main/res']
 		main.manifest.srcFile 'src/main/AndroidManifest.xml'
 	}
@@ -39,11 +44,14 @@ android {
 		minSdk = project.ext.globalMinSdkVersion
 		//maxSdkVersion project.ext.globalMaxSdkVersion
 	}
-    buildFeatures {
-        aidl = true
-    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
+    }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            returnDefaultValues = true
+        }
     }
 }

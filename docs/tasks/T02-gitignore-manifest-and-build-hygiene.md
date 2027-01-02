@@ -10,7 +10,7 @@ adrs: ["ADR-0008"]
 blocked_by: ["T01"]
 unblocks: ["T09", "T10", "T11"]
 regime: "molitfelnic-pre-decoupling"
-status: "TODO"
+status: "DONE"
 ---
 
 # [T02] Fix `.gitignore` Native Module Trap, Prune Orphan JARs & Clean AGP 9 Manifest Debt

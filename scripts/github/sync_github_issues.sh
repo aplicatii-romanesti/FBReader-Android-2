@@ -101,8 +101,8 @@ EPICS = [
         "label": "epic:5-cleanup-ux",
         "priority_label": "priority:P2-medium",
         "title": "[EPIC-5] Dead-Code & JAR Pruning, AndroidX UI Refresh & Reader/Library UX Backlog",
-        "summary": "Prunes ~40% dead code (`httpd/`, legacy `network/`/`sync/`, `:drag-sort-listview`, `:android-filechooser`, all 6 legacy JARs -> `ACTION_PROCESS_TEXT`) (`T20`), migrates `PreferenceActivity`/`ListActivity`/`TabHost`/:SuperToasts to modern AndroidX (`T21`), and delivers `RootTree` top folder tree, direct tap-to-open, and system Dark Mode sync (`T22`).",
-        "tasks": ["T20", "T21", "T22"],
+        "summary": "Prunes ~40% dead code (`httpd/`, legacy `network/`/`sync/`, `:drag-sort-listview`, `:android-filechooser`, all 6 legacy JARs -> `ACTION_PROCESS_TEXT`) (`T20`), migrates `PreferenceActivity`/`ListActivity`/`TabHost`/:SuperToasts and obsolete resource qualifiers to modern AndroidX (`T21`), delivers `RootTree` top folder tree, direct tap-to-open, and system Dark Mode sync (`T22`), and removes legacy OEM hardware & Ant remnants (`DeviceType`, Nook, YotaPhone, trackball, button lights, `TelephonyManager`, `build.xml`) (`T23`).",
+        "tasks": ["T20", "T21", "T22", "T23"],
     },
 ]
 
@@ -213,8 +213,19 @@ if auth.returncode != 0:
 # 3. Ensure Issues are enabled on the repository (forks often default to disabled)
 repo_info = json.loads(run_gh(["repo", "view", target_repo, "--json", "hasIssuesEnabled,url"]).stdout)
 if not repo_info.get("hasIssuesEnabled", False):
-    print(f"Enabling GitHub Issues on {target_repo}...")
-    run_gh(["repo", "edit", target_repo, "--enable-issues"])
+    print(f"GitHub Issues are currently disabled on fork {target_repo}; attempting to enable...")
+    edit_res = run_gh(["repo", "edit", target_repo, "--enable-issues"], check=False)
+    if edit_res.returncode != 0:
+        print(
+            f"\nACTION REQUIRED: GitHub Issues are disabled on {target_repo}, and your fine-grained PAT\n"
+            f"does not have 'Administration: Read and write' to toggle repository settings via API.\n\n"
+            f"Fix in 5 seconds in your browser (keeps your current PAT as-is):\n"
+            f"  1. Open https://github.com/{target_repo}/settings\n"
+            f"  2. Under 'Features', check the 'Issues' checkbox.\n"
+            f"  3. Ensure your fine-grained PAT has 'Issues: Read and write' permission on {target_repo}.\n",
+            file=sys.stderr,
+        )
+        sys.exit(3)
 
 # 4. Sync Labels
 print(f"Syncing {len(LABELS)} labels on {target_repo}...")
@@ -269,7 +280,9 @@ for tid in ordered_ids:
 
     if tid in existing_by_prefix:
         iss = existing_by_prefix[tid]
-        if update_bodies:
+        if iss.get("state") == "CLOSED":
+            print(f"  Skipped closed {tid} -> #{iss['number']} ({iss['url']})")
+        elif update_bodies:
             run_gh(["issue", "edit", str(iss["number"]), "--repo", target_repo, "--title", m["title"], "--body", full_body])
             print(f"  Updated {tid} -> #{iss['number']} ({iss['url']})")
         else:
@@ -291,7 +304,8 @@ for e in EPICS:
     checklist_lines = []
     for tid in e["tasks"]:
         iss = issue_map[tid]
-        checklist_lines.append(f"- [ ] #{iss['number']} — `{tid}` ({tasks[tid]['priority']})")
+        mark = "x" if iss.get("state") == "CLOSED" else " "
+        checklist_lines.append(f"- [{mark}] #{iss['number']} — `{tid}` ({tasks[tid]['priority']})")
     ebody = (
         f"## {e['title']}\n\n"
         f"{e['summary']}\n\n"
@@ -303,9 +317,12 @@ for e in EPICS:
     )
     if ekey in existing_by_prefix:
         iss = existing_by_prefix[ekey]
-        run_gh(["issue", "edit", str(iss["number"]), "--repo", target_repo, "--title", e["title"], "--body", ebody])
+        if iss.get("state") == "CLOSED":
+            print(f"  Skipped closed {ekey} -> #{iss['number']} ({iss['url']})")
+        else:
+            run_gh(["issue", "edit", str(iss["number"]), "--repo", target_repo, "--title", e["title"], "--body", ebody])
+            print(f"  Updated {ekey} -> #{iss['number']} ({iss['url']})")
         issue_map[ekey] = iss
-        print(f"  Updated {ekey} -> #{iss['number']} ({iss['url']})")
     else:
         cmd = [
             "issue", "create", "--repo", target_repo,
